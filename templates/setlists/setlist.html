@@ -127,46 +127,46 @@
 
     </section>
 
-        <form id="setlist-popup-menu-add"
-          class="setlist-popup-menu-add ">
-          <div class="setlist-popup-menu-add-header">Add Setlist Items:</div>
-          <!-- <button 
-            type="button"
-            class="setlist-popup-add-button"
-            disabled>
-            Add Song
-          </button> -->
-          <a 
-            type="button"
-            class="setlist-popup-add-button"
-            href="/song/create"
-            method="get">
-            Create Song
-          </a>
-          <!-- <a 
-            type="button" disabled
-            class="setlist-popup-add-button"
-            disabled>
-            Add Transiton
-          </a> -->
-          <a 
-            type="button"
-            class="setlist-popup-add-button"
-            href="/transition/create?setlist-id={{ .Setlist.SetlistID }}">
-            Create Transition
-          </a>
-          <!-- <button 
-            type="button" disabled
-            class="setlist-popup-add-button">
-            Add Break
-          </button> -->
-          <a
-            type="button"
-            class="setlist-popup-add-button"
-            href="/break/create?setlist-id={{ .Setlist.SetlistID }}">
-            Create Break
-          </a>
-        </form>
+      <form id="setlist-popup-menu-add"
+        class="setlist-popup-menu-add ">
+        <div class="setlist-popup-menu-add-header">Add Setlist Items:</div>
+        <!-- <button 
+          type="button"
+          class="setlist-popup-add-button"
+          disabled>
+          Add Song
+        </button> -->
+        <a 
+          type="button"
+          class="setlist-popup-add-button"
+          href="/song/create"
+          method="get">
+          Create Song
+        </a>
+        <!-- <a 
+          type="button" disabled
+          class="setlist-popup-add-button"
+          disabled>
+          Add Transiton
+        </a> -->
+        <a 
+          type="button"
+          class="setlist-popup-add-button"
+          href="/transition/create?setlist-id={{ .Setlist.SetlistID }}">
+          Create Transition
+        </a>
+        <!-- <button 
+          type="button" disabled
+          class="setlist-popup-add-button">
+          Add Break
+        </button> -->
+        <a
+          type="button"
+          class="setlist-popup-add-button"
+          href="/break/create?setlist-id={{ .Setlist.SetlistID }}">
+          Create Break
+        </a>
+      </form>
 
     <div class="setlist-content-box">
       {{ template "setlist_items" . }}
@@ -177,8 +177,7 @@
       class="setlist-backdrop">
     </div>
 
-    <dialog
-      id="setlists-popup-menu"
+    <dialog id="setlists-popup-menu"
       class="setlists-popup-menu"
       aria-labelledby="selected-setlist-name">
 
@@ -235,8 +234,7 @@
       </button>
     </dialog>
 
-    <dialog
-      id="setlist-share-menu"
+    <dialog id="setlist-share-menu"
       class="setlists-popup-menu"
       tabindex="-1"
       aria-labelledby="setlist-share-title">
@@ -337,8 +335,7 @@
       </form>
     </dialog>
 
-    <dialog
-      id="setlist-email-sent-dialog"
+    <dialog id="setlist-email-sent-dialog"
       class="setlists-popup-menu email-sent-dialog"
       aria-labelledby="setlist-email-sent-title">
       <div class="setlists-popup-header">
@@ -347,8 +344,6 @@
     </dialog>
 
     {{ template "backdrop" . }}
-
-
 
     <script>
       const exportPDFPopup = document.getElementById("setlists-export-pdf-menu");

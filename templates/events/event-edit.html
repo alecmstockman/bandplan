@@ -228,6 +228,40 @@
                 </select>
               </div>
 
+              <div
+                id="event-recurrence-count-row"
+                class="event-create-time-row"
+                {{ if eq .Event.Recurrence "none" }}hidden{{ end }}>
+                <label class="event-create-time-label" for="event-recurrence-count">Repeat count: </label>
+                <select
+                  id="event-recurrence-count"
+                  class="event-field-row-input event-create-timezone-select"
+                  name="event-recurrence-count"
+                  {{ if eq .Event.Recurrence "none" }}disabled{{ end }}>
+                  <!-- <option value="0" {{ if eq .Event.RecurrenceCount 0 }}selected{{ end }}>Indefinite</option> -->
+                  <option value="1" {{ if eq .Event.RecurrenceCount 1 }}selected{{ end }}>1</option>
+                  <option value="2" {{ if eq .Event.RecurrenceCount 2 }}selected{{ end }}>2</option>
+                  <option value="3" {{ if eq .Event.RecurrenceCount 3 }}selected{{ end }}>3</option>
+                  <option value="4" {{ if eq .Event.RecurrenceCount 4 }}selected{{ end }}>4</option>
+                  <option value="5" {{ if eq .Event.RecurrenceCount 5 }}selected{{ end }}>5</option>
+                  <option value="6" {{ if eq .Event.RecurrenceCount 6 }}selected{{ end }}>6</option>
+                  <option value="7" {{ if eq .Event.RecurrenceCount 7 }}selected{{ end }}>7</option>
+                  <option value="8" {{ if eq .Event.RecurrenceCount 8 }}selected{{ end }}>8</option>
+                  <option value="9" {{ if eq .Event.RecurrenceCount 9 }}selected{{ end }}>9</option>
+                  <option value="10" {{ if eq .Event.RecurrenceCount 10 }}selected{{ end }}>10</option>
+                  <option value="11" {{ if eq .Event.RecurrenceCount 11 }}selected{{ end }}>11</option>
+                  <option value="12" {{ if eq .Event.RecurrenceCount 12 }}selected{{ end }}>12</option>
+                  <option value="13" {{ if eq .Event.RecurrenceCount 13 }}selected{{ end }}>13</option>
+                  <option value="14" {{ if eq .Event.RecurrenceCount 14 }}selected{{ end }}>14</option>
+                  <option value="15" {{ if eq .Event.RecurrenceCount 15 }}selected{{ end }}>15</option>
+                  <option value="16" {{ if eq .Event.RecurrenceCount 16 }}selected{{ end }}>16</option>
+                  <option value="17" {{ if eq .Event.RecurrenceCount 17 }}selected{{ end }}>17</option>
+                  <option value="18" {{ if eq .Event.RecurrenceCount 18 }}selected{{ end }}>18</option>
+                  <option value="19" {{ if eq .Event.RecurrenceCount 19 }}selected{{ end }}>19</option>
+                  <option value="20" {{ if eq .Event.RecurrenceCount 20 }}selected{{ end }}>20</option>
+                </select>
+              </div>
+
               <div class="event-create-time-row">
                 <label class="event-create-time-label" for="event-ages">Ages: </label>
                 <select id="event-ages" class="event-field-row-input" name="event-ages">

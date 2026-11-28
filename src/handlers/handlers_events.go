@@ -523,6 +523,16 @@ func (h Handler) HandlerEventSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	recurrenceCount := 0
+	if validatedRecurrence != models.EventRecurrenceNone {
+		recurrenceCountValue := strings.TrimSpace(r.FormValue("event-recurrence-count"))
+		recurrenceCount, err = strconv.Atoi(recurrenceCountValue)
+		if err != nil || recurrenceCount < 0 || recurrenceCount > 20 {
+			http.Error(w, "Invalid event recurrence count", http.StatusBadRequest)
+			return
+		}
+	}
+
 	location, err := time.LoadLocation(timeZone)
 	if err != nil {
 		http.Error(w, "Invalid event timezone", http.StatusBadRequest)
@@ -582,12 +592,13 @@ func (h Handler) HandlerEventSave(w http.ResponseWriter, r *http.Request) {
 		ImageID:   imageID,
 		ImagePath: imagePath,
 
-		EventDate:   eventDate,
-		EndDate:     parsedEndDate,
-		EventType:   validatedEventType,
-		Ages:        validatedEventAges,
-		Recurrence:  validatedRecurrence,
-		EventStatus: models.EventStatusActive,
+		EventDate:       eventDate,
+		EndDate:         parsedEndDate,
+		EventType:       validatedEventType,
+		Ages:            validatedEventAges,
+		Recurrence:      validatedRecurrence,
+		RecurrenceCount: recurrenceCount,
+		EventStatus:     models.EventStatusActive,
 
 		StartTime: parsedStartTime,
 		EndTime:   parsedEndTime,
@@ -625,6 +636,11 @@ func (h Handler) HandlerEventSave(w http.ResponseWriter, r *http.Request) {
 		UpdatedBy: auth.User.UserID,
 	}
 
+	if validatedRecurrence != models.EventRecurrenceNone {
+		newEvent.RecurrenceID = uuid.NewString()
+		newEvent.SeriesID = uuid.NewString()
+	}
+
 	attendance := make([]models.EventAttendance, 0, len(inviteeIDs)+1)
 	attendance = append(attendance, models.EventAttendance{
 		EventAttendanceID: uuid.NewString(),
@@ -632,6 +648,7 @@ func (h Handler) HandlerEventSave(w http.ResponseWriter, r *http.Request) {
 		UserID:            user.UserID,
 		Status:            models.EventAttendanceConfirmed,
 	})
+
 	for _, inviteeID := range inviteeIDs {
 		attendance = append(attendance, models.EventAttendance{
 			EventAttendanceID: uuid.NewString(),
@@ -1300,6 +1317,27 @@ func (h Handler) HandlerEventUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	event.Recurrence = validatedRecurrence
+
+	event.RecurrenceCount = 0
+	if validatedRecurrence != models.EventRecurrenceNone {
+		recurrenceCountValue := strings.TrimSpace(r.FormValue("event-recurrence-count"))
+		recurrenceCount, err := strconv.Atoi(recurrenceCountValue)
+		if err != nil || recurrenceCount < 0 || recurrenceCount > 20 {
+			http.Error(w, "Invalid event recurrence count", http.StatusBadRequest)
+			return
+		}
+		event.RecurrenceCount = recurrenceCount
+
+		if event.RecurrenceID == "" {
+			event.RecurrenceID = uuid.NewString()
+		}
+		if event.SeriesID == "" {
+			event.SeriesID = uuid.NewString()
+		}
+	} else {
+		event.RecurrenceID = ""
+		event.SeriesID = ""
+	}
 
 	loadInTime := strings.TrimSpace(r.FormValue("event-load-in-time"))
 	parsedLoadInTime, err := parseEventTime(loadInTime)

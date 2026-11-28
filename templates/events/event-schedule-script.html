@@ -5,6 +5,9 @@
       const startTime = document.getElementById("event-start-time");
       const endDate = document.getElementById("event-end-date");
       const endTime = document.getElementById("event-end-time");
+      const recurrence = document.getElementById("event-recurrence");
+      const recurrenceCountRow = document.getElementById("event-recurrence-count-row");
+      const recurrenceCount = document.getElementById("event-recurrence-count");
 
       function adjustEndSchedule() {
         const startDay = startDate.valueAsNumber;
@@ -19,8 +22,16 @@
         }
       }
 
+      function updateRecurrenceCount() {
+        const repeats = recurrence.value !== "none";
+        recurrenceCountRow.hidden = !repeats;
+        recurrenceCount.disabled = !repeats;
+      }
+
       startDate.addEventListener("change", adjustEndSchedule);
       startTime.addEventListener("change", adjustEndSchedule);
+      recurrence.addEventListener("change", updateRecurrenceCount);
+      updateRecurrenceCount();
     })();
   </script>
 {{ end }}

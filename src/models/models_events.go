@@ -172,12 +172,16 @@ type Event struct {
 	ImageID   string `json:"image_id"`
 	ImagePath string `json:"image_path"`
 
-	EventDate   time.Time       `json:"start"`
-	EndDate     *time.Time      `json:"end_date"`
-	EventType   EventType       `json:"event_type"`
-	Ages        EventAges       `json:"ages"`
-	Recurrence  EventRecurrence `json:"recurrence"`
-	EventStatus EventStatus     `json:"event_status"`
+	EventDate time.Time  `json:"start"`
+	EndDate   *time.Time `json:"end_date"`
+	EventType EventType  `json:"event_type"`
+	Ages      EventAges  `json:"ages"`
+
+	Recurrence      EventRecurrence `json:"recurrence"`
+	RecurrenceCount int             `json:"recurrence_count"`
+	RecurrenceID    string          `json:"recurrence_id"`
+	SeriesID        string          `json:"series_id"`
+	EventStatus     EventStatus     `json:"event_status"`
 
 	Location  string     `json:"location"`
 	Address   string     `json:"address"`

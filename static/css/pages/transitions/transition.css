@@ -561,7 +561,8 @@
     white-space: nowrap;
     text-overflow: ellipsis;
 
-    color: #cacaca;
+    /* color: #cacaca; */
+    color: var(--test-primary);
 }
 
 .song-display-field-link {

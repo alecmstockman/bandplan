@@ -8,11 +8,40 @@ import (
 )
 
 func EventsTableCreateEvent(event models.Event) (models.Event, error) {
-	return eventsTableCreateEvent(DB, event)
+	tx, err := DB.Begin()
+	if err != nil {
+		return models.Event{}, fmt.Errorf("EventsTableCreateEvent - begin: %w", err)
+	}
+	defer tx.Rollback()
+
+	if event.Recurrence != models.EventRecurrenceNone && event.RecurrenceCount > 0 {
+		events, createErr := eventsTableCreateRecurringEvent(tx, event)
+		if createErr != nil {
+			return models.Event{}, createErr
+		}
+		event = events[0]
+	} else {
+		event, err = eventsTableCreateEvent(tx, event)
+		if err != nil {
+			return models.Event{}, err
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return models.Event{}, fmt.Errorf("EventsTableCreateEvent - commit: %w", err)
+	}
+
+	return event, nil
 }
 
 type eventQueryRower interface {
 	QueryRow(query string, args ...any) *sql.Row
+	Exec(query string, args ...any) (sql.Result, error)
+}
+
+type eventQueryer interface {
+	eventQueryRower
+	Query(query string, args ...any) (*sql.Rows, error)
 }
 
 func eventsTableCreateEvent(db eventQueryRower, event models.Event) (models.Event, error) {
@@ -130,7 +159,366 @@ func eventsTableCreateEvent(db eventQueryRower, event models.Event) (models.Even
 		return models.Event{}, fmt.Errorf("EventsTableCreateEvent - create:  %w", err)
 	}
 
+	if err := syncEventRecurrence(db, event); err != nil {
+		return models.Event{}, err
+	}
+
 	return event, nil
+}
+
+func eventsTableCreateRecurringEvent(db eventQueryer, event models.Event) ([]models.Event, error) {
+
+	if event.Recurrence == models.EventRecurrenceNone {
+		return nil, fmt.Errorf("eventsTableCreateRecurringEvent - recurrence is required")
+	}
+	if event.RecurrenceCount <= 0 {
+		return nil, fmt.Errorf("eventsTableCreateRecurringEvent - recurrence count must be positive")
+	}
+	if event.RecurrenceID == "" || event.SeriesID == "" {
+		return nil, fmt.Errorf("eventsTableCreateRecurringEvent - recurrence and series IDs are required")
+	}
+
+	query := `
+		WITH generated AS (
+			SELECT
+				n,
+				CASE WHEN n = 0 THEN $1 ELSE gen_random_uuid()::text END AS event_id,
+				CASE WHEN n = 0 THEN $44 ELSE gen_random_uuid()::text END AS recurrence_id,
+				CASE $11::text
+					WHEN 'daily' THEN n * INTERVAL '1 day'
+					WHEN 'weekly' THEN n * INTERVAL '1 week'
+					WHEN 'biweekly' THEN n * INTERVAL '2 weeks'
+					WHEN 'monthly' THEN n * INTERVAL '1 month'
+					WHEN 'yearly' THEN n * INTERVAL '1 year'
+					ELSE INTERVAL '0'
+				END AS recurrence_offset
+			FROM generate_series(0, $43::integer - 1) AS occurrence(n)
+		),
+		occurrences AS (
+			SELECT
+				n,
+				event_id,
+				recurrence_id,
+				recurrence_offset,
+				CASE
+					WHEN n = 0 THEN $4
+					ELSE $4 || '-' || n::text || '-' || left(event_id, 8)
+				END AS slug
+			FROM generated
+		),
+		inserted_events AS (
+			INSERT INTO events (
+				event_id,
+				band_id,
+				name,
+				slug,
+				image_id,
+				image_path,
+				event_date,
+				end_date,
+				event_type,
+				event_ages,
+				recurrence,
+				location,
+				address,
+				start_time,
+				end_time,
+				time_zone,
+				set_location,
+				load_in_time,
+				load_in_instructions,
+				sound_check_time,
+				set_time,
+				set_length_seconds,
+				venue_name,
+				address_one,
+				address_two,
+				city,
+				state,
+				zip_code,
+				presale_ticket_price,
+				ticket_price,
+				ticket_link,
+				setlist_id,
+				todo_list_id,
+				checklist_id,
+				notes,
+				link_one_name,
+				link_one,
+				link_two_name,
+				link_two,
+				event_status,
+				created_by,
+				updated_by
+			)
+			SELECT
+				o.event_id,
+				$2,
+				$3,
+				o.slug,
+				$5,
+				$6,
+				($7::date + o.recurrence_offset)::date,
+				CASE
+					WHEN $8::date IS NULL THEN NULL
+					ELSE ($8::date + o.recurrence_offset)::date
+				END,
+				$9,
+				$10,
+				$11,
+				$12,
+				$13,
+				CASE
+					WHEN $14::timestamptz IS NULL THEN NULL
+					ELSE (($14::timestamptz AT TIME ZONE $16) + o.recurrence_offset) AT TIME ZONE $16
+				END,
+				CASE
+					WHEN $15::timestamptz IS NULL THEN NULL
+					ELSE (($15::timestamptz AT TIME ZONE $16) + o.recurrence_offset) AT TIME ZONE $16
+				END,
+				$16,
+				$17,
+				CASE
+					WHEN $18::timestamptz IS NULL THEN NULL
+					ELSE (($18::timestamptz AT TIME ZONE $16) + o.recurrence_offset) AT TIME ZONE $16
+				END,
+				$19,
+				CASE
+					WHEN $20::timestamptz IS NULL THEN NULL
+					ELSE (($20::timestamptz AT TIME ZONE $16) + o.recurrence_offset) AT TIME ZONE $16
+				END,
+				CASE
+					WHEN $21::timestamptz IS NULL THEN NULL
+					ELSE (($21::timestamptz AT TIME ZONE $16) + o.recurrence_offset) AT TIME ZONE $16
+				END,
+				$22,
+				$23,
+				$24,
+				$25,
+				$26,
+				$27,
+				$28,
+				NULLIF($29, '')::numeric,
+				NULLIF($30, '')::numeric,
+				$31,
+				NULLIF($32, ''),
+				CASE WHEN o.n = 0 THEN NULLIF($33, '') ELSE NULL END,
+				CASE WHEN o.n = 0 THEN NULLIF($34, '') ELSE NULL END,
+				$35,
+				$36,
+				$37,
+				$38,
+				$39,
+				$40,
+				$41,
+				$42
+			FROM occurrences o
+			RETURNING
+				id,
+				event_id,
+				slug,
+				event_date,
+				end_date,
+				start_time,
+				end_time,
+				load_in_time,
+				sound_check_time,
+				set_time,
+				created_at,
+				updated_at
+		),
+		inserted_recurrence AS (
+			INSERT INTO event_recurrence (
+				band_id,
+				recurrence_id,
+				series_id,
+				event_id,
+				recurrence,
+				recurrence_count,
+				created_by,
+				updated_by
+			)
+			SELECT
+				$2,
+				o.recurrence_id,
+				$45,
+				o.event_id,
+				$11,
+				$43,
+				$41,
+				$42
+			FROM occurrences o
+			JOIN inserted_events ie ON ie.event_id = o.event_id
+			RETURNING event_id
+		)
+		SELECT
+			ie.id,
+			ie.event_id,
+			o.recurrence_id,
+			ie.slug,
+			ie.event_date,
+			ie.end_date,
+			ie.start_time,
+			ie.end_time,
+			ie.load_in_time,
+			ie.sound_check_time,
+			ie.set_time,
+			ie.created_at,
+			ie.updated_at
+		FROM inserted_events ie
+		JOIN inserted_recurrence ir ON ir.event_id = ie.event_id
+		JOIN occurrences o ON o.event_id = ie.event_id
+		ORDER BY o.n
+	`
+
+	nullableTime := func(value *time.Time) any {
+		if value == nil || value.IsZero() {
+			return nil
+		}
+		return value
+	}
+
+	rows, err := db.Query(
+		query,
+		event.EventID,
+		event.BandID,
+		event.Name,
+		event.Slug,
+		event.ImageID,
+		event.ImagePath,
+		event.EventDate,
+		nullableTime(event.EndDate),
+		event.EventType,
+		event.Ages,
+		event.Recurrence,
+		event.Location,
+		event.Address,
+		nullableTime(event.StartTime),
+		nullableTime(event.EndTime),
+		event.Timezone,
+		event.SetLocation,
+		nullableTime(event.LoadInTime),
+		event.LoadInInstructions,
+		nullableTime(event.SoundCheckTime),
+		nullableTime(event.SetTime),
+		event.SetLengthSeconds,
+		event.VenueName,
+		event.AddressOne,
+		event.AddressTwo,
+		event.City,
+		event.State,
+		event.ZipCode,
+		event.PresaleTicketPrice,
+		event.TicketPrice,
+		event.TicketLink,
+		event.SetlistID,
+		event.TodoListID,
+		event.ChecklistID,
+		event.Notes,
+		event.LinkOneName,
+		event.LinkOne,
+		event.LinkTwoName,
+		event.LinkTwo,
+		event.EventStatus,
+		event.CreatedBy,
+		event.UpdatedBy,
+		event.RecurrenceCount,
+		event.RecurrenceID,
+		event.SeriesID,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("eventsTableCreateRecurringEvent - insert series: %w", err)
+	}
+	defer rows.Close()
+
+	events := make([]models.Event, 0, event.RecurrenceCount)
+	for rows.Next() {
+		occurrence := event
+		if err := rows.Scan(
+			&occurrence.ID,
+			&occurrence.EventID,
+			&occurrence.RecurrenceID,
+			&occurrence.Slug,
+			&occurrence.EventDate,
+			&occurrence.EndDate,
+			&occurrence.StartTime,
+			&occurrence.EndTime,
+			&occurrence.LoadInTime,
+			&occurrence.SoundCheckTime,
+			&occurrence.SetTime,
+			&occurrence.CreatedAt,
+			&occurrence.UpdatedAt,
+		); err != nil {
+			return nil, fmt.Errorf("eventsTableCreateRecurringEvent - scan: %w", err)
+		}
+		events = append(events, occurrence)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("eventsTableCreateRecurringEvent - rows: %w", err)
+	}
+	if len(events) != event.RecurrenceCount {
+		return nil, fmt.Errorf(
+			"eventsTableCreateRecurringEvent - inserted %d events; expected %d",
+			len(events),
+			event.RecurrenceCount,
+		)
+	}
+
+	return events, nil
+}
+
+func syncEventRecurrence(db eventQueryRower, event models.Event) error {
+
+	if event.Recurrence == models.EventRecurrenceNone {
+		_, err := db.Exec(`
+			DELETE FROM event_recurrence
+			WHERE event_id = $1
+				AND band_id = $2
+		`, event.EventID, event.BandID)
+		if err != nil {
+			return fmt.Errorf("syncEventRecurrence - delete: %w", err)
+		}
+		return nil
+	}
+
+	if event.RecurrenceID == "" || event.SeriesID == "" {
+		return fmt.Errorf("syncEventRecurrence - recurrence and series IDs are required")
+	}
+
+	_, err := db.Exec(`
+		INSERT INTO event_recurrence (
+			band_id,
+			recurrence_id,
+			series_id,
+			event_id,
+			recurrence,
+			recurrence_count,
+			created_by,
+			updated_by
+		) VALUES (
+			$1, $2, $3, $4, $5, NULLIF($6, 0), $7, $8
+		)
+		ON CONFLICT (event_id) DO UPDATE
+		SET
+			recurrence = EXCLUDED.recurrence,
+			recurrence_count = EXCLUDED.recurrence_count,
+			updated_at = CURRENT_TIMESTAMP,
+			updated_by = EXCLUDED.updated_by
+	`,
+		event.BandID,
+		event.RecurrenceID,
+		event.SeriesID,
+		event.EventID,
+		event.Recurrence,
+		event.RecurrenceCount,
+		event.CreatedBy,
+		event.UpdatedBy,
+	)
+	if err != nil {
+		return fmt.Errorf("syncEventRecurrence - upsert: %w", err)
+	}
+
+	return nil
 }
 
 func EventsTableDeleteEvent(eventID, userID, bandID string) error {
@@ -171,6 +559,9 @@ func EventsTableGetAllEventsByBandIDAndUserID(bandID, userID string) ([]models.E
 			e.event_type,
 			e.event_ages,
 			e.recurrence,
+			COALESCE(er.recurrence_id, ''),
+			COALESCE(er.series_id, ''),
+			COALESCE(er.recurrence_count, 0),
 			e.event_status,
 			COALESCE(e.location, ''),
 			COALESCE(e.address, ''),
@@ -204,6 +595,9 @@ func EventsTableGetAllEventsByBandIDAndUserID(bandID, userID string) ([]models.E
 			e.updated_at,
 			COALESCE(e.updated_by, '')
 		FROM events e
+		LEFT JOIN event_recurrence er
+			ON er.event_id = e.event_id
+			AND er.band_id = e.band_id
 		LEFT JOIN setlists s
 			ON s.setlist_id = e.setlist_id
 			AND s.band_id = e.band_id
@@ -242,6 +636,9 @@ func EventsTableGetAllEventsByBandIDAndUserID(bandID, userID string) ([]models.E
 			&event.EventType,
 			&event.Ages,
 			&event.Recurrence,
+			&event.RecurrenceID,
+			&event.SeriesID,
+			&event.RecurrenceCount,
 			&event.EventStatus,
 			&event.Location,
 			&event.Address,
@@ -397,6 +794,9 @@ func EventsTableGetEventByEventIDAndBandID(eventID, bandID string) (models.Event
 			e.event_type,
 			e.event_ages,
 			e.recurrence,
+			COALESCE(er.recurrence_id, ''),
+			COALESCE(er.series_id, ''),
+			COALESCE(er.recurrence_count, 0),
 			e.event_status,
 			COALESCE(e.location, ''),
 			COALESCE(e.address, ''),
@@ -434,6 +834,9 @@ func EventsTableGetEventByEventIDAndBandID(eventID, bandID string) (models.Event
 			COALESCE(e.updated_by, ''),
 			COALESCE(s.name, '')
 		FROM events e
+		LEFT JOIN event_recurrence er
+			ON er.event_id = e.event_id
+			AND er.band_id = e.band_id
 		LEFT JOIN setlists s
 			ON s.setlist_id = e.setlist_id
 			AND s.band_id = e.band_id
@@ -463,6 +866,9 @@ func EventsTableGetEventByEventIDAndBandID(eventID, bandID string) (models.Event
 		&event.EventType,
 		&event.Ages,
 		&event.Recurrence,
+		&event.RecurrenceID,
+		&event.SeriesID,
+		&event.RecurrenceCount,
 		&event.EventStatus,
 		&event.Location,
 		&event.Address,
@@ -509,7 +915,22 @@ func EventsTableGetEventByEventIDAndBandID(eventID, bandID string) (models.Event
 }
 
 func EventsTableUpdateEvent(event models.Event) (models.Event, error) {
-	return eventsTableUpdateEvent(DB, event)
+	tx, err := DB.Begin()
+	if err != nil {
+		return models.Event{}, fmt.Errorf("EventsTableUpdateEvent - begin: %w", err)
+	}
+	defer tx.Rollback()
+
+	event, err = eventsTableUpdateEvent(tx, event)
+	if err != nil {
+		return models.Event{}, err
+	}
+
+	if err := tx.Commit(); err != nil {
+		return models.Event{}, fmt.Errorf("EventsTableUpdateEvent - commit: %w", err)
+	}
+
+	return event, nil
 }
 
 func eventsTableUpdateEvent(db eventQueryRower, event models.Event) (models.Event, error) {
@@ -621,6 +1042,10 @@ func eventsTableUpdateEvent(db eventQueryRower, event models.Event) (models.Even
 		return models.Event{}, fmt.Errorf("EventsTableUpdateEvent - update:  %w", err)
 	}
 
+	if err := syncEventRecurrence(db, event); err != nil {
+		return models.Event{}, err
+	}
+
 	return event, nil
 }
 
@@ -669,6 +1094,9 @@ func EventsTableGetNextEvent(bandID, userID string) (models.Event, error) {
 			e.event_type,
 			e.event_ages,
 			e.recurrence,
+			COALESCE(er.recurrence_id, ''),
+			COALESCE(er.series_id, ''),
+			COALESCE(er.recurrence_count, 0),
 			e.event_status,
 			COALESCE(e.location, ''),
 			COALESCE(e.address, ''),
@@ -702,6 +1130,9 @@ func EventsTableGetNextEvent(bandID, userID string) (models.Event, error) {
 			e.updated_at,
 			COALESCE(e.updated_by, '')
 		FROM events e
+		LEFT JOIN event_recurrence er
+			ON er.event_id = e.event_id
+			AND er.band_id = e.band_id
 		LEFT JOIN setlists s
 			ON s.setlist_id = e.setlist_id
 			AND s.band_id = e.band_id
@@ -732,6 +1163,9 @@ func EventsTableGetNextEvent(bandID, userID string) (models.Event, error) {
 		&event.EventType,
 		&event.Ages,
 		&event.Recurrence,
+		&event.RecurrenceID,
+		&event.SeriesID,
+		&event.RecurrenceCount,
 		&event.EventStatus,
 		&event.Location,
 		&event.Address,

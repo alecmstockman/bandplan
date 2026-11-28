@@ -806,6 +806,7 @@
     text-overflow: ellipsis;
 
     color: #cacaca;
+    color: var(--text-primary);
 }
 
 .song-display-field-link {

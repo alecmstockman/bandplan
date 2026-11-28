@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/google/uuid"
 	"github.com/lib/pq"
 )
 
@@ -15,9 +16,19 @@ func EventsTableCreateEventWithAttendance(event models.Event, attendance []model
 	}
 	defer tx.Rollback()
 
-	event, err = eventsTableCreateEvent(tx, event)
-	if err != nil {
-		return models.Event{}, err
+	var events []models.Event
+	if event.Recurrence != models.EventRecurrenceNone && event.RecurrenceCount > 0 {
+		events, err = eventsTableCreateRecurringEvent(tx, event)
+		if err != nil {
+			return models.Event{}, err
+		}
+		event = events[0]
+	} else {
+		event, err = eventsTableCreateEvent(tx, event)
+		if err != nil {
+			return models.Event{}, err
+		}
+		events = []models.Event{event}
 	}
 
 	query := `
@@ -29,15 +40,21 @@ func EventsTableCreateEventWithAttendance(event models.Event, attendance []model
 		) VALUES ($1, $2, $3, $4)
 	`
 
-	for _, attendee := range attendance {
-		if _, err := tx.Exec(
-			query,
-			attendee.EventAttendanceID,
-			event.EventID,
-			attendee.UserID,
-			attendee.Status,
-		); err != nil {
-			return models.Event{}, fmt.Errorf("EventsTableCreateEventWithAttendance - insert attendance: %w", err)
+	for eventIndex, createdEvent := range events {
+		for _, attendee := range attendance {
+			attendanceID := attendee.EventAttendanceID
+			if eventIndex > 0 {
+				attendanceID = uuid.NewString()
+			}
+			if _, err := tx.Exec(
+				query,
+				attendanceID,
+				createdEvent.EventID,
+				attendee.UserID,
+				attendee.Status,
+			); err != nil {
+				return models.Event{}, fmt.Errorf("EventsTableCreateEventWithAttendance - insert attendance: %w", err)
+			}
 		}
 	}
 
