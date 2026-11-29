@@ -72,7 +72,7 @@
           <div class="song-display-info-segment">
             {{ if .Song.LiveBPM }}
               <span class="song-display-info-segment-top">{{ .Song.LiveBPM }}</span>
-              <span class="song-display-info-segment-bottom">Live. BPM</span>
+              <span class="song-display-info-segment-bottom">Live BPM</span>
             {{ else }}
               <span class="song-display-info-segment-top">{{ .Song.RecordingBPM }}</span>
               <span class="song-display-info-segment-bottom">Rec. BPM</span>
@@ -82,8 +82,13 @@
           <div class="card-divider-vertical-top"></div>
 
           <div class="song-display-info-segment">
-            <span class="song-display-info-segment-top">{{ convertBlankField .Song.OriginalKey }}</span>
-            <span class="song-display-info-segment-bottom">Key</span>
+            {{ if .Song.LiveKey }}
+              <span class="song-display-info-segment-top">{{ .Song.LiveKey }}</span>
+              <span class="song-display-info-segment-bottom">Live Key</span>
+            {{ else }}
+              <span class="song-display-info-segment-top">{{ convertBlankField .Song.OriginalKey }}</span>
+              <span class="song-display-info-segment-bottom">Key</span>
+            {{ end }}
           </div>
 
           <div class="card-divider-vertical-top"></div>
