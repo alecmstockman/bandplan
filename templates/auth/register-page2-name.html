@@ -74,7 +74,8 @@
             <select
               id="event-timezone"
               class="registration-row-input registration-timezone-select"
-              name="timezone">
+              name="timezone"
+              data-saved-timezone="{{ .User.Timezone }}">
               <option value="UTC" {{ if eq .User.Timezone "UTC" }}selected{{ end }}>UTC</option>
               <option value="America/New_York" {{ if eq .User.Timezone "America/New_York" }}selected{{ end }}>Eastern Time</option>
               <option value="America/Chicago" {{ if eq .User.Timezone "America/Chicago" }}selected{{ end }}>Central Time</option>
@@ -132,6 +133,21 @@
 
       email.addEventListener("input", validateEmails);
       emailConfirmation.addEventListener("input", validateEmails);
+    </script>
+
+    <script id="timezone-default">
+      const timezoneSelect = document.getElementById("event-timezone");
+      const savedTimezone = timezoneSelect.dataset.savedTimezone;
+      const browserTimezone =
+        Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+      const timezone = savedTimezone || browserTimezone || "UTC";
+
+      if (!timezoneSelect.querySelector(`option[value="${CSS.escape(timezone)}"]`)) {
+        timezoneSelect.add(new Option(timezone, timezone));
+      }
+
+      timezoneSelect.value = timezone;
     </script>
 
   </body> 
