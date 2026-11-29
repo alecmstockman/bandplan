@@ -68,9 +68,15 @@
 
 
         <section id="song-stat-bar" class="song-display-info-card">
+
           <div class="song-display-info-segment">
-            <span class="song-display-info-segment-top">{{ .Song.RecordingBPM }}</span>
-            <span class="song-display-info-segment-bottom">Rec. BPM</span>
+            {{ if .Song.LiveBPM }}
+              <span class="song-display-info-segment-top">{{ .Song.LiveBPM }}</span>
+              <span class="song-display-info-segment-bottom">Live. BPM</span>
+            {{ else }}
+              <span class="song-display-info-segment-top">{{ .Song.RecordingBPM }}</span>
+              <span class="song-display-info-segment-bottom">Rec. BPM</span>
+            {{ end}}
           </div>
 
           <div class="card-divider-vertical-top"></div>
@@ -107,18 +113,25 @@
             </button>
           </div>
           
-          <button id="song-display-action-button-chart"
-            class="song-display-action-button"
-            type="button"
-            aria-haspopup="dialog"
-            aria-controls="chart-options-menu">
-            {{ if .Song.ChartLink }}
+          {{ if .Song.ChartLink }}
+            <a
+              id="song-display-action-button-chart"
+              class="song-display-action-button"
+              href="/song/chart?song-id={{ .Song.SongID }}">
               <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text preview-icon"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
-            {{ else }}
+              Chart
+            </a>
+          {{ else }}
+            <button
+              id="song-display-action-button-chart"
+              class="song-display-action-button"
+              type="button"
+              aria-haspopup="dialog"
+              aria-controls="chart-options-menu">
               <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-plus-corner preview-icon"><path d="M11.35 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v5.35"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M14 19h6"/><path d="M17 16v6"/></svg>
-            {{ end }}
-            Chart
-          </button>
+              Chart
+            </button>
+          {{ end }}
 
           <button class="song-display-action-button"
             disabled>
@@ -477,6 +490,7 @@
       </form>
     </dialog>
 
+    {{ if not .Song.ChartLink }}
     <dialog
       id="chart-options-menu"
       aria-labelledby="chart-options-title">
@@ -532,7 +546,7 @@
           <label
             for="song-chart-upload-path"
             class="chart-options-upload">
-            {{ if .Song.ChartLink }}Replace Chart{{ else }}Upload Chart{{ end }}
+            Add Chart
           </label>
 
           <button
@@ -567,6 +581,7 @@
         </button>
       </div>
     </dialog>
+    {{ end }}
 
 
     {{ template "backdrop" . }}

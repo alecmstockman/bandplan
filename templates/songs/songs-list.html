@@ -35,11 +35,20 @@
             </div>
           
             <div class="song-card-bottom-row">
-              <p class="recording-bpm">{{ .RecordingBPM }} BPM</p>
-              <p class="song-card-bottom-divider">●</p>
+              {{ if .LiveBPM }}
+                <p class="recording-bpm">{{ .LiveBPM }} L. BPM</p>
+                <p class="song-card-bottom-divider">●</p>
+              {{ else if .RecordingBPM }}
+                <p class="recording-bpm">{{ .RecordingBPM }} BPM</p>
+                <p class="song-card-bottom-divider">●</p>
+              {{ end }}
               <p class="length">{{ formatDuration .LengthSeconds }}</p>
               <p class="song-card-bottom-divider">●</p>
-              <p class="musical-key">Key: {{ convertBlankField .OriginalKey }}</p>
+              {{ if .LiveKey }}
+                <p class="musical-key">Key: {{ .LiveKey }}</p>
+              {{ else }}
+                <p class="musical-key">Key: {{ convertBlankField .OriginalKey }}</p>
+              {{ end }}
             </div>
           </div>
         </a>

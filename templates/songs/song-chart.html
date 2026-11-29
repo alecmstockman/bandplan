@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  {{ template "head" . }}
+
+  <body>
+    <div class="content-box">
+      <div class="song-header">
+        <a
+          class="setlist-header-back-button"
+          href="{{ .BackURL }}"
+          aria-label="Back to song">
+          {{ template "svg_back_large" . }}
+        </a>
+
+        <div id="event-page-header-spacer"></div>
+        <div class="song-header-title">Chart</div>
+
+        <div class="song-header-right">
+          <a
+            class="song-header-right-button"
+            href="{{ .Song.ChartLink }}"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open chart file">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+          </a>
+        </div>
+      </div>
+
+      <main class="song-chart-page">
+        <header class="song-chart-title">
+          <div class="song-chart-title-copy">
+            <h1>{{ .Song.Title }}</h1>
+            <span>Chart</span>
+          </div>
+
+          <button
+            id="open-song-chart-management"
+            class="song-chart-update-button"
+            type="button"
+            aria-haspopup="dialog"
+            aria-controls="chart-options-menu">
+            {{ template "svg_edit" . }}
+            Update
+          </button>
+        </header>
+
+        <div class="song-chart-frame">
+          <iframe
+            src="{{ .Song.ChartLink }}"
+            title="Chart for {{ .Song.Title }}">
+          </iframe>
+        </div>
+
+      </main>
+
+      <dialog
+        id="chart-options-menu"
+        aria-labelledby="chart-options-title">
+        <header class="chart-options-header">
+          <span class="chart-options-header-spacer" aria-hidden="true"></span>
+          <h2 id="chart-options-title">Update Chart</h2>
+          <button
+            id="close-song-chart-management"
+            class="chart-options-close"
+            type="button"
+            aria-label="Close chart management">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18"/>
+              <path d="m6 6 12 12"/>
+            </svg>
+          </button>
+        </header>
+
+        <div class="chart-options-content">
+          <a
+            class="chart-options-upload chart-options-view"
+            href="{{ .Song.ChartLink }}"
+            target="_blank"
+            rel="noopener noreferrer">
+            Open Chart File
+          </a>
+
+          <form
+            method="post"
+            enctype="multipart/form-data"
+            action="/song/chart/upload">
+            <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
+            <input type="hidden" name="song-id" value="{{ .Song.SongID }}">
+            <input type="hidden" name="return" value="/song/chart?song-id={{ .Song.SongID }}">
+
+            <p
+              id="song-chart-page-file-name"
+              class="chart-file-name"
+              data-empty-text="No replacement selected">
+              No replacement selected
+            </p>
+
+            <input
+              id="song-chart-page-upload"
+              class="song-artwork-input"
+              type="file"
+              name="chart"
+              accept=".pdf,.png,.jpg,.jpeg"
+              hidden>
+
+            <label
+              for="song-chart-page-upload"
+              class="chart-options-upload">
+              Replace Chart
+            </label>
+
+            <button
+              id="song-chart-page-save"
+              class="chart-options-upload"
+              type="submit"
+              disabled>
+              Save Replacement
+            </button>
+          </form>
+
+          <form
+            id="song-chart-page-delete"
+            method="post"
+            action="/song/chart/delete">
+            <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
+            <input type="hidden" name="song-id" value="{{ .Song.SongID }}">
+            <button
+              class="chart-options-upload chart-options-danger"
+              type="submit">
+              Delete Chart
+            </button>
+          </form>
+
+          <button
+            id="close-song-chart-management-action"
+            class="chart-options-upload chart-options-secondary"
+            type="button">
+            Close
+          </button>
+        </div>
+      </dialog>
+    </div>
+
+    <script>
+      const chartManagementButton = document.getElementById("open-song-chart-management");
+      const chartManagementDialog = document.getElementById("chart-options-menu");
+      const chartManagementClose = document.getElementById("close-song-chart-management");
+      const chartManagementCloseAction = document.getElementById("close-song-chart-management-action");
+      const chartFileInput = document.getElementById("song-chart-page-upload");
+      const chartFileName = document.getElementById("song-chart-page-file-name");
+      const chartSaveButton = document.getElementById("song-chart-page-save");
+      const chartDeleteForm = document.getElementById("song-chart-page-delete");
+
+      chartManagementButton?.addEventListener("click", () => {
+        chartManagementDialog.showModal();
+      });
+
+      chartManagementClose?.addEventListener("click", () => {
+        chartManagementDialog.close();
+      });
+
+      chartManagementCloseAction?.addEventListener("click", () => {
+        chartManagementDialog.close();
+      });
+
+      chartManagementDialog?.addEventListener("click", (event) => {
+        const bounds = chartManagementDialog.getBoundingClientRect();
+        const clickedOnBackdrop =
+          event.clientX < bounds.left ||
+          event.clientX > bounds.right ||
+          event.clientY < bounds.top ||
+          event.clientY > bounds.bottom;
+
+        if (clickedOnBackdrop) {
+          chartManagementDialog.close();
+        }
+      });
+
+      chartFileInput?.addEventListener("change", () => {
+        const selectedFile = chartFileInput.files?.[0];
+        chartFileName.textContent =
+          selectedFile?.name ?? chartFileName.dataset.emptyText;
+        chartSaveButton.disabled = !selectedFile;
+      });
+
+      chartDeleteForm?.addEventListener("submit", (event) => {
+        if (!window.confirm("Delete this chart?")) {
+          event.preventDefault();
+        }
+      });
+    </script>
+  </body>
+</html>

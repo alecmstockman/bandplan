@@ -253,7 +253,9 @@ func SongsTableGetAllSongsSummariesByBandID(ctx context.Context, bandID string) 
 			artwork_path,
 
 			recording_bpm,
+			live_bpm,
 			original_key,
+			live_key,
 			length_seconds,
 			itunes_track_id
 		FROM songs
@@ -289,7 +291,9 @@ func SongsTableGetAllSongsSummariesByBandID(ctx context.Context, bandID string) 
 			&song.ArtworkPath,
 
 			&song.RecordingBPM,
+			&song.LiveBPM,
 			&song.OriginalKey,
+			&song.LiveKey,
 			&song.LengthSeconds,
 			&song.ITunesTrackID,
 		)
@@ -327,7 +331,9 @@ func SongsTableSearchByBandID(bandID string, query string) ([]models.SongSummary
 			artwork_path,
 
 			recording_bpm,
+			live_bpm,
 			original_key,
+			live_key,
 			length_seconds,
 			itunes_track_id
 		FROM songs
@@ -379,7 +385,9 @@ func SongsTableSearchByBandID(bandID string, query string) ([]models.SongSummary
 			&song.ArtworkPath,
 
 			&song.RecordingBPM,
+			&song.LiveBPM,
 			&song.OriginalKey,
+			&song.LiveKey,
 			&song.LengthSeconds,
 			&song.ITunesTrackID,
 		)

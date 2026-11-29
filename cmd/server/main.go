@@ -247,6 +247,7 @@ func main() {
 	handleAuth(mux, "GET  /song/notes", h.HandlerSongNotes)
 	handleAuth(mux, "GET  /song/text/edit", h.HandlerSongTextEdit)
 	handleAuth(mux, "POST /song/text/update", h.HandlerSongTextUpdate)
+	handleAuth(mux, "GET  /song/chart", h.HandlerSongChartPage)
 	handleAuth(mux, "POST /song/chart/upload", h.HandlerSongChartUpload)
 	handleAuth(mux, "POST /song/chart/delete", h.HandlerSongChartDelete)
 

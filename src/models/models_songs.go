@@ -112,7 +112,9 @@ type SongSummary struct {
 	ArtworkPath string
 
 	RecordingBPM  int
+	LiveBPM       int
 	OriginalKey   string
+	LiveKey       string
 	LengthSeconds int
 }
 

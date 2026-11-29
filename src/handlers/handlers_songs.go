@@ -581,6 +581,60 @@ func (h Handler) HandlerSongPage(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func (h Handler) HandlerSongChartPage(w http.ResponseWriter, r *http.Request) {
+	auth, err := HelperGetAuthContext(r)
+	if err != nil {
+		slog.Error(
+			"unable to load auth context",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
+		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	songID := strings.TrimSpace(r.URL.Query().Get("song-id"))
+	if songID == "" {
+		http.Error(w, "Song ID is required", http.StatusBadRequest)
+		return
+	}
+
+	data, err := h.Services.SongData(r.Context(), auth.User, auth.CurrentBand, songID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			http.NotFound(w, r)
+			return
+		}
+		slog.Error(
+			"unable to load song chart",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"song_id", songID,
+			"error", err,
+		)
+		http.Error(w, "Unable to load song chart", http.StatusInternalServerError)
+		return
+	}
+
+	songURL := "/song?song-id=" + url.QueryEscape(songID)
+	if data.Song.ChartLink == "" {
+		http.Redirect(w, r, songURL, http.StatusSeeOther)
+		return
+	}
+
+	data.CSRFToken = csrf.Token(r)
+	data.BackURL = songURL
+
+	if err := h.Tmpl.ExecuteTemplate(w, "song-chart.html", data); err != nil {
+		slog.Error(
+			"unable to render song chart",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"song_id", songID,
+			"error", err,
+		)
+		http.Error(w, "Unable to load song chart", http.StatusInternalServerError)
+	}
+}
+
 func (h Handler) HandlerSongEditPage(w http.ResponseWriter, r *http.Request) {
 
 	songID := r.URL.Query().Get("song-id")
@@ -1325,7 +1379,10 @@ func (h *Handler) HandlerSongChartUpload(w http.ResponseWriter, r *http.Request)
 		}
 	}
 
-	redirectURL := "/song?song-id=" + songID
+	redirectURL := internalBackURL(
+		r.FormValue("return"),
+		"/song?song-id="+url.QueryEscape(songID),
+	)
 	http.Redirect(w, r, redirectURL, http.StatusSeeOther)
 }
 
