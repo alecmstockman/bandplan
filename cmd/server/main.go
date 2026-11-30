@@ -316,6 +316,8 @@ func main() {
 	handleAuth(mux, "POST /event/update", h.HandlerEventUpdate)
 	handleAuth(mux, "POST /event/attendance", h.HandlerEventAttendanceUpdate)
 	handleAuth(mux, "POST /event/delete", h.HandlerEventDelete)
+	handleAuth(mux, "POST /event/delete/series/future", h.HandlerEventDeleteSeriesFuture)
+	handleAuth(mux, "POST /event/delete/series/all", h.HandlerEventDeleteSeriesAll)
 	handleAuth(mux, "POST /event/temp-art/add", h.HandlerEventTempArt)
 	handleAuth(mux, "DELETE /event/temp-art/delete", h.HandlerEventTempArtDelete)
 	handleAuth(mux, "GET  /event/share/email", h.HandlerSetlistShareEmailOptions)
