@@ -102,6 +102,8 @@
                       type="button"
                       data-event-id="{{ .EventID }}"
                       data-event-name="{{ .Name }}"
+                      data-event-recurrence="{{ .Recurrence }}"
+                      data-event-series-id="{{ .SeriesID }}"
                       aria-haspopup="dialog"
                       aria-controls="event-options-dialog"
                       aria-label="Options for {{ .Name }}">
@@ -182,6 +184,8 @@
                     type="button"
                     data-event-id="{{ .EventID }}"
                     data-event-name="{{ .Name }}"
+                    data-event-recurrence="{{ .Recurrence }}"
+                    data-event-series-id="{{ .SeriesID }}"
                     aria-haspopup="dialog"
                     aria-controls="event-options-dialog"
                     aria-label="Options for {{ .Name }}">
@@ -286,6 +290,31 @@
           Delete Event
         </button>
       </form>
+
+      <form
+        id="event-options-delete-series-future-form"
+        method="post"
+        action="/event/delete/series/future"
+        onsubmit="return confirm('Delete this and all future events in this series?')">
+        <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
+        <input type="hidden" name="event-id" value="">
+        <button class="setlists-popup-item danger" type="submit">
+          Delete Series (Future)
+        </button>
+      </form>
+
+      <form
+        id="event-options-delete-series-all-form"
+        method="post"
+        action="/event/delete/series/all"
+        onsubmit="return confirm('Delete all recurring events in this series?')">
+        <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
+        <input type="hidden" name="event-id" value="">
+        <button class="setlists-popup-item danger" type="submit">
+          Delete Series (All)
+        </button>
+      </form>
+
     </dialog>
 
     <dialog
@@ -424,14 +453,25 @@
     </dialog>
 
     <script id="event-options-script">
-      const eventOptionsDialog = document.getElementById("event-options-dialog")
-      const eventOptionsTitle = document.getElementById("event-options-title")
-      const eventOptionsEdit = document.getElementById("event-options-edit")
-      const eventOptionsDeleteForm = document.getElementById("event-options-delete-form")
+      const eventOptionsDialog = document.getElementById("event-options-dialog");
+      const eventOptionsTitle = document.getElementById("event-options-title");
+      const eventOptionsEdit = document.getElementById("event-options-edit");
+      const eventOptionsDeleteForm = document.getElementById("event-options-delete-form");
+      const eventOptionsDeleteFutureForm = document.getElementById("event-options-delete-series-future-form");
+      const eventOptionsDeleteAllForm = document.getElementById("event-options-delete-series-all-form");
 
       document.querySelectorAll(".event-options-button").forEach((button) => {
         button.addEventListener("click", () => {
-          const eventID = button.dataset.eventId
+          const eventID = button.dataset.eventId;
+          const recurrence = button.dataset.eventRecurrence;
+          const seriesID = button.dataset.eventSeriesId;
+          const isRecurring = Boolean(recurrence && recurrence !== "none" && seriesID);
+
+          eventOptionsDeleteFutureForm.elements["event-id"].value = eventID;
+          eventOptionsDeleteAllForm.elements["event-id"].value = eventID;
+          eventOptionsDeleteFutureForm.hidden = !isRecurring;
+          eventOptionsDeleteAllForm.hidden = !isRecurring;
+
           eventOptionsTitle.textContent = button.dataset.eventName
           eventOptionsEdit.href =
             `/event/edit?event-id=${encodeURIComponent(eventID)}&return=${encodeURIComponent("/events")}`

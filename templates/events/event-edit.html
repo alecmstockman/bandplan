@@ -259,8 +259,36 @@
                   <option value="18" {{ if eq .Event.RecurrenceCount 18 }}selected{{ end }}>18</option>
                   <option value="19" {{ if eq .Event.RecurrenceCount 19 }}selected{{ end }}>19</option>
                   <option value="20" {{ if eq .Event.RecurrenceCount 20 }}selected{{ end }}>20</option>
+                  <option value="21" {{ if eq .Event.RecurrenceCount 21 }}selected{{ end }}>21</option>
+                  <option value="22" {{ if eq .Event.RecurrenceCount 22 }}selected{{ end }}>22</option>
+                  <option value="23" {{ if eq .Event.RecurrenceCount 23 }}selected{{ end }}>23</option>
+                  <option value="24" {{ if eq .Event.RecurrenceCount 24 }}selected{{ end }}>24</option>
+                  <option value="25" {{ if eq .Event.RecurrenceCount 25 }}selected{{ end }}>25</option>
+                  <option value="26" {{ if eq .Event.RecurrenceCount 26 }}selected{{ end }}>26</option>
+                  <option value="27" {{ if eq .Event.RecurrenceCount 27 }}selected{{ end }}>27</option>
+                  <option value="28" {{ if eq .Event.RecurrenceCount 28 }}selected{{ end }}>28</option>
+                  <option value="29" {{ if eq .Event.RecurrenceCount 29 }}selected{{ end }}>29</option>
+                  <option value="30" {{ if eq .Event.RecurrenceCount 30 }}selected{{ end }}>30</option>
+                  <option value="31" {{ if eq .Event.RecurrenceCount 31 }}selected{{ end }}>31</option>
+                  <option value="32" {{ if eq .Event.RecurrenceCount 32 }}selected{{ end }}>32</option>
                 </select>
               </div>
+
+              {{ if .Event.SeriesID }}
+                <div class="event-create-time-row">
+                  <label class="event-create-time-label" for="event-recurrence-update">Apply changes to: </label>
+                  <select
+                    id="event-recurrence-update"
+                    class="event-field-row-input event-create-timezone-select"
+                    name="event-recurrence-update">
+                    <option value="this">This event</option>
+                    <option value="future">This and future events</option>
+                    <option value="all">All events</option>
+                  </select>
+                </div>
+              {{ else }}
+                <input type="hidden" name="event-recurrence-update" value="this">
+              {{ end }}
 
               <div class="event-create-time-row">
                 <label class="event-create-time-label" for="event-ages">Ages: </label>

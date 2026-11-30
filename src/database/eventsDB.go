@@ -501,6 +501,8 @@ func syncEventRecurrence(db eventQueryRower, event models.Event) error {
 		)
 		ON CONFLICT (event_id) DO UPDATE
 		SET
+			recurrence_id = EXCLUDED.recurrence_id,
+			series_id = EXCLUDED.series_id,
 			recurrence = EXCLUDED.recurrence,
 			recurrence_count = EXCLUDED.recurrence_count,
 			updated_at = CURRENT_TIMESTAMP,
@@ -539,6 +541,73 @@ func EventsTableDeleteEvent(eventID, userID, bandID string) error {
 	_, err := DB.Exec(query, eventID, bandID, userID)
 	if err != nil {
 		return fmt.Errorf("EventsTableDeleteEvent - delete:  %w", err)
+	}
+
+	return nil
+}
+
+func EventsTableDeleteEventSeriesFuture(eventID, userID, bandID string) error {
+
+	query := `
+		WITH target_event AS (
+			SELECT er.series_id, e.event_date
+			FROM event_recurrence er
+			JOIN events e
+				ON e.event_id = er.event_id
+			WHERE er.event_id = $1
+				AND er.band_id = $2
+				AND e.band_id = $2
+				AND EXISTS (
+					SELECT 1
+					FROM band_members bm
+					WHERE bm.band_id = e.band_id
+						AND bm.user_id = $3
+				)
+		)
+		DELETE FROM events e
+		USING event_recurrence er, target_event target
+		WHERE e.event_id = er.event_id
+			AND e.band_id = $2
+			AND er.band_id = $2
+			AND er.series_id = target.series_id
+			AND e.event_date >= target.event_date
+	`
+	_, err := DB.Exec(query, eventID, bandID, userID)
+	if err != nil {
+		return fmt.Errorf("EventsTableDeleteEventSeriesFuture - delete: %w", err)
+	}
+
+	return nil
+}
+
+func EventsTableDeleteEventSeriesAll(eventID, userID, bandID string) error {
+
+	query := `
+		WITH target_series AS (
+			SELECT er.series_id
+			FROM event_recurrence er
+			JOIN events e
+				ON e.event_id = er.event_id
+			WHERE er.event_id = $1
+				AND er.band_id = $2
+				AND e.band_id = $2
+				AND EXISTS (
+					SELECT 1
+					FROM band_members bm
+					WHERE bm.band_id = e.band_id
+						AND bm.user_id = $3
+				)
+		)
+		DELETE FROM events e
+		USING event_recurrence er, target_series target
+		WHERE e.event_id = er.event_id
+			AND e.band_id = $2
+			AND er.band_id = $2
+			AND er.series_id = target.series_id
+	`
+	_, err := DB.Exec(query, eventID, bandID, userID)
+	if err != nil {
+		return fmt.Errorf("EventsTableDeleteEventSeriesAll - delete: %w", err)
 	}
 
 	return nil

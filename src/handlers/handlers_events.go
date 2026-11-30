@@ -35,43 +35,20 @@ func (h Handler) HandlerEventsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
-
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), user.UserID, band.BandID)
+	data, err := h.Services.EventsPage(r.Context(), auth.User.UserID, auth.CurrentBand.BandID)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",
 			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
+			"error", fmt.Errorf("HandlerEventsPage - err: %w", err),
 		)
-		http.Error(w, "Unable to load notifications", http.StatusInternalServerError)
+		http.Error(w, "Unable to load events", http.StatusInternalServerError)
 		return
 	}
 
-	events, err := database.EventsTableGetAllEventsByBandIDAndUserID(band.BandID, user.UserID)
-	if err != nil {
-		log.Println("   Unable to get events: ", err)
-		slog.Error(
-			"unable to get all events",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-		http.Error(w, "Unable to get events: ", http.StatusInternalServerError)
-		return
-	}
-
-	upcoming, past := helpers.SplitEvents(events)
-
-	data := models.EventsPageData{
-		CSRFToken:      csrf.Token(r),
-		User:           user,
-		Band:           band,
-		UpcomingEvents: upcoming,
-		PastEvents:     past,
-		Notifications:  notifications,
-	}
+	data.CSRFToken = csrf.Token(r)
+	data.User = auth.User
+	data.Band = auth.CurrentBand
 
 	err = h.Tmpl.ExecuteTemplate(w, "events.html", data)
 	if err != nil {
@@ -467,6 +444,86 @@ func (h Handler) HandlerEventDelete(w http.ResponseWriter, r *http.Request) {
 			"method", r.Method,
 			"error", err,
 		)
+	}
+
+	http.Redirect(w, r, "/events", http.StatusSeeOther)
+}
+
+func (h Handler) HandlerEventDeleteSeriesFuture(w http.ResponseWriter, r *http.Request) {
+
+	auth, err := HelperGetAuthContext(r)
+	if err != nil {
+		slog.Error(
+			"unable to load auth context",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
+		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	eventID := r.FormValue("event-id")
+	if eventID == "" {
+		http.Error(w, "Event ID is required", http.StatusBadRequest)
+		return
+	}
+
+	err = database.EventsTableDeleteEventSeriesFuture(
+		eventID,
+		auth.User.UserID,
+		auth.CurrentBand.BandID,
+	)
+	if err != nil {
+		slog.Error(
+			"unable to delete current and future events in series",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"event-id", eventID,
+			"path", r.URL.Path,
+			"method", r.Method,
+			"error", err,
+		)
+		http.Error(w, "Unable to delete event series", http.StatusInternalServerError)
+		return
+	}
+
+	http.Redirect(w, r, "/events", http.StatusSeeOther)
+}
+
+func (h Handler) HandlerEventDeleteSeriesAll(w http.ResponseWriter, r *http.Request) {
+
+	auth, err := HelperGetAuthContext(r)
+	if err != nil {
+		slog.Error(
+			"unable to load auth context",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
+		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	eventID := r.FormValue("event-id")
+	if eventID == "" {
+		http.Error(w, "Event ID is required", http.StatusBadRequest)
+		return
+	}
+
+	err = database.EventsTableDeleteEventSeriesAll(
+		eventID,
+		auth.User.UserID,
+		auth.CurrentBand.BandID,
+	)
+	if err != nil {
+		slog.Error(
+			"unable to delete all events in series",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"event-id", eventID,
+			"path", r.URL.Path,
+			"method", r.Method,
+			"error", err,
+		)
+		http.Error(w, "Unable to delete event series", http.StatusInternalServerError)
+		return
 	}
 
 	http.Redirect(w, r, "/events", http.StatusSeeOther)
@@ -921,8 +978,9 @@ func (h Handler) HandlerEventUpdate(w http.ResponseWriter, r *http.Request) {
 
 			InviteeIDs: inviteeIDs,
 		},
-		EventStatus:    models.EventStatus(strings.TrimSpace(r.FormValue("event-status"))),
-		EditAttendance: editAttendance,
+		EventStatus:      models.EventStatus(strings.TrimSpace(r.FormValue("event-status"))),
+		RecurrenceUpdate: models.EventRecurrenceUpdate(strings.TrimSpace(r.FormValue("event-recurrence-update"))),
+		EditAttendance:   editAttendance,
 	}
 
 	event, err = h.Services.EventsUpdateEvent(r.Context(), eventInput, event, band, user.UserID)
@@ -956,14 +1014,24 @@ func (h Handler) HandlerEventUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if imageChanged && oldImageID != "" {
-		err = h.Services.ServiceDeleteEventImageVersions(r.Context(), oldImageID, band.Slug)
-		if err != nil {
+		imageInUse, imageUseErr := database.EventsTableEventImageInUse(r.Context(), oldImageID)
+		if imageUseErr != nil {
 			slog.Error(
-				"unable to delete old event image",
+				"unable to check old event image references",
 				"request_id", requestlog.GetRequestID(r.Context()),
 				"image_id", oldImageID,
-				"error", err,
+				"error", imageUseErr,
 			)
+		} else if !imageInUse {
+			err = h.Services.ServiceDeleteEventImageVersions(r.Context(), oldImageID, band.Slug)
+			if err != nil {
+				slog.Error(
+					"unable to delete old event image",
+					"request_id", requestlog.GetRequestID(r.Context()),
+					"image_id", oldImageID,
+					"error", err,
+				)
+			}
 		}
 	}
 
@@ -1186,6 +1254,7 @@ func (h Handler) HandlerEventShareEmailOptions(w http.ResponseWriter, r *http.Re
 
 func (h Handler) HandlerEventShareEmail(w http.ResponseWriter, r *http.Request) {
 	fmt.Println("\n- HandlerEventShareEmail")
+
 	auth, err := HelperGetAuthContext(r)
 	if err != nil {
 		slog.Error(
@@ -1196,7 +1265,6 @@ func (h Handler) HandlerEventShareEmail(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
-
 	user := auth.User
 	band := auth.CurrentBand
 

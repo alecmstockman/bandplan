@@ -66,8 +66,9 @@ type CreateEventInput struct {
 
 type UpdateEventInput struct {
 	CreateEventInput
-	EventStatus    models.EventStatus
-	EditAttendance bool
+	EventStatus      models.EventStatus
+	RecurrenceUpdate models.EventRecurrenceUpdate
+	EditAttendance   bool
 }
 
 const (
@@ -96,6 +97,28 @@ func (e *EventValidationError) Error() string {
 
 func (e *EventValidationError) Unwrap() error {
 	return e.Err
+}
+
+func (s *Service) EventsPage(ctx context.Context, userID, bandID string) (models.EventsPageData, error) {
+	notifications, err := database.NotifTableGetNotificationsByUserID(ctx, userID, bandID)
+	if err != nil {
+		return models.EventsPageData{}, fmt.Errorf("unable to load notifications: %w", err)
+	}
+
+	events, err := database.EventsTableGetAllEventsByBandIDAndUserID(bandID, userID)
+	if err != nil {
+		return models.EventsPageData{}, fmt.Errorf("unable to load events")
+	}
+
+	upcoming, past := helpers.SplitEvents(events)
+
+	data := models.EventsPageData{
+		UpcomingEvents: upcoming,
+		PastEvents:     past,
+		Notifications:  notifications,
+	}
+
+	return data, nil
 }
 
 func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput, band models.Band, userID string) (models.Event, error) {
@@ -199,7 +222,7 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 		recurrenceCountValue := strings.TrimSpace(event.RecurrenceCount)
 
 		recurrenceCount, err = strconv.Atoi(recurrenceCountValue)
-		if err != nil || recurrenceCount < 0 || recurrenceCount > 20 {
+		if err != nil || recurrenceCount < 0 || recurrenceCount > 32 {
 			return models.Event{}, &EventValidationError{
 				Field:   "event-recurrence-count",
 				Message: "Invalid event recurrence count",
@@ -640,7 +663,7 @@ func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput,
 		recurrenceCountValue := strings.TrimSpace(event.RecurrenceCount)
 
 		recurrenceCount, err = strconv.Atoi(recurrenceCountValue)
-		if err != nil || recurrenceCount < 0 || recurrenceCount > 20 {
+		if err != nil || recurrenceCount < 0 || recurrenceCount > 32 {
 			return models.Event{}, &EventValidationError{
 				Field:   "event-recurrence-count",
 				Message: "Invalid event recurrence count",
@@ -865,6 +888,30 @@ func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput,
 		}
 	}
 
+	recurrenceUpdate := event.RecurrenceUpdate
+	if existingEvent.SeriesID == "" {
+		recurrenceUpdate = models.EventRecurrenceUpdateThis
+	} else {
+		switch recurrenceUpdate {
+		case models.EventRecurrenceUpdateThis,
+			models.EventRecurrenceUpdateFuture,
+			models.EventRecurrenceUpdateAll:
+		default:
+			return models.Event{}, &EventValidationError{
+				Field:   "event-recurrence-update",
+				Message: "Invalid recurring event update scope",
+			}
+		}
+	}
+
+	if recurrenceUpdate == models.EventRecurrenceUpdateThis &&
+		(validatedRecurrence != existingEvent.Recurrence || recurrenceCount != existingEvent.RecurrenceCount) {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-recurrence-update",
+			Message: "Choose future or all events to change recurrence settings",
+		}
+	}
+
 	updatedEvent := existingEvent
 	if event.Name != existingEvent.Name {
 		updatedEvent.Slug = helpers.MakeSlug(event.Name)
@@ -949,10 +996,26 @@ func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput,
 	}
 
 	var updated models.Event
-	if event.EditAttendance {
+	if recurrenceUpdate != models.EventRecurrenceUpdateThis {
+		updated, err = database.EventsTableUpdateEventSeries(
+			ctx,
+			updatedEvent,
+			existingEvent,
+			recurrenceUpdate,
+			event.InviteeIDs,
+			event.EditAttendance,
+		)
+	} else if event.EditAttendance {
 		updated, err = database.EventsTableUpdateEventWithAttendance(ctx, updatedEvent, event.InviteeIDs)
 	} else {
 		updated, err = database.EventsTableUpdateEvent(ctx, updatedEvent)
+	}
+	if errors.Is(err, database.ErrEventRecurrenceCountTooSmall) {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-recurrence-count",
+			Message: "Recurrence count is too small to retain the selected event",
+			Err:     err,
+		}
 	}
 	if err != nil {
 		return models.Event{}, fmt.Errorf("update event: %w", err)
