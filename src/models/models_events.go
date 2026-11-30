@@ -3,9 +3,6 @@ package models
 import "time"
 
 type EventType string
-type EventRecurrence string
-type EventAges string
-type EventAttendanceStatus string
 
 const (
 	EventTypeNone        EventType = "none"
@@ -23,6 +20,8 @@ const (
 	EventTypeOther       EventType = "other"
 )
 
+type EventRecurrence string
+
 const (
 	EventRecurrenceNone     EventRecurrence = "none"
 	EventRecurrenceDaily    EventRecurrence = "daily"
@@ -32,12 +31,24 @@ const (
 	EventRecurrenceYearly   EventRecurrence = "yearly"
 )
 
+type EventRecurrenceUpdate string
+
+const (
+	EventRecurrenceUpdateThis   EventRecurrenceUpdate = "this"
+	EventRecurrenceUpdateFuture EventRecurrenceUpdate = "future"
+	EventRecurrenceUpdateAll    EventRecurrenceUpdate = "all"
+)
+
+type EventAges string
+
 const (
 	EventNA      EventAges = "N/A"
 	EventAllAges EventAges = "allages"
 	Event21Plus  EventAges = "21plus"
 	Event18Plus  EventAges = "18plus"
 )
+
+type EventAttendanceStatus string
 
 const (
 	EventAttendanceUnseen    EventAttendanceStatus = "unseen"

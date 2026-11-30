@@ -2,6 +2,7 @@ package database
 
 import (
 	"bandplan/src/models"
+	"context"
 	"database/sql"
 	"fmt"
 	"time"
@@ -914,8 +915,8 @@ func EventsTableGetEventByEventIDAndBandID(eventID, bandID string) (models.Event
 	return event, nil
 }
 
-func EventsTableUpdateEvent(event models.Event) (models.Event, error) {
-	tx, err := DB.Begin()
+func EventsTableUpdateEvent(ctx context.Context, event models.Event) (models.Event, error) {
+	tx, err := DB.BeginTx(ctx, nil)
 	if err != nil {
 		return models.Event{}, fmt.Errorf("EventsTableUpdateEvent - begin: %w", err)
 	}

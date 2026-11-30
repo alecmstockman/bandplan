@@ -1,0 +1,962 @@
+package services
+
+import (
+	"bandplan/src/database"
+	"bandplan/src/helpers"
+	"bandplan/src/models"
+	"context"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+)
+
+type CreateEventInput struct {
+	Name string
+
+	ImageID   string
+	ImagePath string
+
+	EventDate string
+	EndDate   string
+	StartTime string
+	EndTime   string
+	Timezone  string
+
+	EventType models.EventType
+	Ages      models.EventAges
+
+	Recurrence      models.EventRecurrence
+	RecurrenceCount string
+
+	SetlistID   string
+	TodoListID  string
+	ChecklistID string
+
+	SetLocation        string
+	LoadInTime         string
+	LoadInInstructions string
+	SoundCheckTime     string
+	SetTime            string
+	SetLength          string
+
+	VenueName  string
+	AddressOne string
+	AddressTwo string
+	City       string
+	State      string
+	ZipCode    string
+
+	PresaleTicketPrice string
+	TicketPrice        string
+	TicketLink         string
+
+	Notes string
+
+	LinkOneName string
+	LinkOne     string
+	LinkTwoName string
+	LinkTwo     string
+
+	InviteeIDs []string
+}
+
+type UpdateEventInput struct {
+	CreateEventInput
+	EventStatus    models.EventStatus
+	EditAttendance bool
+}
+
+const (
+	eventImageIDMaxLength            = 36
+	eventImagePathMaxLength          = 2048
+	eventVenueNameMaxLength          = 120
+	eventAddressMaxLength            = 150
+	eventZipCodeMaxLength            = 30
+	eventSetLocationMaxLength        = 120
+	eventLoadInInstructionsMaxLength = 500
+	eventTicketLinkMaxLength         = 250
+	eventLinkNameMaxLength           = 120
+	eventLinkMaxLength               = 120
+	eventNotesMaxLength              = 5000
+)
+
+type EventValidationError struct {
+	Field   string
+	Message string
+	Err     error
+}
+
+func (e *EventValidationError) Error() string {
+	return e.Message
+}
+
+func (e *EventValidationError) Unwrap() error {
+	return e.Err
+}
+
+func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput, band models.Band, userID string) (models.Event, error) {
+
+	if strings.TrimSpace(event.Name) == "" {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-name",
+			Message: "Event name is required",
+		}
+	}
+
+	if len([]rune(event.Name)) > 120 {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-name",
+			Message: "Event Name is too long",
+		}
+	}
+
+	if len([]rune(event.ImageID)) > eventImageIDMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "artwork-path",
+			Message: "Event image ID is too long",
+		}
+	}
+
+	if len([]rune(event.ImagePath)) > eventImagePathMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "artwork-path",
+			Message: "Event image path is too long",
+		}
+	}
+
+	validatedEventType, err := helpers.ValidateEventType(event.EventType)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-type",
+			Message: "Invalid event type",
+			Err:     err,
+		}
+	}
+
+	if event.EventDate == "" {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-date",
+			Message: "Event date is required",
+		}
+	}
+
+	if strings.TrimSpace(event.Timezone) == "" {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-timezone",
+			Message: "Event timezone is required",
+		}
+	}
+
+	location, err := time.LoadLocation(event.Timezone)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-timezone",
+			Message: "Invalid event timezone",
+			Err:     err,
+		}
+	}
+
+	eventDate, parsedStartTime, parsedEndDate, parsedEndTime, err := helpers.ParseEventDates(
+		event.EventDate,
+		event.StartTime,
+		event.EndDate,
+		event.EndTime,
+		location,
+	)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-schedule",
+			Message: err.Error(),
+			Err:     err,
+		}
+	}
+
+	eventAges := strings.TrimSpace(string(event.Ages))
+	validatedEventAges, err := helpers.ValidateEventAges(models.EventAges(eventAges))
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-ages",
+			Message: "Invalid event ages",
+			Err:     err,
+		}
+	}
+
+	validatedRecurrence, err := helpers.ValidateRecurrence(models.EventRecurrence(event.Recurrence))
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-recurrence",
+			Message: "Invalid event recurrence type",
+			Err:     err,
+		}
+	}
+
+	recurrenceCount := 0
+	if validatedRecurrence != models.EventRecurrenceNone {
+		recurrenceCountValue := strings.TrimSpace(event.RecurrenceCount)
+
+		recurrenceCount, err = strconv.Atoi(recurrenceCountValue)
+		if err != nil || recurrenceCount < 0 || recurrenceCount > 20 {
+			return models.Event{}, &EventValidationError{
+				Field:   "event-recurrence-count",
+				Message: "Invalid event recurrence count",
+				Err:     err,
+			}
+		}
+	}
+
+	setlistID := strings.TrimSpace(event.SetlistID)
+	if setlistID != "" {
+		validSetlist, err := database.SetlistsTableSetlistBelongsToBandAndUser(setlistID, band.BandID, userID)
+		if err != nil {
+			return models.Event{}, fmt.Errorf("validate event setlist: %w", err)
+		}
+		if !validSetlist {
+			return models.Event{}, &EventValidationError{
+				Field:   "event-setlist",
+				Message: "Invalid setlist",
+			}
+		}
+	}
+
+	todoListID := strings.TrimSpace(event.TodoListID)
+	if todoListID != "" {
+		_, err := database.TodoListsTableGetListByID(todoListID, userID, band.BandID)
+		if errors.Is(err, database.ErrTodoListNotFound) {
+			return models.Event{}, &EventValidationError{
+				Field:   "event-todo-list",
+				Message: "Invalid todo list",
+				Err:     err,
+			}
+		}
+		if err != nil {
+			return models.Event{}, fmt.Errorf("validate event todo list: %w", err)
+		}
+	}
+
+	checklistID := strings.TrimSpace(event.ChecklistID)
+	if checklistID != "" {
+		_, err := database.ChecklistListsTableGetChecklistByID(checklistID, userID, band.BandID)
+		if errors.Is(err, database.ErrChecklistNotFound) {
+			return models.Event{}, &EventValidationError{
+				Field:   "event-checklist",
+				Message: "Invalid checklist",
+				Err:     err,
+			}
+		}
+		if err != nil {
+			return models.Event{}, fmt.Errorf("validate event checklist: %w", err)
+		}
+	}
+
+	if len([]rune(event.VenueName)) > eventVenueNameMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-venue-name",
+			Message: "Venue name is too long",
+		}
+	}
+
+	if len([]rune(event.AddressOne)) > eventAddressMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-address-one",
+			Message: "Address line 1 is too long",
+		}
+	}
+
+	if len([]rune(event.AddressTwo)) > eventAddressMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-address-two",
+			Message: "Address line 2 is too long",
+		}
+	}
+
+	if len([]rune(event.City)) > eventAddressMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-city",
+			Message: "City is too long",
+		}
+	}
+
+	if len([]rune(event.State)) > eventAddressMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-state",
+			Message: "State is too long",
+		}
+	}
+
+	if len([]rune(event.ZipCode)) > eventZipCodeMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-zip",
+			Message: "Zipcode is too long",
+		}
+	}
+
+	if len([]rune(event.SetLocation)) > eventSetLocationMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-set-location",
+			Message: "Set location name is too long",
+		}
+	}
+
+	if len([]rune(event.LoadInInstructions)) > eventLoadInInstructionsMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "load-in-instructions",
+			Message: "Load-in instructions are too long",
+		}
+	}
+
+	parsedLoadInTime, err := helpers.ParseEventTimeInLocation(event.LoadInTime, event.EventDate, location)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-load-in-time",
+			Message: "Invalid load-in time",
+			Err:     err,
+		}
+	}
+	parsedSoundCheckTime, err := helpers.ParseEventTimeInLocation(event.SoundCheckTime, event.EventDate, location)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-sound-check-time",
+			Message: "Invalid sound check time",
+			Err:     err,
+		}
+	}
+	parsedSetTime, err := helpers.ParseEventTimeInLocation(event.SetTime, event.EventDate, location)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-set-time",
+			Message: "Invalid set time",
+			Err:     err,
+		}
+	}
+	setLengthSeconds, err := helpers.SetLengthToSeconds(event.SetLength)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-set-length",
+			Message: "Invalid set length",
+			Err:     err,
+		}
+	}
+
+	if len([]rune(event.TicketLink)) > eventTicketLinkMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-ticket-link",
+			Message: "Ticket link is too long",
+		}
+	}
+
+	validatedTicketLink, err := helpers.ValidateEventLinks(event.TicketLink)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-ticket-link",
+			Message: "invalid ticket link",
+			Err:     err,
+		}
+	}
+
+	if len([]rune(event.LinkOneName)) > eventLinkNameMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "link-one-name",
+			Message: "Link one name is too long",
+		}
+	}
+
+	if len([]rune(event.LinkOne)) > eventLinkMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "link-one",
+			Message: "Link one is too long",
+		}
+	}
+
+	validatedLinkOne, err := helpers.ValidateEventLinks(event.LinkOne)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "link-one",
+			Message: "invalid link one",
+			Err:     err,
+		}
+	}
+
+	if validatedLinkOne != "" && strings.TrimSpace(event.LinkOneName) == "" {
+		return models.Event{}, &EventValidationError{
+			Field:   "link-one-name",
+			Message: "Link one name is required when a URL is provided",
+		}
+	}
+
+	if len([]rune(event.LinkTwoName)) > eventLinkNameMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "link-two-name",
+			Message: "Link two name is too long",
+		}
+	}
+
+	if len([]rune(event.LinkTwo)) > eventLinkMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "link-two",
+			Message: "Link two is too long",
+		}
+	}
+
+	validatedLinkTwo, err := helpers.ValidateEventLinks(event.LinkTwo)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "link-two",
+			Message: "invalid link two",
+			Err:     err,
+		}
+	}
+
+	if validatedLinkTwo != "" && strings.TrimSpace(event.LinkTwoName) == "" {
+		return models.Event{}, &EventValidationError{
+			Field:   "link-two-name",
+			Message: "Link two name is required when a URL is provided",
+		}
+	}
+
+	if len([]rune(event.Notes)) > eventNotesMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-notes",
+			Message: "Event notes are too long",
+		}
+	}
+
+	newEvent := models.Event{
+		EventID: uuid.NewString(),
+		BandID:  band.BandID,
+
+		Name:        event.Name,
+		Slug:        helpers.MakeSlug(event.Name),
+		ImageID:     event.ImageID,
+		ImagePath:   event.ImagePath,
+		EventStatus: models.EventStatusActive,
+		EventType:   validatedEventType,
+		Ages:        validatedEventAges,
+
+		EventDate: eventDate,
+		StartTime: parsedStartTime,
+		EndDate:   parsedEndDate,
+		EndTime:   parsedEndTime,
+		Timezone:  event.Timezone,
+
+		Recurrence:      validatedRecurrence,
+		RecurrenceCount: recurrenceCount,
+
+		SetlistID:   setlistID,
+		TodoListID:  todoListID,
+		ChecklistID: checklistID,
+
+		VenueName:  event.VenueName,
+		AddressOne: event.AddressOne,
+		AddressTwo: event.AddressTwo,
+		City:       event.City,
+		State:      event.State,
+		ZipCode:    event.ZipCode,
+
+		SetLocation:        event.SetLocation,
+		LoadInTime:         parsedLoadInTime,
+		SoundCheckTime:     parsedSoundCheckTime,
+		SetTime:            parsedSetTime,
+		LoadInInstructions: event.LoadInInstructions,
+		SetLengthSeconds:   setLengthSeconds,
+
+		TicketLink:         validatedTicketLink,
+		TicketPrice:        event.TicketPrice,
+		PresaleTicketPrice: event.PresaleTicketPrice,
+
+		LinkOneName: event.LinkOneName,
+		LinkOne:     validatedLinkOne,
+		LinkTwoName: event.LinkTwoName,
+		LinkTwo:     validatedLinkTwo,
+
+		Notes: event.Notes,
+
+		CreatedBy: userID,
+		UpdatedBy: userID,
+	}
+
+	if validatedRecurrence != models.EventRecurrenceNone {
+		newEvent.RecurrenceID = uuid.NewString()
+		newEvent.SeriesID = uuid.NewString()
+	}
+
+	if helpers.ValidatePriceEntry(event.TicketPrice) {
+		newEvent.TicketPrice = event.TicketPrice
+	} else {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-ticket-price",
+			Message: "Invalid ticket price",
+			Err:     fmt.Errorf("invalid ticket price"),
+		}
+	}
+
+	if helpers.ValidatePriceEntry(event.PresaleTicketPrice) {
+		newEvent.PresaleTicketPrice = event.PresaleTicketPrice
+	} else {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-presale-ticket-price",
+			Message: "Invalid presale ticket price",
+			Err:     fmt.Errorf("invalid presale ticket price"),
+		}
+	}
+
+	attendance := make([]models.EventAttendance, 0, len(event.InviteeIDs)+1)
+	attendance = append(attendance, models.EventAttendance{
+		EventAttendanceID: uuid.NewString(),
+		EventID:           newEvent.EventID,
+		UserID:            userID,
+		Status:            models.EventAttendanceConfirmed,
+	})
+
+	for _, inviteeID := range event.InviteeIDs {
+		attendance = append(attendance, models.EventAttendance{
+			EventAttendanceID: uuid.NewString(),
+			EventID:           newEvent.EventID,
+			UserID:            inviteeID,
+			Status:            models.EventAttendanceUnseen,
+		})
+	}
+
+	createdEvent, err := database.EventsTableCreateEventWithAttendance(ctx, newEvent, attendance)
+	if err != nil {
+		return models.Event{}, fmt.Errorf("create event with attendance: %w", err)
+	}
+
+	return createdEvent, nil
+}
+
+func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput, existingEvent models.Event, band models.Band, userID string) (models.Event, error) {
+
+	if strings.TrimSpace(event.Name) == "" {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-name",
+			Message: "Event name is required",
+		}
+	}
+
+	if len([]rune(event.Name)) > 120 {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-name",
+			Message: "Event Name is too long",
+		}
+	}
+
+	if len([]rune(event.ImageID)) > eventImageIDMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "artwork-path",
+			Message: "Event image ID is too long",
+		}
+	}
+
+	if len([]rune(event.ImagePath)) > eventImagePathMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "artwork-path",
+			Message: "Event image path is too long",
+		}
+	}
+
+	validatedEventType, err := helpers.ValidateEventType(event.EventType)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-type",
+			Message: "Invalid event type",
+			Err:     err,
+		}
+	}
+
+	switch event.EventStatus {
+	case models.EventStatusActive,
+		models.EventStatusCompleted,
+		models.EventStatusCancelled:
+	default:
+		return models.Event{}, &EventValidationError{
+			Field:   "event-status",
+			Message: "Invalid event status",
+		}
+	}
+
+	if event.EventDate == "" {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-date",
+			Message: "Event date is required",
+		}
+	}
+
+	if strings.TrimSpace(event.Timezone) == "" {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-timezone",
+			Message: "Event timezone is required",
+		}
+	}
+
+	location, err := time.LoadLocation(event.Timezone)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-timezone",
+			Message: "Invalid event timezone",
+			Err:     err,
+		}
+	}
+
+	eventDate, parsedStartTime, parsedEndDate, parsedEndTime, err := helpers.ParseEventDates(
+		event.EventDate,
+		event.StartTime,
+		event.EndDate,
+		event.EndTime,
+		location,
+	)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-schedule",
+			Message: err.Error(),
+			Err:     err,
+		}
+	}
+
+	eventAges := strings.TrimSpace(string(event.Ages))
+	validatedEventAges, err := helpers.ValidateEventAges(models.EventAges(eventAges))
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-ages",
+			Message: "Invalid event ages",
+			Err:     err,
+		}
+	}
+
+	validatedRecurrence, err := helpers.ValidateRecurrence(models.EventRecurrence(event.Recurrence))
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-recurrence",
+			Message: "Invalid event recurrence type",
+			Err:     err,
+		}
+	}
+
+	recurrenceCount := 0
+	if validatedRecurrence != models.EventRecurrenceNone {
+		recurrenceCountValue := strings.TrimSpace(event.RecurrenceCount)
+
+		recurrenceCount, err = strconv.Atoi(recurrenceCountValue)
+		if err != nil || recurrenceCount < 0 || recurrenceCount > 20 {
+			return models.Event{}, &EventValidationError{
+				Field:   "event-recurrence-count",
+				Message: "Invalid event recurrence count",
+				Err:     err,
+			}
+		}
+	}
+
+	setlistID := strings.TrimSpace(event.SetlistID)
+	if setlistID != "" {
+		validSetlist, err := database.SetlistsTableSetlistBelongsToBandAndUser(setlistID, band.BandID, userID)
+		if err != nil {
+			return models.Event{}, fmt.Errorf("validate event setlist: %w", err)
+		}
+		if !validSetlist {
+			return models.Event{}, &EventValidationError{
+				Field:   "event-setlist",
+				Message: "Invalid setlist",
+			}
+		}
+	}
+
+	todoListID := strings.TrimSpace(event.TodoListID)
+	if todoListID != "" {
+		_, err := database.TodoListsTableGetListByID(todoListID, userID, band.BandID)
+		if errors.Is(err, database.ErrTodoListNotFound) {
+			return models.Event{}, &EventValidationError{
+				Field:   "event-todo-list",
+				Message: "Invalid todo list",
+				Err:     err,
+			}
+		}
+		if err != nil {
+			return models.Event{}, fmt.Errorf("validate event todo list: %w", err)
+		}
+	}
+
+	checklistID := strings.TrimSpace(event.ChecklistID)
+	if checklistID != "" {
+		_, err := database.ChecklistListsTableGetChecklistByID(checklistID, userID, band.BandID)
+		if errors.Is(err, database.ErrChecklistNotFound) {
+			return models.Event{}, &EventValidationError{
+				Field:   "event-checklist",
+				Message: "Invalid checklist",
+				Err:     err,
+			}
+		}
+		if err != nil {
+			return models.Event{}, fmt.Errorf("validate event checklist: %w", err)
+		}
+	}
+
+	if len([]rune(event.VenueName)) > eventVenueNameMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-venue-name",
+			Message: "Venue name is too long",
+		}
+	}
+
+	if len([]rune(event.AddressOne)) > eventAddressMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "address-one",
+			Message: "Address line 1 is too long",
+		}
+	}
+
+	if len([]rune(event.AddressTwo)) > eventAddressMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "address-two",
+			Message: "Address line 2 is too long",
+		}
+	}
+
+	if len([]rune(event.City)) > eventAddressMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "city",
+			Message: "City is too long",
+		}
+	}
+
+	if len([]rune(event.State)) > eventAddressMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "state",
+			Message: "State is too long",
+		}
+	}
+
+	if len([]rune(event.ZipCode)) > eventZipCodeMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "zip-code",
+			Message: "Zipcode is too long",
+		}
+	}
+
+	if len([]rune(event.SetLocation)) > eventSetLocationMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-set-location",
+			Message: "Set location name is too long",
+		}
+	}
+
+	if len([]rune(event.LoadInInstructions)) > eventLoadInInstructionsMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "load-in-instructions",
+			Message: "Load-in instructions are too long",
+		}
+	}
+
+	parsedLoadInTime, err := helpers.ParseEventTimeInLocation(event.LoadInTime, event.EventDate, location)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-load-in-time",
+			Message: "Invalid load-in time",
+			Err:     err,
+		}
+	}
+	parsedSoundCheckTime, err := helpers.ParseEventTimeInLocation(event.SoundCheckTime, event.EventDate, location)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-sound-check-time",
+			Message: "Invalid sound check time",
+			Err:     err,
+		}
+	}
+	parsedSetTime, err := helpers.ParseEventTimeInLocation(event.SetTime, event.EventDate, location)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-set-time",
+			Message: "Invalid set time",
+			Err:     err,
+		}
+	}
+	setLengthSeconds, err := helpers.SetLengthToSeconds(event.SetLength)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-set-length",
+			Message: "Invalid set length",
+			Err:     err,
+		}
+	}
+
+	if len([]rune(event.TicketLink)) > eventTicketLinkMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-ticket-link",
+			Message: "Ticket link is too long",
+		}
+	}
+
+	validatedTicketLink, err := helpers.ValidateEventLinks(event.TicketLink)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-ticket-link",
+			Message: "invalid ticket link",
+			Err:     err,
+		}
+	}
+
+	if len([]rune(event.LinkOneName)) > eventLinkNameMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "link-one-name",
+			Message: "Link one name is too long",
+		}
+	}
+
+	if len([]rune(event.LinkOne)) > eventLinkMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "link-one",
+			Message: "Link one is too long",
+		}
+	}
+
+	validatedLinkOne, err := helpers.ValidateEventLinks(event.LinkOne)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "link-one",
+			Message: "invalid link one",
+			Err:     err,
+		}
+	}
+
+	if validatedLinkOne != "" && strings.TrimSpace(event.LinkOneName) == "" {
+		return models.Event{}, &EventValidationError{
+			Field:   "link-one-name",
+			Message: "Link one name is required when a URL is provided",
+		}
+	}
+
+	if len([]rune(event.LinkTwoName)) > eventLinkNameMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "link-two-name",
+			Message: "Link two name is too long",
+		}
+	}
+
+	if len([]rune(event.LinkTwo)) > eventLinkMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "link-two",
+			Message: "Link two is too long",
+		}
+	}
+
+	validatedLinkTwo, err := helpers.ValidateEventLinks(event.LinkTwo)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "link-two",
+			Message: "invalid link two",
+			Err:     err,
+		}
+	}
+
+	if validatedLinkTwo != "" && strings.TrimSpace(event.LinkTwoName) == "" {
+		return models.Event{}, &EventValidationError{
+			Field:   "link-two-name",
+			Message: "Link two name is required when a URL is provided",
+		}
+	}
+
+	if len([]rune(event.Notes)) > eventNotesMaxLength {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-notes",
+			Message: "Event notes are too long",
+		}
+	}
+
+	updatedEvent := existingEvent
+	if event.Name != existingEvent.Name {
+		updatedEvent.Slug = helpers.MakeSlug(event.Name)
+	}
+
+	updatedEvent.Name = event.Name
+	updatedEvent.ImageID = event.ImageID
+	updatedEvent.ImagePath = event.ImagePath
+	updatedEvent.EventStatus = event.EventStatus
+	updatedEvent.EventType = validatedEventType
+	updatedEvent.Ages = validatedEventAges
+
+	updatedEvent.EventDate = eventDate
+	updatedEvent.StartTime = parsedStartTime
+	updatedEvent.EndDate = parsedEndDate
+	updatedEvent.EndTime = parsedEndTime
+	updatedEvent.Timezone = event.Timezone
+
+	updatedEvent.Recurrence = validatedRecurrence
+	updatedEvent.RecurrenceCount = recurrenceCount
+
+	updatedEvent.SetlistID = setlistID
+	updatedEvent.TodoListID = todoListID
+	updatedEvent.ChecklistID = checklistID
+
+	updatedEvent.VenueName = event.VenueName
+	updatedEvent.AddressOne = event.AddressOne
+	updatedEvent.AddressTwo = event.AddressTwo
+	updatedEvent.City = event.City
+	updatedEvent.State = event.State
+	updatedEvent.ZipCode = event.ZipCode
+
+	updatedEvent.SetLocation = event.SetLocation
+	updatedEvent.LoadInTime = parsedLoadInTime
+	updatedEvent.SoundCheckTime = parsedSoundCheckTime
+	updatedEvent.SetTime = parsedSetTime
+	updatedEvent.LoadInInstructions = event.LoadInInstructions
+	updatedEvent.SetLengthSeconds = setLengthSeconds
+
+	updatedEvent.TicketLink = validatedTicketLink
+	updatedEvent.TicketPrice = event.TicketPrice
+	updatedEvent.PresaleTicketPrice = event.PresaleTicketPrice
+
+	updatedEvent.LinkOneName = event.LinkOneName
+	updatedEvent.LinkOne = validatedLinkOne
+	updatedEvent.LinkTwoName = event.LinkTwoName
+	updatedEvent.LinkTwo = validatedLinkTwo
+
+	updatedEvent.Notes = event.Notes
+	updatedEvent.UpdatedBy = userID
+
+	if validatedRecurrence != models.EventRecurrenceNone {
+		if updatedEvent.RecurrenceID == "" {
+			updatedEvent.RecurrenceID = uuid.NewString()
+		}
+		if updatedEvent.SeriesID == "" {
+			updatedEvent.SeriesID = uuid.NewString()
+		}
+	} else {
+		updatedEvent.RecurrenceID = ""
+		updatedEvent.SeriesID = ""
+	}
+
+	if helpers.ValidatePriceEntry(event.TicketPrice) {
+		updatedEvent.TicketPrice = event.TicketPrice
+	} else {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-ticket-price",
+			Message: "Invalid ticket price",
+			Err:     fmt.Errorf("invalid ticket price"),
+		}
+	}
+
+	if helpers.ValidatePriceEntry(event.PresaleTicketPrice) {
+		updatedEvent.PresaleTicketPrice = event.PresaleTicketPrice
+	} else {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-presale-ticket-price",
+			Message: "Invalid presale ticket price",
+			Err:     fmt.Errorf("invalid presale ticket price"),
+		}
+	}
+
+	var updated models.Event
+	if event.EditAttendance {
+		updated, err = database.EventsTableUpdateEventWithAttendance(ctx, updatedEvent, event.InviteeIDs)
+	} else {
+		updated, err = database.EventsTableUpdateEvent(ctx, updatedEvent)
+	}
+	if err != nil {
+		return models.Event{}, fmt.Errorf("update event: %w", err)
+	}
+
+	return updated, nil
+}

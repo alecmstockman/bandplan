@@ -379,7 +379,7 @@
                   name="state"
                   value="{{ .Event.State }}"
                   placeholder="State"
-                  maxlength="60">
+                  maxlength="150">
               </div>
 
               <div class="event-create-time-row">
@@ -391,7 +391,7 @@
                   name="zip-code"
                   value="{{ .Event.ZipCode }}"
                   placeholder="Zip"
-                  maxlength="15">
+                  maxlength="30">
               </div>
 
               <div class="card-divider-horizontal"></div>
@@ -489,6 +489,7 @@
                     name="event-set-length"
                     type="number"
                     min="0"
+                    max="1440"
                     step="1"
                     value="{{ formatMinutes .Event.SetLengthSeconds }}"
                     placeholder="0">
@@ -501,7 +502,7 @@
                 class="event-create-notes-input notes-input"
                 name="load-in-instructions"
                 placeholder="Load In Instructions"
-                maxlength="300">{{ .Event.LoadInInstructions }}</textarea>
+                maxlength="500">{{ .Event.LoadInInstructions }}</textarea>
 
               <div class="card-divider-horizontal"></div>
 
@@ -550,6 +551,7 @@
                 id="event-notes"
                 class="event-create-notes-input notes-input"
                 name="event-notes"
+                maxlength="5000"
                 placeholder="Event Notes">{{ .Event.Notes }}</textarea>
             </div>
 

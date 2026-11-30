@@ -351,7 +351,7 @@
                 type="text"
                 name="event-state"
                 placeholder="State"
-                maxlength="60">
+                maxlength="150">
             </div>
 
             <div class="event-create-time-row">
@@ -362,7 +362,7 @@
                 type="text"
                 name="event-zip"
                 placeholder="Zip"
-                maxlength="15">
+                maxlength="30">
             </div>
 
             <div class="card-divider-horizontal"></div>
@@ -464,6 +464,7 @@
                   name="event-set-length"
                   type="number"
                   min="0"
+                  max="1440"
                   step="1"
                   placeholder="0">
                 <span id="event-set-length-unit">min</span>
@@ -475,6 +476,7 @@
               class="event-create-notes-input"
               name="load-in-instructions"
               placeholder="Load In Instructions"
+              maxlength="500"
               oninput="this.style.height='0px'; this.style.height=this.scrollHeight+'px';"></textarea>
 
             <div class="card-divider-horizontal"></div>
@@ -526,6 +528,7 @@
               id="event-notes"
               class="event-create-notes-input"
               name="event-notes"
+              maxlength="5000"
               placeholder="Event Notes"></textarea>
           </div>
           

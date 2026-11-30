@@ -9,8 +9,8 @@ import (
 	"github.com/lib/pq"
 )
 
-func EventsTableCreateEventWithAttendance(event models.Event, attendance []models.EventAttendance) (models.Event, error) {
-	tx, err := DB.Begin()
+func EventsTableCreateEventWithAttendance(ctx context.Context, event models.Event, attendance []models.EventAttendance) (models.Event, error) {
+	tx, err := DB.BeginTx(ctx, nil)
 	if err != nil {
 		return models.Event{}, fmt.Errorf("EventsTableCreateEventWithAttendance - begin: %w", err)
 	}
@@ -46,7 +46,8 @@ func EventsTableCreateEventWithAttendance(event models.Event, attendance []model
 			if eventIndex > 0 {
 				attendanceID = uuid.NewString()
 			}
-			if _, err := tx.Exec(
+			if _, err := tx.ExecContext(
+				ctx,
 				query,
 				attendanceID,
 				createdEvent.EventID,
