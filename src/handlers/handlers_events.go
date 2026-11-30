@@ -1170,7 +1170,6 @@ func (h Handler) HandlerEventTempArtDelete(w http.ResponseWriter, r *http.Reques
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
-
 	user := auth.User
 	band := auth.CurrentBand
 
