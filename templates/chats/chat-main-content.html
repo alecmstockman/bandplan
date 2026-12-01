@@ -15,10 +15,10 @@
         </a>
       {{ end }}
       <div class="chat-main-header-center">
-        {{ if .Chat.ImagePath }}
+        {{ if $imagePath := or .Chat.ImagePath (and .Chat.IsPrimary .Band.ProfileImagePath) }}
           <img
             class="chat-header-image"
-            src="{{ smallImagePath .Chat.ImagePath }}"
+            src="{{ smallImagePath $imagePath }}"
             alt="">
         {{ else }}
           {{ template "svg_chat_default_image" "chat-header-image" }}
