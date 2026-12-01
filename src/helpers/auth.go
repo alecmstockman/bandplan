@@ -11,8 +11,10 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"log/slog"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/alexedwards/argon2id"
 	"github.com/google/uuid"
@@ -37,6 +39,19 @@ func HelperGetAuthenticatedUserAndBand(r *http.Request) (models.User, models.Ban
 	if !errors.Is(err, sql.ErrNoRows) || user.UserID == "" {
 		log.Println("   Unable to get users by token: ", err)
 		return models.User{}, models.Band{}, err
+	}
+
+	if time.Since(user.LastActiveAt) >= 30*time.Minute {
+		if err := database.UsersTableTouchLastActive(
+			r.Context(),
+			user.UserID,
+		); err != nil {
+			slog.Warn(
+				"unable to update user activity",
+				"user_id", user.UserID,
+				"error", err,
+			)
+		}
 	}
 
 	band, err = database.BandsTableGetBandByUserID(user.UserID)

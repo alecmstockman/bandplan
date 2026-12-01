@@ -107,8 +107,9 @@ type User struct {
 	PrivacyVersion string
 	LastLogin      time.Time
 
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	LastActiveAt time.Time
 }
 
 type Permissions struct {

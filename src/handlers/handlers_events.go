@@ -38,11 +38,11 @@ func (h Handler) HandlerEventsPage(w http.ResponseWriter, r *http.Request) {
 	data, err := h.Services.EventsPage(r.Context(), auth.User.UserID, auth.CurrentBand.BandID)
 	if err != nil {
 		slog.Error(
-			"unable to load notifications",
+			"Unable to load events page",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"error", fmt.Errorf("HandlerEventsPage - err: %w", err),
 		)
-		http.Error(w, "Unable to load events", http.StatusInternalServerError)
+		http.Error(w, "Unable to load eventspage", http.StatusInternalServerError)
 		return
 	}
 
@@ -74,77 +74,34 @@ func (h Handler) HandlerEventCreate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
-
 	user := auth.User
 	band := auth.CurrentBand
+
 	returnTo := r.URL.Query().Get("return")
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), user.UserID, band.BandID)
+	data, err := h.Services.EventCreatePage(r.Context(), user.UserID, band)
 	if err != nil {
-		slog.Error(
-			"unable to load notifications",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "Unable to load notifications", http.StatusInternalServerError)
-		return
-	}
 
-	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(band.BandID, user.UserID)
-	if err != nil {
-		slog.Error(
-			"unable to get setlist names and ids",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-		http.Error(w, "Unable to load setlists", http.StatusInternalServerError)
-		return
-	}
+		var validationErr *services.EventValidationError
 
-	todoLists, err := database.TodoListsTableGetListsByUserID(user.UserID, band.BandID)
-	if err != nil {
-		slog.Error("unable to get todo lists", "request_id", requestlog.GetRequestID(r.Context()), "error", err)
-		http.Error(w, "Unable to load todo lists", http.StatusInternalServerError)
-		return
-	}
-
-	checklists, err := database.ChecklistListsTableGetChecklists(user.UserID, band.BandID)
-	if err != nil {
-		slog.Error("unable to get checklists", "request_id", requestlog.GetRequestID(r.Context()), "error", err)
-		http.Error(w, "Unable to load checklists", http.StatusInternalServerError)
-		return
-	}
-
-	members, err := database.BandMembersGetMemberNameAndID(user.UserID, band.BandID)
-	if err != nil {
-		slog.Error(
-			"unable to get band members",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "Unable to load band members", http.StatusInternalServerError)
-		return
-	}
-
-	invitees := models.EventInviteFields{BandName: band.Name}
-	for _, member := range members {
-		if member.UserID != user.UserID {
-			invitees.Members = append(invitees.Members, models.EventInvitee{User: member, Selected: true})
+		if errors.As(err, &validationErr) {
+			http.Error(w, validationErr.Message, http.StatusBadRequest)
+			return
 		}
+
+		slog.Error(
+			"unable to load create event page",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", fmt.Errorf("HandlerEventCreate - err: %w", err),
+		)
+		http.Error(w, "Unable to load create event page", http.StatusInternalServerError)
+		return
 	}
 
-	data := models.EventCreatePageData{
-		CSRFToken:     csrf.Token(r),
-		BackURL:       returnTo,
-		User:          user,
-		Band:          band,
-		Setlists:      setlists,
-		TodoLists:     todoLists,
-		Checklists:    checklists,
-		Notifications: notifications,
-		Invitees:      invitees,
-	}
+	data.CSRFToken = csrf.Token(r)
+	data.BackURL = returnTo
+	data.User = user
+	data.Band = band
 
 	err = h.Tmpl.ExecuteTemplate(w, "event-create.html", data)
 	if err != nil {

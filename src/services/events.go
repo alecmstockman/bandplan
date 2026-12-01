@@ -121,6 +121,51 @@ func (s *Service) EventsPage(ctx context.Context, userID, bandID string) (models
 	return data, nil
 }
 
+func (s *Service) EventCreatePage(ctx context.Context, userID string, band models.Band) (models.EventCreatePageData, error) {
+
+	notifications, err := database.NotifTableGetNotificationsByUserID(ctx, userID, band.BandID)
+	if err != nil {
+		return models.EventCreatePageData{}, fmt.Errorf("load event-create notifications: %w", err)
+	}
+
+	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(band.BandID, userID)
+	if err != nil {
+		return models.EventCreatePageData{}, fmt.Errorf("load event-create setlists: %w", err)
+	}
+
+	todoLists, err := database.TodoListsTableGetListsByUserID(userID, band.BandID)
+	if err != nil {
+		return models.EventCreatePageData{}, fmt.Errorf("load event-create todo lists: %w", err)
+	}
+
+	checklists, err := database.ChecklistListsTableGetChecklists(userID, band.BandID)
+	if err != nil {
+		return models.EventCreatePageData{}, fmt.Errorf("load event-create checklists: %w", err)
+	}
+
+	members, err := database.BandMembersGetMemberNameAndID(userID, band.BandID)
+	if err != nil {
+		return models.EventCreatePageData{}, fmt.Errorf("load event-create members: %w", err)
+	}
+
+	invitees := models.EventInviteFields{BandName: band.Name}
+	for _, member := range members {
+		if member.UserID != userID {
+			invitees.Members = append(invitees.Members, models.EventInvitee{User: member, Selected: true})
+		}
+	}
+
+	data := models.EventCreatePageData{
+		Setlists:      setlists,
+		TodoLists:     todoLists,
+		Checklists:    checklists,
+		Notifications: notifications,
+		Invitees:      invitees,
+	}
+
+	return data, nil
+}
+
 func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput, band models.Band, userID string) (models.Event, error) {
 
 	if strings.TrimSpace(event.Name) == "" {

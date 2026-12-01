@@ -360,3 +360,18 @@ func UsersTableGetUsersByBand(bandID string) ([]models.User, error) {
 	}
 	return members, nil
 }
+
+func UsersTableTouchLastActive(ctx context.Context, userID string) error {
+
+	query := `
+		UPDATE users
+		SET last_active_at = NOW()
+		WHERE user_id = $1
+	`
+
+	_, err := DB.ExecContext(ctx, query, userID)
+	if err != nil {
+		return fmt.Errorf("UsersTableTouchLastActive - query: %w", err)
+	}
+	return nil
+}
