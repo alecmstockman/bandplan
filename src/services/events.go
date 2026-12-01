@@ -596,6 +596,63 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 	return createdEvent, nil
 }
 
+func (s *Service) EventEditPage(ctx context.Context, userID, eventID string, band models.Band) (models.EventEditPageData, error) {
+	event, err := database.EventsTableGetEventByEventIDAndBandID(eventID, band.BandID)
+	if err != nil {
+		return models.EventEditPageData{}, fmt.Errorf("load event-edit event: %w", err)
+	}
+
+	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(band.BandID, userID)
+	if err != nil {
+		return models.EventEditPageData{}, fmt.Errorf("load event-edit setlists: %w", err)
+	}
+
+	todoLists, err := database.TodoListsTableGetListsByUserID(userID, band.BandID)
+	if err != nil {
+		return models.EventEditPageData{}, fmt.Errorf("load event-edit todo lists: %w", err)
+	}
+
+	checklists, err := database.ChecklistListsTableGetChecklists(userID, band.BandID)
+	if err != nil {
+		return models.EventEditPageData{}, fmt.Errorf("load event-edit checklists: %w", err)
+	}
+
+	members, err := database.BandMembersGetMemberNameAndID(userID, band.BandID)
+	if err != nil {
+		return models.EventEditPageData{}, fmt.Errorf("load event-edit members: %w", err)
+	}
+
+	attendance, err := database.EventAttendanceGetByEventID(ctx, eventID, band.BandID)
+	if err != nil {
+		return models.EventEditPageData{}, fmt.Errorf("load event-edit attendance: %w", err)
+	}
+
+	selected := make(map[string]bool, len(attendance))
+	for _, attendee := range attendance {
+		selected[attendee.UserID] = true
+	}
+
+	invitees := models.EventInviteFields{BandName: band.Name}
+	for _, member := range members {
+		invitees.Members = append(invitees.Members, models.EventInvitee{
+			User:     member,
+			Selected: selected[member.UserID],
+		})
+	}
+
+	data := models.EventEditPageData{
+		EventPageData: models.EventPageData{
+			Event:      event,
+			Setlists:   setlists,
+			TodoLists:  todoLists,
+			Checklists: checklists,
+		},
+		Invitees: invitees,
+	}
+
+	return data, nil
+}
+
 func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput, existingEvent models.Event, band models.Band, userID string) (models.Event, error) {
 
 	if strings.TrimSpace(event.Name) == "" {

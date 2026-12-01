@@ -702,88 +702,37 @@ func (h Handler) HandlerEventEdit(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
-
 	user := auth.User
 	band := auth.CurrentBand
 
 	eventID := r.URL.Query().Get("event-id")
 	returnTo := r.URL.Query().Get("return")
 
-	event, err := database.EventsTableGetEventByEventIDAndBandID(eventID, band.BandID)
-	if err != nil {
-		log.Println("   Unable to get event: ", err)
-		http.Error(w, "3 Unable to get event", http.StatusInternalServerError)
-		return
-	}
-
-	fmt.Println("Event: ")
-	fmt.Printf("\n%+v\n", event)
-
-	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(band.BandID, user.UserID)
+	data, err := h.Services.EventEditPage(r.Context(), user.UserID, eventID, band)
 	if err != nil {
 		slog.Error(
-			"unable to get setlist names and ids",
+			"unable to load edit event page",
 			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
+			"error", fmt.Errorf("HandlerEventEdit - err: %w", err),
 		)
-		http.Error(w, "Unable to load setlists", http.StatusInternalServerError)
+		http.Error(w, "Unable to load edit event page", http.StatusInternalServerError)
 		return
 	}
 
-	todoLists, err := database.TodoListsTableGetListsByUserID(user.UserID, band.BandID)
-	if err != nil {
-		slog.Error("unable to get todo lists", "request_id", requestlog.GetRequestID(r.Context()), "error", err)
-		http.Error(w, "Unable to load todo lists", http.StatusInternalServerError)
-		return
-	}
-
-	checklists, err := database.ChecklistListsTableGetChecklists(user.UserID, band.BandID)
-	if err != nil {
-		slog.Error("unable to get checklists", "request_id", requestlog.GetRequestID(r.Context()), "error", err)
-		http.Error(w, "Unable to load checklists", http.StatusInternalServerError)
-		return
-	}
-
-	members, err := database.BandMembersGetMemberNameAndID(user.UserID, band.BandID)
-	if err != nil {
-		slog.Error("unable to get event invitees", "request_id", requestlog.GetRequestID(r.Context()), "error", err)
-		http.Error(w, "Unable to load band members", http.StatusInternalServerError)
-		return
-	}
-
-	attendance, err := database.EventAttendanceGetByEventID(r.Context(), eventID, band.BandID)
-	if err != nil {
-		slog.Error("unable to get event attendance", "request_id", requestlog.GetRequestID(r.Context()), "error", err)
-		http.Error(w, "Unable to load event attendance", http.StatusInternalServerError)
-		return
-	}
-	selected := make(map[string]bool, len(attendance))
-	for _, attendee := range attendance {
-		selected[attendee.UserID] = true
-	}
-
-	invitees := models.EventInviteFields{BandName: band.Name}
-	for _, member := range members {
-		invitees.Members = append(invitees.Members, models.EventInvitee{User: member, Selected: selected[member.UserID]})
-	}
-
-	data := models.EventEditPageData{
-		EventPageData: models.EventPageData{
-			CSRFToken:  csrf.Token(r),
-			BackURL:    returnTo,
-			User:       user,
-			Band:       band,
-			Event:      event,
-			Setlists:   setlists,
-			TodoLists:  todoLists,
-			Checklists: checklists,
-		},
-		Invitees: invitees,
-	}
+	data.CSRFToken = csrf.Token(r)
+	data.BackURL = returnTo
+	data.User = user
+	data.Band = band
 
 	err = h.Tmpl.ExecuteTemplate(w, "event-edit.html", data)
 	if err != nil {
-		log.Println("   Unable to open events page: ", err)
+		slog.Error(
+			"unable to execute event-edit.html",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"path", r.URL.Path,
+			"error", err,
+		)
+		http.Error(w, "Unable to load event editing page", http.StatusInternalServerError)
 		return
 	}
 }
