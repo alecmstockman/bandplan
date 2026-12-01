@@ -72,10 +72,10 @@
             <div
               class="chatlist-card-left">
               <div class="chatlist-card-image-box">
-                {{ if .PrimaryChat.ImagePath }}
+                {{ if $imagePath := or .PrimaryChat.ImagePath .Band.ProfileImagePath }}
                   <img
                     class="chatlist-card-image"
-                    src="{{ smallImagePath .PrimaryChat.ImagePath }}"
+                    src="{{ smallImagePath $imagePath }}"
                     alt="">
                 {{ else }}
                   {{ template "svg_chat_default_image" "chatlist-card-image" }}
