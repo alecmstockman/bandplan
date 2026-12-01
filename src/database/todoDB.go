@@ -1301,7 +1301,7 @@ func TodoItemsTableSetItemCompletion(itemID, listID, userID, bandID string, comp
 	return nil
 }
 
-func TodoItemsTableGetNextItemsByUser(userID, bandID string) ([]models.ToDoItem, error) {
+func TodoItemsTableGetNextItemsByUser(ctx context.Context, userID, bandID string) ([]models.ToDoItem, error) {
 
 	query := `
 		SELECT
@@ -1335,7 +1335,7 @@ func TodoItemsTableGetNextItemsByUser(userID, bandID string) ([]models.ToDoItem,
 		LIMIT 3
 	`
 
-	rows, err := DB.Query(query, userID, bandID)
+	rows, err := DB.QueryContext(ctx, query, userID, bandID)
 	if err != nil {
 		return []models.ToDoItem{}, fmt.Errorf("TodoItemsTableGetNextItemsByUser - query:  %w", err)
 	}

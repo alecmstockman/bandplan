@@ -17,6 +17,8 @@ require (
 	golang.org/x/crypto v0.57.0
 )
 
+require golang.org/x/sync v0.25.0 // indirect
+
 require (
 	github.com/SherClockHolmes/webpush-go v1.4.0 // direct
 	github.com/golang-jwt/jwt/v5 v5.2.1 // indirect
@@ -32,7 +34,7 @@ require (
 	github.com/gorilla/csrf v1.7.3 // direct
 	github.com/gorilla/securecookie v1.1.2 // indirect
 	github.com/resend/resend-go/v4 v4.8.2 // direct
-	golang.org/x/sys v0.48.0 // indirect
+	golang.org/x/sys v0.48.0 // direct
 	golang.org/x/time v0.16.0 // direct
 )
 

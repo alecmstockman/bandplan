@@ -6,27 +6,63 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
+
+	"golang.org/x/sync/errgroup"
 )
 
 func (s Service) HomePage(ctx context.Context, user models.User, band models.Band) (models.HomePageData, error) {
 
-	messages, err := database.ChatsTableGetThreeRecentChats(user.UserID, band.BandID)
-	if err != nil {
-		return models.HomePageData{}, err
-	}
+	var (
+		messages      []models.Message
+		event         models.Event
+		todoItems     []models.ToDoItem
+		notifications []models.Notification
+	)
 
-	event, err := database.EventsTableGetNextEvent(band.BandID, user.UserID)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return models.HomePageData{}, err
-	}
+	group, groupCTX := errgroup.WithContext(ctx)
 
-	todoItems, err := database.TodoItemsTableGetNextItemsByUser(user.UserID, band.BandID)
-	if err != nil {
-		return models.HomePageData{}, err
-	}
+	group.Go(func() error {
+		result, err := database.ChatsTableGetThreeRecentChats(groupCTX, user.UserID, band.BandID)
+		if err != nil {
+			return fmt.Errorf("load recent chats: %w", err)
+		}
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(ctx, user.UserID, band.BandID)
-	if err != nil {
+		messages = result
+		return nil
+	})
+
+	group.Go(func() error {
+		result, err := database.EventsTableGetNextEvent(groupCTX, band.BandID, user.UserID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return fmt.Errorf("load next event: %w", err)
+		}
+
+		event = result
+		return nil
+	})
+
+	group.Go(func() error {
+		result, err := database.TodoItemsTableGetNextItemsByUser(groupCTX, user.UserID, band.BandID)
+		if err != nil {
+			return fmt.Errorf("load next tasks: %w", err)
+		}
+
+		todoItems = result
+		return nil
+	})
+
+	group.Go(func() error {
+		result, err := database.NotifTableGetNotificationsByUserID(groupCTX, user.UserID, band.BandID)
+		if err != nil {
+			return fmt.Errorf("load notifications: %w", err)
+		}
+
+		notifications = result
+		return nil
+	})
+
+	if err := group.Wait(); err != nil {
 		return models.HomePageData{}, err
 	}
 

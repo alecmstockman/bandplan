@@ -1148,7 +1148,7 @@ func EventsTableGetEventImageIDAndPath(eventID, userID string) (string, string, 
 	return imageID, imagePath, nil
 }
 
-func EventsTableGetNextEvent(bandID, userID string) (models.Event, error) {
+func EventsTableGetNextEvent(ctx context.Context, bandID, userID string) (models.Event, error) {
 
 	query := `
 		SELECT 
@@ -1220,7 +1220,7 @@ func EventsTableGetNextEvent(bandID, userID string) (models.Event, error) {
 
 	var event models.Event
 
-	err := DB.QueryRow(query, bandID, userID).Scan(
+	err := DB.QueryRowContext(ctx, query, bandID, userID).Scan(
 		&event.ID,
 		&event.EventID,
 		&event.BandID,

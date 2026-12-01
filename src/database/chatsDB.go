@@ -2,6 +2,7 @@ package database
 
 import (
 	"bandplan/src/models"
+	"context"
 	"fmt"
 
 	"github.com/google/uuid"
@@ -597,7 +598,7 @@ func ChatMembersTableUserIsMemberOfBand(chatID, userID, bandID string) (bool, er
 	return exists, nil
 }
 
-func ChatsTableGetThreeRecentChats(userID, bandID string) ([]models.Message, error) {
+func ChatsTableGetThreeRecentChats(ctx context.Context, userID, bandID string) ([]models.Message, error) {
 
 	query := `
 		SELECT *
@@ -632,7 +633,7 @@ func ChatsTableGetThreeRecentChats(userID, bandID string) ([]models.Message, err
 		LIMIT 3
 	`
 
-	rows, err := DB.Query(query, userID, bandID)
+	rows, err := DB.QueryContext(ctx, query, userID, bandID)
 	if err != nil {
 		return []models.Message{}, fmt.Errorf("ChatsTableGetThreeRecentChats - get recent chats:  %w", err)
 	}
@@ -664,6 +665,10 @@ func ChatsTableGetThreeRecentChats(userID, bandID string) ([]models.Message, err
 			return []models.Message{}, fmt.Errorf("ChatsTableGetThreeRecentChats - scan recent chat message:  %w", err)
 		}
 		messages = append(messages, message)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate recent chats: %w", err)
 	}
 
 	return messages, nil
