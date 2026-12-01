@@ -74,7 +74,7 @@ func authUserAndBandRows(userID string, editBand bool, bandID string) *sqlmock.R
 		"create_songs", "edit_songs", "delete_songs", "create_setlists", "edit_setlists",
 		"delete_setlists", "create_events", "edit_events", "delete_events", "create_todos",
 		"edit_todos", "delete_todos", "profile_image_id", "profile_image_path", "timezone",
-		"is_email_verified", "last_login", "created_at", "updated_at",
+		"is_email_verified", "last_login", "last_active_at", "created_at", "updated_at",
 	}
 	columns = append(columns, authBandColumns()...)
 
@@ -83,7 +83,7 @@ func authUserAndBandRows(userID string, editBand bool, bandID string) *sqlmock.R
 		return rows.AddRow(
 			1, userID, "Test User", "Test", "User", "Test User", "test@example.com", "test-user",
 			"password-hash", true, editBand, false, false, false, false, false, false, false, false,
-			false, false, false, false, false, "", "", "UTC", true, now, now, now,
+			false, false, false, false, false, "", "", "UTC", true, now, now, now, now,
 			nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		)
 	}
@@ -91,7 +91,7 @@ func authUserAndBandRows(userID string, editBand bool, bandID string) *sqlmock.R
 	return rows.AddRow(
 		1, userID, "Test User", "Test", "User", "Test User", "test@example.com", "test-user",
 		"password-hash", true, editBand, false, false, false, false, false, false, false, false,
-		false, false, false, false, false, "", "", "UTC", true, now, now, now,
+		false, false, false, false, false, "", "", "UTC", true, now, now, now, now,
 		1, bandID, "Test Band", "test-band", "", "", now, userID, now, userID,
 	)
 }
