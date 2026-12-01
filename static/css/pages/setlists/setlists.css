@@ -751,6 +751,14 @@
         rgba(255, 255, 255, 0.15);
 }
 
+.setlists-popup-item:focus-visible {
+    outline: none;
+    border: none;
+    appearance: none;
+    -webkit-appearance: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
 /* .setlists-popup-item:focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: -2px;

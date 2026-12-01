@@ -386,6 +386,24 @@
 
 }
 
+.song-setlist-added-badge {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+
+    min-height: 20px;
+    margin-left: 8px;
+    padding: 2px 7px;
+
+    border-radius: 999px;
+    background-color: var(--color-primary-muted);
+    color: var(--color-primary-link);
+
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+}
+
 .song-card-top-row {
     display: flex;
     align-items: center;
@@ -540,7 +558,7 @@
 
     margin-left: auto;
     margin-right: 0px;
-    
+
     width: 54px;
     height: 54px;
     flex-shrink: 0;
@@ -719,4 +737,21 @@
 
 .songs-backdrop.open {
   display: block;
+}
+
+
+.song-card-checkbox {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    position: relative;
+
+    margin-left: auto;
+    margin-right: 0px;
+    
+    width: 54px;
+    height: 54px;
+    flex-shrink: 0;
+    background: transparent;
 }

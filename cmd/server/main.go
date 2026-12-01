@@ -267,6 +267,9 @@ func main() {
 	handleAuth(mux, "POST /setlist/delete", h.HandlerSetlistDeleteSong)
 	handleAuth(mux, "POST /setlist/transition/delete", h.HandlerSetlistDeleteTransition)
 
+	handleAuth(mux, "GET /setlist/add/songs", h.HandlerSetlistAddSongs)
+	handleAuth(mux, "POST /setlist/add/songs/save", h.HandlerSetlistAddSongsSave)
+
 	handleAuth(mux, "GET /setlist/pdf/print", h.HandlerSetlistPDFPrint)
 	handleAuth(mux, "POST /setlist/pdf/save", h.HandlerSetlistPDFSave)
 	handleAuth(mux, "POST /setlist/share", h.HandlerSetlistPDFSave)

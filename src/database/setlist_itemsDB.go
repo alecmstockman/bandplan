@@ -2,9 +2,12 @@ package database
 
 import (
 	"bandplan/src/models"
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
+
+	"github.com/lib/pq"
 )
 
 type queryRower interface {
@@ -466,4 +469,86 @@ func SetlistItemsGetSetlistOrder(setlistID, bandID, userID string) ([]models.Reo
 	}
 
 	return order, nil
+}
+
+func SetlistItemsTableAddSongItems(ctx context.Context, setlistID string, songIDs []string, userID, bandID string) error {
+	if len(songIDs) == 0 {
+		return nil
+	}
+
+	tx, err := DB.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("SetlistItemsTableAddSongItems - begin transaction:  %w", err)
+	}
+	defer tx.Rollback()
+
+	if err := lockAuthorizedSetlist(tx, setlistID, bandID, userID); err != nil {
+		return err
+	}
+
+	query := `
+		WITH requested_songs AS (
+			SELECT
+				song_id,
+				input_order
+			FROM unnest($2::text[]) WITH ORDINALITY AS requested(song_id, input_order)
+		),
+		current_position AS (
+			SELECT COALESCE(MAX(position), 0) AS position
+			FROM setlist_items
+			WHERE setlist_id = $1
+		)
+		INSERT INTO setlist_items (
+			setlist_id,
+			song_id,
+			position,
+			created_by,
+			updated_by,
+			item_type
+		)
+		SELECT
+			$1,
+			s.song_id,
+			(current_position.position + requested_songs.input_order)::int,
+			$3,
+			$3,
+			$5
+		FROM requested_songs
+		JOIN songs s
+			ON s.song_id = requested_songs.song_id
+			AND s.band_id = $4
+		CROSS JOIN current_position
+		ORDER BY requested_songs.input_order
+	`
+
+	result, err := tx.ExecContext(
+		ctx,
+		query,
+		setlistID,
+		pq.Array(songIDs),
+		userID,
+		bandID,
+		models.SetlistItemSong,
+	)
+	if err != nil {
+		return fmt.Errorf("SetlistItemsTableAddSongItems - add songs:  %w", err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("SetlistItemsTableAddSongItems - confirm added songs:  %w", err)
+	}
+	if rowsAffected != int64(len(songIDs)) {
+		return fmt.Errorf(
+			"SetlistItemsTableAddSongItems - add songs: requested %d songs, added %d",
+			len(songIDs),
+			rowsAffected,
+		)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("SetlistItemsTableAddSongItems - commit transaction:  %w", err)
+	}
+
+	return nil
 }

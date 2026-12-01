@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+  
+  {{ template "head" .}}
+
+  <body>
+    <form class="content-box"
+      id="setlist-add-songs-form"
+      action="/setlist/add/songs/save"
+      method="post">
+
+      <input type="hidden" name="setlist-id" value="{{ .Setlist.SetlistID }}">
+      <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
+
+      <section class="setlist-header">    
+
+        <a 
+          class="setlist-header-back-button" 
+          href="{{ .BackURL }}"
+          onclick="document.getElementById('left-menu').classList.remove('toggle')"
+          type="button">
+          {{ template "svg_back_large" . }}
+        </a>
+
+        <div class="setlist-header-title">
+          Add Songs: {{ .Setlist.Name }}
+        </div>
+
+        <button
+          class="setlist-header-options"
+          type="submit">
+          {{ template "svg_add" . }}
+        </button>
+      </section>
+
+      <ul
+        id="songs-list"
+        class="songs-list"
+        style="list-style-type: none">
+
+        {{ if .Songs }}
+          {{ range $index, $song := .Songs }}
+
+            {{ $songID := .SongID }}
+            <li>
+
+              <div class="song-card">
+                <a 
+                  class="song-card-main"
+                  href="/song?song-id={{ .SongID }}">
+                  
+                  <div class="song-index">
+                    {{ add $index 1 }}
+                  </div>
+
+                  <div class="song-artwork">
+
+                    {{ if .ArtworkPath }}
+                      <img
+                        class="songs-art-display"
+                        src="{{ songArtworkURL .ArtworkPath "small" }}"
+                        alt="Song Artwork"
+                        >
+                    {{ else }}
+                      <img class="songs-art-display-placeholder">
+                    {{ end }} 
+                  </div>
+
+                  <div class="song-card-info">
+                    {{ if songInSetlist $songID $.Setlist.SongIDs }}
+                      <span class="song-setlist-added-badge">Added</span>
+                    {{ end }}
+
+                    <div class="song-card-top-row">
+                      <p class="song-title">{{ .Title }}</p>
+                    </div>
+                    
+                    <div class="song-card-middle-row">
+                      <p class="album-title">{{ .AlbumTitle }}</p>
+                    </div>
+                  
+                    <div class="song-card-bottom-row"></div>
+                  </div>
+                </a>
+
+              
+                <div class="song-card-options">
+                  <label class="calendar-filter-label">
+                    <input type="checkbox" name="song-ids" value="{{ .SongID }}">
+                  </label>
+                </div>
+              </div>
+
+            </li>
+          {{ end }}
+        {{ end }}
+
+      </ul>
+    </form>
+
+    <div 
+      id="setlist-backdrop" 
+      class="setlist-backdrop">
+    </div>
+
+    <dialog id="setlists-popup-menu"
+      class="setlists-popup-menu"
+      aria-labelledby="selected-setlist-name">
+
+      <div class="setlists-popup-header">
+        <span id="selected-setlist-name">
+          Setlist Options
+        </span>
+      </div>
+
+      <input
+        id="selected-setlist-id"
+        type="hidden"
+        name="setlist-id">
+
+      <input
+        id="selected-setlist-artwork-id"
+        type="hidden"
+        name="setlist-image-id">
+
+      <input
+        id="selected-setlist-slug"
+        type="hidden"
+        name="setlist-slug">
+
+      <!-- <a
+        class="setlists-popup-item"
+        href="/setlist/info?setlist-id={{ .Setlist.SetlistID }}">
+        Info
+      </a>
+
+      <div class="popup-menu-divider"></div> -->
+
+      <a
+        id="selected-setlist-edit"
+        class="setlists-popup-item"
+        href="#">
+        Edit
+      </a>
+
+      <div class="popup-menu-divider"></div>
+
+      <button
+        type="button"
+        class="setlists-popup-item danger"
+        hx-post="/setlists/delete"
+        hx-include="
+          #selected-setlist-id,
+          #selected-setlist-artwork-id,
+          #selected-setlist-slug
+        "
+        hx-target=".content-box"
+        hx-swap="innerHTML">
+        Delete
+      </button>
+    </dialog>
+
+    <dialog id="setlist-share-menu"
+      class="setlists-popup-menu"
+      tabindex="-1"
+      aria-labelledby="setlist-share-title">
+      <div id="setlist-share-menu-content">
+        <div class="setlists-popup-header">
+          <span id="setlist-share-title">
+            Share
+          </span>
+        </div>
+
+        <button
+          type="button"
+          class="setlists-popup-item"
+          hx-get="/setlist/share/email?setlist-id={{ .Setlist.SetlistID }}"
+          hx-target="#setlist-share-menu-content"
+          hx-swap="innerHTML">
+          Email
+        </button>
+
+        <button
+          id="setlist-export-pdf-button"
+          type="button"
+          class="setlists-popup-item"
+          data-setlist-id="{{ .Setlist.SetlistID }}"
+          data-export-url="/setlist/{{ .Setlist.SetlistID }}/export/pdf">
+          Export PDF
+        </button>
+
+        <button
+          type="button"
+          class="setlists-popup-item"
+          disabled>
+          Share to Chat
+        </button>
+
+        <button
+          type="button"
+          class="setlists-popup-item"
+          disabled>
+          Copy to Clipboard
+        </button>
+      </div>
+    </dialog>
+
+    <dialog id="setlists-export-pdf-menu" aria-labelledby="setlist-export-pdf-title" autofocus>
+      <header id="setlist-export-pdf-title">Export PDF</header>
+      <form
+        id="setlist-export-pdf-form"
+        method="get"
+        action="/setlist/{{ .Setlist.SetlistID }}/export/pdf">
+        <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
+
+        <label class="calendar-filter-label">
+          <input type="checkbox" name="numbered" value="true" checked>
+          Numbered
+        </label>
+
+        <label class="calendar-filter-label">
+          <input type="checkbox" name="songs" value="true" checked>
+          Songs
+        </label>
+
+        <label class="calendar-filter-label">
+          <input type="checkbox" name="transitions" value="true">
+          Transitions
+        </label>
+
+        <label class="calendar-filter-label">
+          <input type="checkbox" name="breaks" value="true">
+          Breaks
+        </label>
+
+        <div class="setlist-item-card-actions">
+          <button
+            type="button"
+            id="close-setlists-export-pdf-menu"
+            class="setlist-item-card-button edit">
+            Close
+          </button>
+
+          <button
+            id="prepare-export-pdf"
+            type="submit"
+            class="setlist-item-card-button save">
+            Export
+          </button>
+
+          <button
+            id="share-export-pdf"
+            type="button"
+            class="setlist-item-card-button save"
+            hidden>
+            Save to Device
+          </button>
+
+          <p id="export-pdf-status" role="status" aria-live="polite"></p>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="setlist-email-sent-dialog"
+      class="setlists-popup-menu email-sent-dialog"
+      aria-labelledby="setlist-email-sent-title">
+      <div class="setlists-popup-header">
+        <span id="setlist-email-sent-title">Email Sent!</span>
+      </div>
+    </dialog>
+
+    {{ template "backdrop" . }}
+
+    <script>
+      const exportPDFPopup = document.getElementById("setlists-export-pdf-menu");
+      const exportPDFForm = document.getElementById("setlist-export-pdf-form");
+      const closeExportPDFPopup = document.getElementById("close-setlists-export-pdf-menu");
+      const shareExportPDFButton = document.getElementById("share-export-pdf");
+      const prepareExportPDFButton = document.getElementById("prepare-export-pdf");
+      const exportPDFStatus = document.getElementById("export-pdf-status");
+
+      let preparedPDFFile = null;
+
+      document.addEventListener("click", (event) => {
+        const button = event.target.closest("#setlist-export-pdf-button");
+        if (!button) return;
+
+        document.getElementById("setlist-share-menu")?.close();
+        exportPDFForm.action = button.dataset.exportUrl;
+        exportPDFPopup.showModal();
+      });
+
+      exportPDFPopup?.addEventListener("click", (event) => {
+        const bounds = exportPDFPopup.getBoundingClientRect();
+        const clickedOnBackdrop =
+          event.clientX < bounds.left ||
+          event.clientX > bounds.right ||
+          event.clientY < bounds.top ||
+          event.clientY > bounds.bottom;
+
+        if (clickedOnBackdrop) exportPDFPopup.close();
+      });
+
+      closeExportPDFPopup?.addEventListener("click", () => {
+        exportPDFPopup?.close();
+      });
+
+      function supportsFileSharing() {
+        if (
+          typeof navigator.share !== "function" ||
+          typeof navigator.canShare !== "function"
+        ) {
+          return false;
+        }
+
+        const testFile = new File(
+          [""],
+          "setlist.pdf",
+          { type: "application/pdf" },
+        );
+
+        return navigator.canShare({ files: [testFile] });
+      }
+
+      function downloadFile(file) {
+        const objectURL = URL.createObjectURL(file);
+        const link = document.createElement("a");
+
+        link.href = objectURL;
+        link.download = file.name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        setTimeout(() => URL.revokeObjectURL(objectURL), 1000);
+      }
+
+      exportPDFForm?.addEventListener("submit", async (event) => {
+        if (!supportsFileSharing()) {
+          return;
+        }
+
+        event.preventDefault();
+
+        prepareExportPDFButton.disabled = true;
+        shareExportPDFButton.hidden = true;
+        exportPDFStatus.textContent = "Preparing PDF...";
+
+        try {
+          const requestURL = new URL(exportPDFForm.action, window.location.origin);
+          const formData = new FormData(exportPDFForm);
+
+          for (const [name, value] of formData) {
+            if (typeof value === "string") {
+              requestURL.searchParams.append(name, value);
+            }
+          }
+
+          const response = await fetch(requestURL, {
+            method: "GET",
+            credentials: "same-origin",
+            headers: {
+              Accept: "application/pdf",
+            },
+          });
+
+          if (!response.ok) {
+            throw new Error(`PDF export failed with status ${response.status}`);
+          }
+
+          const pdfBlob = await response.blob();
+
+          preparedPDFFile = new File(
+            [pdfBlob],
+            "setlist.pdf",
+            { type: "application/pdf" },
+          );
+
+          downloadFile(preparedPDFFile);
+          exportPDFStatus.textContent = "Your PDF is ready.";
+          shareExportPDFButton.hidden = false;
+          shareExportPDFButton.focus();
+        } catch (error) {
+          console.error(error);
+          exportPDFStatus.textContent = "Unable to prepare the PDF.";
+        } finally {
+          prepareExportPDFButton.disabled = false;
+        }
+      });
+
+      shareExportPDFButton?.addEventListener("click", async () => {
+        if (!preparedPDFFile) {
+          exportPDFStatus.textContent = "Prepare the PDF first.";
+          return;
+        }
+
+        const shareData = {
+          title: "BandPlan Setlist",
+          files: [preparedPDFFile],
+        };
+
+        try {
+          if (
+            typeof navigator.share === "function" &&
+            navigator.canShare?.(shareData)
+          ) {
+            await navigator.share(shareData);
+            exportPDFStatus.textContent = "PDF shared successfully.";
+          } else {
+            downloadFile(preparedPDFFile);
+          }
+        } catch (error) {
+          console.error("PDF sharing failed:", error);
+
+          if (error.name === "AbortError") {
+            exportPDFStatus.textContent = "Save canceled.";
+          } else {
+            exportPDFStatus.textContent =
+              `Unable to open the save menu: ${error.name}`;
+          }
+        }
+      });
+
+
+    </script>
+
+    <script>
+      const setlistShareMenu = document.getElementById("setlist-share-menu");
+      const setlistShareButton = document.getElementById("setlist-button-share");
+      const setlistShareMenuContent = document.getElementById("setlist-share-menu-content");
+      const setlistEmailSentDialog = document.getElementById("setlist-email-sent-dialog");
+      const initialSetlistShareMenuContent = setlistShareMenuContent?.innerHTML;
+
+      let setlistEmailSentTimeout;
+
+      function resetSetlistShareMenu() {
+        if (!setlistShareMenuContent || initialSetlistShareMenuContent == null) return;
+
+        setlistShareMenuContent.innerHTML = initialSetlistShareMenuContent;
+        window.htmx?.process(setlistShareMenuContent);
+      }
+
+      setlistShareButton?.addEventListener("click", () => {
+        setlistShareMenu?.showModal();
+        setlistShareMenu?.focus({ preventScroll: true });
+      });
+
+      setlistShareMenu?.addEventListener("close", resetSetlistShareMenu);
+
+      setlistEmailSentDialog?.addEventListener("click", (event) => {
+        const bounds = setlistEmailSentDialog.getBoundingClientRect();
+        const clickedOnBackdrop =
+          event.clientX < bounds.left ||
+          event.clientX > bounds.right ||
+          event.clientY < bounds.top ||
+          event.clientY > bounds.bottom;
+
+        if (clickedOnBackdrop) setlistEmailSentDialog.close();
+      });
+
+      setlistEmailSentDialog?.addEventListener("close", () => {
+        window.clearTimeout(setlistEmailSentTimeout);
+      });
+
+      setlistShareMenu?.addEventListener("click", (event) => {
+        const bounds = setlistShareMenu.getBoundingClientRect();
+        const clickedOnBackdrop =
+          event.clientX < bounds.left ||
+          event.clientX > bounds.right ||
+          event.clientY < bounds.top ||
+          event.clientY > bounds.bottom;
+
+        if (clickedOnBackdrop) {
+          setlistShareMenu.close();
+        }
+      });
+
+      document.addEventListener("htmx:afterRequest", (event) => {
+        const requestElement = event.detail.elt;
+        const isSetlistEmailRequest = requestElement?.matches(
+          'form[hx-post="/setlist/share/email"]'
+        );
+
+        if (!isSetlistEmailRequest || !event.detail.successful) return;
+
+        setlistShareMenu?.close();
+
+        if (setlistEmailSentDialog) {
+          window.clearTimeout(setlistEmailSentTimeout);
+          setlistEmailSentDialog.showModal();
+          setlistEmailSentTimeout = window.setTimeout(() => {
+            setlistEmailSentDialog.close();
+          }, 5000);
+        }
+      });
+
+      const setlistsPopupMenu = document.getElementById("setlists-popup-menu");
+      const selectedSetlistID = document.getElementById("selected-setlist-id");
+      const selectedSetlistArtworkID = document.getElementById("selected-setlist-artwork-id");
+      const selectedSetlistSlug = document.getElementById("selected-setlist-slug");
+      const selectedSetlistEdit = document.getElementById("selected-setlist-edit");
+      const selectedSetlistName = document.getElementById("selected-setlist-name");
+
+      let activeSetlistButton = null;
+
+      function openSetlistsMenu(event, button) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        closeSetlistsMenu();
+
+        activeSetlistButton = button;
+        selectedSetlistID.value = button.dataset.setlistId || "";
+        selectedSetlistArtworkID.value = button.dataset.artworkId || "";
+        selectedSetlistSlug.value = button.dataset.slug || "";
+        selectedSetlistEdit.href = button.dataset.editUrl || "#";
+        selectedSetlistName.textContent = button.dataset.setlistName || "Setlist Options";
+
+        button.setAttribute("aria-expanded", "true");
+        setlistsPopupMenu?.showModal();
+      }
+
+      function closeSetlistsMenu() {
+        if (setlistsPopupMenu?.open) {
+          setlistsPopupMenu.close();
+        }
+      }
+
+      setlistsPopupMenu?.addEventListener("click", (event) => {
+        const bounds = setlistsPopupMenu.getBoundingClientRect();
+        const clickedOnBackdrop =
+          event.clientX < bounds.left ||
+          event.clientX > bounds.right ||
+          event.clientY < bounds.top ||
+          event.clientY > bounds.bottom;
+
+        if (clickedOnBackdrop) {
+          setlistsPopupMenu.close();
+        }
+      });
+
+      setlistsPopupMenu?.addEventListener("close", () => {
+        activeSetlistButton?.setAttribute("aria-expanded", "false");
+        activeSetlistButton = null;
+      });
+    </script>
+
+
+  </body>
+</html>

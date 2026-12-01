@@ -125,7 +125,7 @@
 
                         {{ if or .LiveBPM .RecordingBPM }}
                           <p class="recording-bpm">
-                            {{ or .LiveBPM .RecordingBPM }} {{ if .LiveBPM }}L. {{ end }}BPM
+                            {{ or .LiveBPM .RecordingBPM }} {{ if .LiveBPM }}L {{ end }}BPM
                           </p>
                           <p class="song-card-bottom-divider">●</p>
                         {{ end }}

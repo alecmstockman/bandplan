@@ -130,12 +130,13 @@
       <form id="setlist-popup-menu-add"
         class="setlist-popup-menu-add ">
         <div class="setlist-popup-menu-add-header">Add Setlist Items:</div>
-        <!-- <button 
+        <a 
           type="button"
           class="setlist-popup-add-button"
-          disabled>
-          Add Song
-        </button> -->
+          href="/setlist/add/songs?setlist-id={{ $.Setlist.SetlistID }}"
+          method="get">
+          Add Songs
+        </a>
         <a 
           type="button"
           class="setlist-popup-add-button"

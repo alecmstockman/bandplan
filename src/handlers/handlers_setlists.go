@@ -948,7 +948,6 @@ func (h Handler) HandlerPrintSetist(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
-
 	user := auth.User
 	band := auth.CurrentBand
 
@@ -997,4 +996,98 @@ func (h Handler) HandlerPrintSetist(w http.ResponseWriter, r *http.Request) {
 	)
 	w.Write(pdfBytes)
 
+}
+
+func (h Handler) HandlerSetlistAddSongs(w http.ResponseWriter, r *http.Request) {
+
+	auth, err := HelperGetAuthContext(r)
+	if err != nil {
+		slog.Error(
+			"unable to load auth context",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
+		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+	user := auth.User
+	band := auth.CurrentBand
+
+	setlistID := r.URL.Query().Get("setlist-id")
+
+	songs, err := database.SongsTableGetAllSongsSummariesByBandID(r.Context(), band.BandID)
+	if err != nil {
+		slog.Error(
+			"unable to load auth context",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
+		http.Error(w, "Unable to load songs", http.StatusInternalServerError)
+		return
+	}
+
+	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, user.UserID, band.BandID)
+	if err != nil {
+		log.Println("   Unable to get setlist: ", err)
+		return
+	}
+
+	backURL := "/setlist?setlist-id=" + setlist.SetlistID
+
+	data := models.SetlistSongsAddPage{
+		CSRFToken: csrf.Token(r),
+		User:      user,
+		Band:      band,
+		Songs:     songs,
+		Setlist:   setlist,
+		BackURL:   backURL,
+	}
+
+	err = h.Tmpl.ExecuteTemplate(w, "setlist-add-songs.html", data)
+	if err != nil {
+		log.Println("   Unable to render setlist-add-songs.html: ", err)
+		http.Error(w, "Unable to load setlist add songs page", http.StatusInternalServerError)
+		return
+	}
+	return
+}
+
+func (h Handler) HandlerSetlistAddSongsSave(w http.ResponseWriter, r *http.Request) {
+
+	auth, err := HelperGetAuthContext(r)
+	if err != nil {
+		slog.Error(
+			"unable to load auth context",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
+		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+	user := auth.User
+	band := auth.CurrentBand
+
+	_, _ = user, band
+
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Invalid form", http.StatusBadRequest)
+		return
+	}
+
+	setlistID := r.FormValue("setlist-id")
+	songIDs := r.PostForm["song-ids"]
+
+	err = database.SetlistItemsTableAddSongItems(r.Context(), setlistID, songIDs, user.UserID, band.BandID)
+	if err != nil {
+		slog.Error(
+			"unable to load add song items to setlist",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"path", r.URL.Path,
+			"error", err,
+		)
+		http.Error(w, "Unable to save songs to setlist", http.StatusInternalServerError)
+		return
+	}
+
+	http.Redirect(w, r, "/setlist?setlist-id="+setlistID, http.StatusSeeOther)
 }

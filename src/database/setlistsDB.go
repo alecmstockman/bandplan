@@ -814,6 +814,7 @@ func SetlistsTableGetSetlistByIDAndUserID(ctx context.Context, setlistID string,
 
 		switch item.ItemType {
 		case models.SetlistItemSong:
+			setlist.SongIDs = append(setlist.SongIDs, item.ItemID)
 			item.Song = &models.Song{
 				SongID:        item.ItemID,
 				BandID:        bandID,

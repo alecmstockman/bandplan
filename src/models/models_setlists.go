@@ -12,6 +12,15 @@ type SetlistPage struct {
 	Notifications []Notification
 }
 
+type SetlistSongsAddPage struct {
+	CSRFToken string
+	User      User
+	Band      Band
+	Songs     []SongSummary
+	Setlist   Setlist
+	BackURL   string
+}
+
 type SetlistSummary struct {
 	SetlistID   string
 	BandID      string
