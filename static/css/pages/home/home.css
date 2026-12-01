@@ -31,13 +31,12 @@
     height: auto;
     width: 100%;
     min-width: 0;
+    border: 1px solid #333333;
     border-radius: 12px;
-    outline: 1px solid blue;
 
     padding: 8px;
 
     background: var(--bg-card);
-    outline: var(--border);
 }
 
 #home-row-one{
@@ -432,6 +431,7 @@
     height: 100%;
     width: 100%;
 
+    border: 1px solid #333333;
     border-radius: 12px;
 
     grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
