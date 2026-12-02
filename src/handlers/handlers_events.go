@@ -1133,6 +1133,18 @@ func (h Handler) HandlerEventShareEmailOptions(w http.ResponseWriter, r *http.Re
 		return
 	}
 
+	band, err := database.BandsTableGetBandByBandID(auth.CurrentBand.BandID)
+	if err != nil {
+		slog.Error(
+			"unable to load band for event email options",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"band_id", auth.CurrentBand.BandID,
+			"error", err,
+		)
+		http.Error(w, "Unable to load band", http.StatusInternalServerError)
+		return
+	}
+
 	members, err := database.BandMembersGetMemberNameAndID(
 		auth.User.UserID,
 		auth.CurrentBand.BandID,
@@ -1146,7 +1158,7 @@ func (h Handler) HandlerEventShareEmailOptions(w http.ResponseWriter, r *http.Re
 	data := models.EventEmailShareData{
 		CSRFToken: csrf.Token(r),
 		User:      auth.User,
-		Band:      auth.CurrentBand,
+		Band:      band,
 		Members:   members,
 		Event:     event,
 	}
