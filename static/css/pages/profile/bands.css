@@ -259,8 +259,7 @@ svg.band-profile-image-display {
     box-shadow: 0 0 0 2px rgba(74, 139, 232, 0.2);
 }
 
-.bands-primary-button,
-.bands-secondary-button {
+.bands-primary-button {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -282,24 +281,16 @@ svg.band-profile-image-display {
     background: var(--color-primary);
 }
 
-.bands-secondary-button {
-    border: 1px solid var(--border-light);
-    background: var(--bg-input);
-}
-
-.bands-primary-button:hover,
-.bands-secondary-button:hover {
+.bands-primary-button:hover {
     transform: scale(1.01);
 }
 
-.bands-primary-button:active,
-.bands-secondary-button:active {
+.bands-primary-button:active {
     opacity: 0.8;
     transform: scale(0.99);
 }
 
-.bands-primary-button:focus-visible,
-.bands-secondary-button:focus-visible {
+.bands-primary-button:focus-visible {
     outline: 2px solid var(--color-secondary-light);
     outline-offset: 2px;
 }
@@ -447,8 +438,7 @@ button.bands-switch-row:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
     .bands-current-button,
-    .bands-primary-button,
-    .bands-secondary-button {
+    .bands-primary-button {
         transition: none;
     }
 }
