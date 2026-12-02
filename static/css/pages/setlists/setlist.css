@@ -445,10 +445,18 @@ button:disabled {
 
 .setlist-card-length {
     display: flex;
+    flex-direction: column;
+    justify-content: center;
     align-items: center;
     padding: 4px;
     font-size: 16px;
     color: var(--text-secondary);
+}
+
+.setlist-card-length-pause-after-dot {
+    color: var(--color-secondary);
+    font-size: 10px;
+    line-height: 8px;
 }
 
 .setlist-bottom-divider {
@@ -535,7 +543,7 @@ button:disabled {
 /* ============== Setlist Popup Menu ============== */
 
 #setlist-share-menu {
-    top: 40%;
+    /* top: 20%; */
     width: min(300px, calc(100vw - 32px));
 
     border: 1px solid color-mix(

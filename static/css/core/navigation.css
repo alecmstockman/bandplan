@@ -435,10 +435,6 @@
 }
 
 
-
-
-
-
 .right-menu {
     display: flex;
     flex-direction: column;
@@ -448,7 +444,7 @@
     right: 0;
     left: auto;
 
-    padding-right: 4px;
+    /* padding-right: 4px; */
 
     height: 100dvh;
     max-width: 80%;

@@ -199,6 +199,7 @@ func NotifTableGetNotificationsByUserID(ctx context.Context, userID, bandID stri
 			n.created_at,
 			n.created_by,
 			u.display_name,
+			COALESCE(u.profile_image_path, ''),
 			n.read_at
 		FROM notifications n
 		LEFT JOIN users u
@@ -234,6 +235,7 @@ func NotifTableGetNotificationsByUserID(ctx context.Context, userID, bandID stri
 			&notif.CreatedAt,
 			&notif.CreatedBy,
 			&notif.CreatedByName,
+			&notif.CreatedByImagePath,
 			&notif.ReadAt,
 		)
 		if err != nil {

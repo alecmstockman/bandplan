@@ -54,7 +54,14 @@
                   action="/notification?notification-id={{ .NotificationID }}">
                   <input type="hidden" name="gorilla.csrf.Token" value="{{ $.CSRFToken }}">
                   <button class="notification-card" type="submit">
-                    {{ template "svg_user_default_image" "notification-card-image" }}
+                    {{ if .CreatedByImagePath }}
+                      <img
+                        class="notification-card-image"
+                        src="{{ smallImagePath .CreatedByImagePath }}"
+                        alt="">
+                    {{ else }}
+                      {{ template "svg_user_default_image" "notification-card-image" }}
+                    {{ end }}
                     <span>{{ .CreatedByName }} {{ .Body }}</span>
                   </button>
                 </form>
@@ -67,7 +74,14 @@
                   action="/notification?notification-id={{ .NotificationID }}">
                   <input type="hidden" name="gorilla.csrf.Token" value="{{ $.CSRFToken }}">
                   <button class="notification-card notification-read" type="submit">
-                    {{ template "svg_user_default_image" "notification-card-image" }}
+                    {{ if .CreatedByImagePath }}
+                      <img
+                        class="notification-card-image"
+                        src="{{ smallImagePath .CreatedByImagePath }}"
+                        alt="">
+                    {{ else }}
+                      {{ template "svg_user_default_image" "notification-card-image" }}
+                    {{ end }}
                     <span>{{ .CreatedByName }} {{ .Body }}</span>
                   </button>
                 </form>

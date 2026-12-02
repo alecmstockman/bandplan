@@ -29,9 +29,9 @@ func (h Handler) HandlerNotificationsPage(w http.ResponseWriter, r *http.Request
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
-
 	user := auth.User
 	band := auth.CurrentBand
+
 	backURL := strings.TrimSpace(r.URL.Query().Get("back"))
 	if backURL == "" || !strings.HasPrefix(backURL, "/") || strings.HasPrefix(backURL, "//") {
 		backURL = "/"

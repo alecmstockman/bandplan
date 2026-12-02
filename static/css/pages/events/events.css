@@ -311,6 +311,11 @@
     color: #7db5f0;
 }
 
+.event-type-recurring {
+    background-color: rgba(145, 92, 204, 0.2);
+    color: #d2afff;
+}
+
 
 
 .event-details {

@@ -33,7 +33,10 @@
               </div>
             </div>
 
-            <div class="setlist-card-length">{{ totalItemTime .Song.LengthSeconds .PauseAfterSeconds }}</div>
+            <div class="setlist-card-length">
+              <span>{{ totalItemTime .Song.LengthSeconds .PauseAfterSeconds }}</span>
+              {{ template "setlist_pause_after_dot" .PauseAfterSeconds }}
+            </div>
 
             <div class="setlist-reorder-handle">
               <svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-grip-vertical-icon lucide-grip-vertical"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg>
@@ -60,7 +63,10 @@
               <p class="setlist-title">{{ .Transition.Title }}</p>
             </div>
 
-            <div class="setlist-card-length">{{ totalItemTime .Transition.LengthSeconds .PauseAfterSeconds }}</div>
+            <div class="setlist-card-length">
+              <span>{{ totalItemTime .Transition.LengthSeconds .PauseAfterSeconds }}</span>
+              {{ template "setlist_pause_after_dot" .PauseAfterSeconds }}
+            </div>
             
             <div class="setlist-reorder-handle">
               <svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-grip-vertical-icon lucide-grip-vertical"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg>
@@ -87,7 +93,10 @@
               <p class="setlist-title">{{ .Break.Title }}</p>
             </div>
 
-            <div class="setlist-card-length">{{ totalItemTime .Break.LengthSeconds .PauseAfterSeconds }}</div>
+            <div class="setlist-card-length">
+              <span>{{ totalItemTime .Break.LengthSeconds .PauseAfterSeconds }}</span>
+              {{ template "setlist_pause_after_dot" .PauseAfterSeconds }}
+            </div>
             
             <div class="setlist-reorder-handle">
               <svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-grip-vertical-icon lucide-grip-vertical"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg>

@@ -58,15 +58,19 @@
             <span class="song-title-label">{{ .Song.Title }}</span>
             <span class="song-band-label">{{ capitalizeBandName .Song.ArtistName }}</span>
 
-            <span class="song-album">
-              <span class="song-album-label">Album:</span>
-              <span class="song-album-field">{{ .Song.AlbumTitle }}</span>
-            </span>
+            {{ if .Song.AlbumTitle}}
+              <span class="song-album">
+                <span class="song-album-label">Album:</span>
+                <span class="song-album-field">{{ .Song.AlbumTitle }}</span>
+              </span>
+            {{ end }}
 
-            <span class="song-release">
-              <span class="song-album-label">Release:</span>
-              <span class="song-album-field">{{ eventHeaderDate .Song.ReleaseDate }}</span>
-            </span>
+            {{ if not .Song.ReleaseDate.IsZero }}
+              <span class="song-release">
+                <span class="song-album-label">Release:</span>
+                <span class="song-album-field">{{ eventHeaderDate .Song.ReleaseDate }}</span>
+              </span>
+            {{ end }}
             
           </div>
         </div>

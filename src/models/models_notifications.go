@@ -78,16 +78,17 @@ const (
 )
 
 type Notification struct {
-	ID             int
-	NotificationID string
-	BandID         *string
-	UserID         string
-	Recipients     map[string]bool
-	Type           NotificationType
-	ItemID         string
-	Body           NotificationBody
-	CreatedAt      time.Time
-	CreatedBy      string
-	CreatedByName  string
-	ReadAt         *time.Time
+	ID                 int
+	NotificationID     string
+	BandID             *string
+	UserID             string
+	Recipients         map[string]bool
+	Type               NotificationType
+	ItemID             string
+	Body               NotificationBody
+	CreatedAt          time.Time
+	CreatedBy          string
+	CreatedByName      string
+	CreatedByImagePath string
+	ReadAt             *time.Time
 }

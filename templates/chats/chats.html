@@ -101,7 +101,7 @@
               class="chatlist-card-right">
               <div class="chatlist-card-right-top">
                 {{ if .PrimaryChat.LatestMessageID }}
-                  {{ formatTimeWithTimeZone .PrimaryChat.LatestMessageTime $.User.TimeZone }}
+                  {{ formatChatTimeRelative .PrimaryChat.LatestMessageTime $.User.TimeZone }}
                 {{ end }}
               </div>
               <div class="chatlist-card-right-bottom">
@@ -156,7 +156,7 @@
                   class="chatlist-card-right">
                   <div class="chatlist-card-right-top">
                     {{ if .LatestMessageID }}
-                      {{ formatTimeWithTimeZone .LatestMessageTime $.User.TimeZone }}
+                      {{ formatChatTimeRelative .LatestMessageTime $.User.TimeZone }}
                     {{ end }}
                   </div>
                   <div class="chatlist-card-right-bottom">

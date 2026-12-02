@@ -586,6 +586,9 @@
   <div class="event-card-heading">
     <div class="event-card-tags">
       <span class="event-type event-type-{{ .EventType }}">{{ .EventType }}</span>
+      {{ if gt .RecurrenceCount 1 }}
+        <span class="event-type event-type-recurring">Recurring</span>
+      {{ end }}
       {{ if .AttendanceCount }}
         <span
           class="event-attendance-badge{{ if eq .ConfirmedCount .AttendanceCount }} event-attendance-badge-full{{ end }}"

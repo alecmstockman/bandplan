@@ -1,3 +1,10 @@
+{{ define "setlist_pause_after_dot" }}
+  {{ if gt . 0 }}
+    <span
+      class="setlist-card-length-pause-after-dot"
+      aria-label="Includes pause after">●</span>
+  {{ end }}
+{{ end }}
 
 {{ define "setlist_songs" }}
   <!-- #region Song Cards -->
@@ -38,7 +45,10 @@
 
             <div
               id="setlist-card-length-{{ .ItemID }}"
-              class="setlist-card-length">{{ totalItemTime .Song.LengthSeconds .PauseAfterSeconds }}</div>
+              class="setlist-card-length">
+              <span>{{ totalItemTime .Song.LengthSeconds .PauseAfterSeconds }}</span>
+              {{ template "setlist_pause_after_dot" .PauseAfterSeconds }}
+            </div>
 
             <div class="setlist-card-options">
               <button
@@ -308,7 +318,10 @@
 
             <div
               id="setlist-card-length-{{ .ItemID }}"
-              class="setlist-card-length">{{ totalItemTime .Transition.LengthSeconds .PauseAfterSeconds }}</div>
+              class="setlist-card-length">
+              <span>{{ totalItemTime .Transition.LengthSeconds .PauseAfterSeconds }}</span>
+              {{ template "setlist_pause_after_dot" .PauseAfterSeconds }}
+            </div>
 
             <div class="setlist-card-options">
               <button
@@ -486,7 +499,10 @@
 
             <div
               id="setlist-card-length-{{ .ItemID }}"
-              class="setlist-card-length">{{ totalItemTime .Break.LengthSeconds .PauseAfterSeconds }}</div>
+              class="setlist-card-length">
+              <span>{{ totalItemTime .Break.LengthSeconds .PauseAfterSeconds }}</span>
+              {{ template "setlist_pause_after_dot" .PauseAfterSeconds }}
+            </div>
           </a>
 
           <div class="setlist-card-options">
@@ -677,7 +693,10 @@
 
             <div
               id="setlist-card-length-{{ .ItemID }}"
-              class="setlist-card-length">{{ totalItemTime .Song.LengthSeconds .PauseAfterSeconds }}</div>
+              class="setlist-card-length">
+              <span>{{ totalItemTime .Song.LengthSeconds .PauseAfterSeconds }}</span>
+              {{ template "setlist_pause_after_dot" .PauseAfterSeconds }}
+            </div>
 
             <div class="setlist-card-options">
               <button
@@ -858,7 +877,10 @@
 
             <div
               id="setlist-card-length-{{ .ItemID }}"
-              class="setlist-card-length">{{ totalItemTime .Transition.LengthSeconds .PauseAfterSeconds }}</div>
+              class="setlist-card-length">
+              <span>{{ totalItemTime .Transition.LengthSeconds .PauseAfterSeconds }}</span>
+              {{ template "setlist_pause_after_dot" .PauseAfterSeconds }}
+            </div>
 
             <div class="setlist-card-options">
               <button
@@ -1028,7 +1050,10 @@
 
             <div
               id="setlist-card-length-{{ .ItemID }}"
-              class="setlist-card-length">{{ totalItemTime .Break.LengthSeconds .PauseAfterSeconds }}</div>
+              class="setlist-card-length">
+              <span>{{ totalItemTime .Break.LengthSeconds .PauseAfterSeconds }}</span>
+              {{ template "setlist_pause_after_dot" .PauseAfterSeconds }}
+            </div>
           </a>
 
           <div class="setlist-card-options">
@@ -1791,6 +1816,8 @@
   <div
     id="setlist-card-length-{{ .Item.ItemID }}"
     class="setlist-card-length"
-    hx-swap-oob="outerHTML">{{ totalItemTime .Length .Item.PauseAfterSeconds }}
+    hx-swap-oob="outerHTML">
+    <span>{{ totalItemTime .Length .Item.PauseAfterSeconds }}</span>
+    {{ template "setlist_pause_after_dot" .Item.PauseAfterSeconds }}
   </div>
 {{ end }}
