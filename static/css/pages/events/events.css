@@ -222,17 +222,12 @@
     padding: 13px 14px;
 }
 
-.event-card-heading {
+.event-card-tags {
     display: flex;
-    align-items: flex-start;
+    flex-wrap: wrap;
+    align-items: center;
     justify-content: space-between;
-
-    min-width: 0;
-    gap: 8px;
-}
-
-.event-card-heading > div {
-    min-width: 0;
+    gap: 4px 8px;
 }
 
 .event-card-heading h3 {
@@ -247,6 +242,7 @@
     white-space: nowrap;
 }
 
+.event-attendance-badge,
 .event-type,
 .event-complete {
     display: inline-flex;
@@ -260,6 +256,26 @@
     font-size: 12px;
     font-weight: 600;
     line-height: 1;
+}
+
+.event-attendance-badge {
+    flex-shrink: 0;
+    gap: 4px;
+    margin-left: auto;
+    background-color: rgba(255, 255, 255, 0.07);
+    color: #f0ca7d;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.event-attendance-badge-full {
+    color: #a9d8ae;
+}
+
+.event-attendance-badge svg {
+    display: block;
+    width: 14px;
+    height: 14px;
 }
 
 .event-type-show,
