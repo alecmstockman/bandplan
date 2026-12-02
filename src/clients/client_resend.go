@@ -416,12 +416,22 @@ func SendEventEmail(data models.EventEmailData) error {
 		return fmt.Errorf("build event email link: %w", err)
 	}
 
+	var setlistURL string
+	if data.Setlist != nil {
+		setlistURL, err = buildAppURL("/setlist", url.Values{"setlist-id": {data.Setlist.SetlistID}})
+		if err != nil {
+			return fmt.Errorf("build event email setlist link: %w", err)
+		}
+	}
+
 	templateData := struct {
 		models.EventEmailData
-		EventURL string
+		EventURL   string
+		SetlistURL string
 	}{
 		EventEmailData: data,
 		EventURL:       eventURL,
+		SetlistURL:     setlistURL,
 	}
 
 	var body bytes.Buffer
