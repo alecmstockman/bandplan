@@ -411,11 +411,24 @@ var eventEmailTemplate = template.Must(
 )
 
 func SendEventEmail(data models.EventEmailData) error {
+	eventURL, err := buildAppURL("/event", url.Values{"event-id": {data.Event.EventID}})
+	if err != nil {
+		return fmt.Errorf("build event email link: %w", err)
+	}
+
+	templateData := struct {
+		models.EventEmailData
+		EventURL string
+	}{
+		EventEmailData: data,
+		EventURL:       eventURL,
+	}
+
 	var body bytes.Buffer
 	if err := eventEmailTemplate.ExecuteTemplate(
 		&body,
 		"event-email.html",
-		data,
+		templateData,
 	); err != nil {
 		return fmt.Errorf("render event email: %w", err)
 	}
