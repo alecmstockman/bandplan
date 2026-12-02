@@ -98,7 +98,7 @@
     outline-offset: 2px;
 }
 
-.bands-current-details {
+.bands-row-details {
     display: flex;
     flex-direction: column;
 
@@ -107,17 +107,7 @@
     gap: 3px;
 }
 
-.bands-current-details strong {
-    overflow: hidden;
-
-    font-size: 17px;
-    font-weight: 600;
-
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.bands-current-details small {
+.bands-row-details small {
     color: var(--text-secondary);
     font-size: 13px;
 }
@@ -174,7 +164,7 @@ svg.band-profile-image-display {
     color: var(--color-primary);
 }
 
-.bands-list-name {
+.bands-row-name {
     overflow: hidden;
     color: var(--text-primary);
     font-size: 17px;
