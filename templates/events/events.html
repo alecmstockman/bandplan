@@ -87,12 +87,7 @@
                         {{ end }}
                       </div>
 
-                      <div class="event-card-footer">
-                        {{ if .SetlistName }}
-                          <div class="event-setlist">Setlist: {{ .SetlistName }}</div>
-                        {{ end }}
-                        <!-- <div class="event-rsvp-status">All members confirmed</div> -->
-                      </div>
+                      {{ template "event_card_footer" . }}
                     </div>
                   </a>
 
@@ -171,10 +166,7 @@
                       {{ end }}
                     </div>
 
-                    <div class="event-card-footer">
-                      <div class="event-setlist">Setlist: {{ .SetlistName }}</div>
-                      <!-- <div class="event-rsvp-status">All members confirmed</div> -->
-                    </div>
+                    {{ template "event_card_footer" . }}
                   </div>
                 </a>
 
@@ -591,3 +583,18 @@
   </body>
 
 </html>
+
+{{ define "event_card_footer" }}
+  {{ if or .SetlistName .AttendanceCount }}
+    <div class="event-card-footer">
+      {{ if .SetlistName }}
+        <div class="event-setlist">Setlist: {{ .SetlistName }}</div>
+      {{ end }}
+      {{ if .AttendanceCount }}
+        <span class="event-rsvp-status{{ if lt .ConfirmedCount .AttendanceCount }} event-rsvp-pending{{ end }}">
+          {{ .ConfirmedCount }}/{{ .AttendanceCount }} confirmed
+        </span>
+      {{ end }}
+    </div>
+  {{ end }}
+{{ end }}
