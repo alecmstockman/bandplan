@@ -45,6 +45,12 @@
           <nav class="settings-section" aria-label="Feature guides">
             <h2 class="settings-section-title">Feature guides</h2>
             <div class="settings-section-card">
+              <a class="settings-item help-link" href="/install">
+                <span class="settings-item-text">Save BandPlan to your device</span>
+                <span class="settings-item-chevron" aria-hidden="true">
+                  {{ template "svg_chevron_right" . }}
+                </span>
+              </a>
               {{ range .Topics }}
                 <a class="settings-item help-link" href="/help/{{ .Slug }}{{ with $.ReturnTo }}?return={{ . }}{{ end }}">
                   <span class="settings-item-text">{{ .Title }}</span>
