@@ -72,7 +72,7 @@ func sendPush(ctx context.Context, endpoint, p256dh, auth string, body models.Pu
 
 	notificationURL := strings.TrimRight(os.Getenv("APP_BASE_URL"), "/") + urlPath
 
-	fmt.Println("body: ", body)
+
 
 	payload, err := json.Marshal(struct {
 		Title string `json:"title"`
