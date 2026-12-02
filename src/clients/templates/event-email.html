@@ -7,7 +7,7 @@
       </p>
 
       <p style="margin: 0 0 4px; font-size: 18px; font-weight: bold; text-decoration: underline;">
-        Event: {{ .Event.Name }}
+        {{ .Event.Name }}
       </p>
       <p style="margin: 0 0 14px;">
         <a href="{{ .EventURL }}" style="color: #c92a2a; text-decoration: underline;">Event Link</a>
@@ -41,7 +41,7 @@
       {{ end }}
 
       {{ if or .Event.VenueName .Event.Location .Event.Address .Event.AddressOne .Event.AddressTwo .Event.City .Event.State .Event.ZipCode .Event.SetLocation }}
-        <p style="margin: 18px 0 6px; font-weight: bold;">Venue &amp; Location</p>
+        <p style="margin: 18px 0 6px; font-weight: bold; text-decoration: underline;">Venue &amp; Location</p>
         {{ if .Event.VenueName }}
           <p style="margin: 0 0 4px;"><strong>Venue:</strong> {{ .Event.VenueName }}</p>
         {{ end }}
@@ -60,7 +60,7 @@
       {{ end }}
 
       {{ if or .Event.LoadInTime .Event.LoadInInstructions .Event.SoundCheckTime .Event.SetTime .Event.SetLengthSeconds }}
-        <p style="margin: 18px 0 6px; font-weight: bold;">Schedule &amp; Logistics</p>
+        <p style="margin: 18px 0 6px; font-weight: bold; text-decoration: underline;">Schedule &amp; Logistics</p>
         {{ with formatEventTime .Event.LoadInTime .Event.Timezone }}
           <p style="margin: 0 0 4px;"><strong>Load In:</strong> {{ . }}</p>
         {{ end }}
@@ -79,7 +79,7 @@
       {{ end }}
 
       {{ if or .Event.PresaleTicketPrice .Event.TicketPrice .Event.TicketLink .Event.LinkOne .Event.LinkTwo }}
-        <p style="margin: 18px 0 6px; font-weight: bold;">Tickets &amp; Links</p>
+        <p style="margin: 18px 0 6px; font-weight: bold; text-decoration: underline;">Tickets &amp; Links</p>
         {{ if .Event.PresaleTicketPrice }}
           <p style="margin: 0 0 4px;"><strong>Presale Ticket Price:</strong> {{ .Event.PresaleTicketPrice }}</p>
         {{ end }}
@@ -98,7 +98,7 @@
       {{ end }}
 
       {{ if or .Event.TodoListName .Event.ChecklistName }}
-        <p style="margin: 18px 0 6px; font-weight: bold;">Attached Lists</p>
+        <p style="margin: 18px 0 6px; font-weight: bold; text-decoration: underline;">Attached Lists</p>
         {{ if .Event.TodoListName }}
           <p style="margin: 0 0 4px;"><strong>To-do List:</strong> {{ .Event.TodoListName }}</p>
         {{ end }}
@@ -108,7 +108,7 @@
       {{ end }}
 
       {{ if .Event.Notes }}
-        <p style="margin: 18px 0 4px;"><strong>Event Notes:</strong></p>
+        <p style="margin: 18px 0 4px; text-decoration: underline;"><strong>Event Notes:</strong></p>
         <p style="margin: 0; white-space: pre-line;">{{ .Event.Notes }}</p>
       {{ end }}
 
@@ -130,7 +130,7 @@
         {{ end }}
 
         {{ if .Setlist.Notes }}
-          <p style="margin: 14px 0 4px;"><strong>Setlist Notes:</strong></p>
+          <p style="margin: 14px 0 4px; text-decoration: underline;"><strong>Setlist Notes:</strong></p>
           <p style="margin: 0; white-space: pre-line;">{{ .Setlist.Notes }}</p>
         {{ end }}
       {{ end }}
