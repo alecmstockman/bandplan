@@ -633,6 +633,8 @@ func EventsTableGetAllEventsByBandIDAndUserID(bandID, userID string) ([]models.E
 			COALESCE(er.series_id, ''),
 			COALESCE(er.recurrence_count, 0),
 			e.event_status,
+			attendance.confirmed_count,
+			attendance.attendance_count,
 			COALESCE(e.location, ''),
 			COALESCE(e.address, ''),
 			e.start_time,
@@ -671,6 +673,13 @@ func EventsTableGetAllEventsByBandIDAndUserID(bandID, userID string) ([]models.E
 		LEFT JOIN setlists s
 			ON s.setlist_id = e.setlist_id
 			AND s.band_id = e.band_id
+		CROSS JOIN LATERAL (
+			SELECT
+				COUNT(*) FILTER (WHERE ea.status = 'confirmed') AS confirmed_count,
+				COUNT(*) AS attendance_count
+			FROM event_attendance ea
+			WHERE ea.event_id = e.event_id
+		) attendance
 		WHERE e.band_id = $1
 		AND EXISTS (
 			SELECT 1 
@@ -710,6 +719,8 @@ func EventsTableGetAllEventsByBandIDAndUserID(bandID, userID string) ([]models.E
 			&event.SeriesID,
 			&event.RecurrenceCount,
 			&event.EventStatus,
+			&event.ConfirmedCount,
+			&event.AttendanceCount,
 			&event.Location,
 			&event.Address,
 			&event.StartTime,

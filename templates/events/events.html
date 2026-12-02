@@ -59,12 +59,7 @@
                     </div>
 
                     <div class="event-card-content">
-                      <div class="event-card-heading">
-                        <div>
-                          <span class="event-type event-type-{{ .EventType }}">{{ .EventType }}</span>
-                          <h3>{{ .Name }}</h3>
-                        </div>
-                      </div>
+                      {{ template "event_card_heading" . }}
 
                       <div class="event-details">
                         {{ if eventEndDateLabel .EventDate .EndDate }}
@@ -143,12 +138,7 @@
                   </div>
 
                   <div class="event-card-content">
-                    <div class="event-card-heading">
-                      <div>
-                        <span class="event-type event-type-{{ .EventType }}">{{ .EventType }}</span>
-                        <h3>{{ .Name }}</h3>
-                      </div>
-                    </div>
+                    {{ template "event_card_heading" . }}
 
                     <div class="event-details">
                       {{ if eventEndDateLabel .EventDate .EndDate }}
@@ -591,3 +581,21 @@
   </body>
 
 </html>
+
+{{ define "event_card_heading" }}
+  <div class="event-card-heading">
+    <div class="event-card-tags">
+      <span class="event-type event-type-{{ .EventType }}">{{ .EventType }}</span>
+      {{ if .AttendanceCount }}
+        <span
+          class="event-attendance-badge{{ if eq .ConfirmedCount .AttendanceCount }} event-attendance-badge-full{{ end }}"
+          role="img"
+          aria-label="{{ .ConfirmedCount }} of {{ .AttendanceCount }} invitees confirmed">
+          <span aria-hidden="true">{{ template "svg_members" . }}</span>
+          {{ .ConfirmedCount }}/{{ .AttendanceCount }}
+        </span>
+      {{ end }}
+    </div>
+    <h3>{{ .Name }}</h3>
+  </div>
+{{ end }}

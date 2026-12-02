@@ -195,6 +195,9 @@ type Event struct {
 	SeriesID        string          `json:"series_id"`
 	EventStatus     EventStatus     `json:"event_status"`
 
+	ConfirmedCount  int `json:"-"`
+	AttendanceCount int `json:"-"`
+
 	Location  string     `json:"location"`
 	Address   string     `json:"address"`
 	StartTime *time.Time `json:"start_time"`
