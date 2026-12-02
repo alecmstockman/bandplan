@@ -9,10 +9,6 @@
       {{ template "profile_page_header" .PageHeader }}
 
       <main class="bands-content">
-        <div class="bands-intro">
-          <p>View your bands or add another to your account.</p>
-        </div>
-
         <section class="bands-section" aria-labelledby="bands-current-title">
           <h2 id="bands-current-title" class="bands-section-title">Current Band</h2>
 
@@ -56,6 +52,13 @@
             {{ else }}
               <div class="bands-empty-state">You are not currently a member of a band.</div>
             {{ end }}
+
+            <a class="bands-list-row" href="/band/add">
+              <span class="bands-list-icon" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
+              </span>
+              <span class="bands-list-name">Create New Band</span>
+            </a>
           </div>
         </section>
 
@@ -93,25 +96,6 @@
 
             <button class="bands-primary-button" type="submit">Join Band</button>
           </form>
-        </section>
-
-        <section class="bands-section" aria-labelledby="bands-create-title">
-          <h2 id="bands-create-title" class="bands-section-title">Start Something New</h2>
-
-          <div class="bands-card bands-action-card bands-create-card">
-            <div class="bands-card-heading">
-              <span class="bands-card-icon" aria-hidden="true">
-                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
-              </span>
-
-              <span>
-                <strong>Create a new band</strong>
-                <small>Set up another space for your members, songs, and events.</small>
-              </span>
-            </div>
-
-            <a class="bands-secondary-button" href="/band/add">Create New Band</a>
-          </div>
         </section>
       </main>
     </div>
