@@ -197,12 +197,15 @@
 {{ end }}
 
 {{ define "setlist_share_email_options" }}
-  <div class="setlists-popup-header">
-    <span id="setlist-share-title">Email</span>
-  </div>
+  <header
+    id="setlist-share-title"
+    class="share-options-title">
+    Email
+  </header>
 
   <form
     id="calendar-filter-box"
+    class="share-options-form"
     hx-post="/setlist/share/email"
     hx-swap="none">
     <input
@@ -214,14 +217,38 @@
       name="setlist-id"
       value="{{ .Setlist.SetlistID }}">
 
-    <label class="calendar-filter-label">
-      <input
-        type="checkbox"
-        name="band-id"
-        value="{{ .Band.BandID }}"
-        checked>
-      Band ({{ .Band.Name }})
-    </label>
+    <div class="share-options-bulk-actions">
+      <button
+        type="button"
+        class="calendar-filter-bulk-button share-options-select-all"
+        onclick="this.closest('form').querySelectorAll('input[type=checkbox]:not(:disabled)').forEach((checkbox) => checkbox.checked = true)">
+        Select All
+      </button>
+      <button
+        type="button"
+        class="calendar-filter-bulk-button"
+        onclick="this.closest('form').querySelectorAll('input[type=checkbox]:not(:disabled)').forEach((checkbox) => checkbox.checked = false)">
+        Deselect All
+      </button>
+    </div>
+
+    {{ if .Band.EmailAddress }}
+      <label class="calendar-filter-label">
+        <input
+          type="checkbox"
+          name="band-id"
+          value="{{ .Band.BandID }}"
+          checked>
+        <span>Band ({{ .Band.Name }})</span>
+      </label>
+    {{ else }}
+      <label class="calendar-filter-label is-disabled">
+        <input
+          type="checkbox"
+          disabled>
+        <span>Band ({{ .Band.Name }}) — No email configured</span>
+      </label>
+    {{ end }}
 
     {{ range $index, $member := .Members }}
       <label class="calendar-filter-label">
@@ -229,7 +256,7 @@
           type="checkbox"
           name="user-id-{{ $index }}"
           value="{{ .UserID }}">
-        {{ .DisplayName }}
+        <span>{{ .DisplayName }}</span>
       </label>
     {{ end }}
 

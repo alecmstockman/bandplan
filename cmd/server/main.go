@@ -323,8 +323,8 @@ func main() {
 	handleAuth(mux, "POST /event/delete/series/all", h.HandlerEventDeleteSeriesAll)
 	handleAuth(mux, "POST /event/temp-art/add", h.HandlerEventTempArt)
 	handleAuth(mux, "DELETE /event/temp-art/delete", h.HandlerEventTempArtDelete)
-	handleAuth(mux, "GET  /event/share/email", h.HandlerSetlistShareEmailOptions)
-	handleAuth(mux, "POST /event/share/email", h.HandlerSetlistShareEmail)
+	handleAuth(mux, "GET  /event/share/email", h.HandlerEventShareEmailOptions)
+	handleAuth(mux, "POST /event/share/email", h.HandlerEventShareEmail)
 
 	handleAuth(mux, "GET  /goals", h.HandlerGoalsPage)
 	handleAuth(mux, "GET  /goals/create", h.HandlerGoalCreatePage)

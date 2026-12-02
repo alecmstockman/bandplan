@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/resend/resend-go/v4"
 )
@@ -327,14 +328,96 @@ func SendSetlistEmail(data models.SetlistEmailData) error {
 	return nil
 }
 
+//go:embed templates/event-email.html
+var eventEmailTemplateFiles embed.FS
+
+var eventEmailTemplate = template.Must(
+	template.New("event-email.html").Funcs(template.FuncMap{
+		"add": func(a, b int) int {
+			return a + b
+		},
+		"formatDuration": func(totalSeconds int) string {
+			return fmt.Sprintf("%d:%02d", totalSeconds/60, totalSeconds%60)
+		},
+		"formatEventDateRange": func(start time.Time, end *time.Time) string {
+			if start.IsZero() {
+				return ""
+			}
+			if end == nil || end.IsZero() || start.Format("2006-01-02") == end.Format("2006-01-02") {
+				return start.Format("Jan 2, 2006")
+			}
+			if start.Year() == end.Year() {
+				return fmt.Sprintf("%s – %s", start.Format("Jan 2"), end.Format("Jan 2, 2006"))
+			}
+			return fmt.Sprintf("%s – %s", start.Format("Jan 2, 2006"), end.Format("Jan 2, 2006"))
+		},
+		"formatEventTime": func(value *time.Time, timezone string) string {
+			if value == nil || value.IsZero() {
+				return ""
+			}
+			location, err := time.LoadLocation(timezone)
+			if err != nil {
+				return value.Format("3:04 PM")
+			}
+			return value.In(location).Format("3:04 PM")
+		},
+		"humanize": func(value any) string {
+			text := fmt.Sprint(value)
+			switch text {
+			case "allages":
+				return "All Ages"
+			case "21plus":
+				return "21+"
+			case "18plus":
+				return "18+"
+			case "N/A", "none", "":
+				return ""
+			}
+
+			text = strings.ReplaceAll(text, "_", " ")
+			text = strings.ReplaceAll(text, "-", " ")
+			return strings.Title(text)
+		},
+		"formatAddress": func(lineOne, lineTwo, city, state, zip string) string {
+			var parts []string
+			if lineOne != "" {
+				parts = append(parts, lineOne)
+			}
+			if lineTwo != "" {
+				parts = append(parts, lineTwo)
+			}
+
+			var cityState string
+			switch {
+			case city != "" && state != "":
+				cityState = city + ", " + state
+			case city != "":
+				cityState = city
+			default:
+				cityState = state
+			}
+			if zip != "" {
+				if cityState != "" {
+					cityState += " "
+				}
+				cityState += zip
+			}
+			if cityState != "" {
+				parts = append(parts, cityState)
+			}
+			return strings.Join(parts, ", ")
+		},
+	}).ParseFS(eventEmailTemplateFiles, "templates/event-email.html"),
+)
+
 func SendEventEmail(data models.EventEmailData) error {
 	var body bytes.Buffer
-	if err := setlistEmailTemplate.ExecuteTemplate(
+	if err := eventEmailTemplate.ExecuteTemplate(
 		&body,
 		"event-email.html",
 		data,
 	); err != nil {
-		return fmt.Errorf("render setlist email: %w", err)
+		return fmt.Errorf("render event email: %w", err)
 	}
 
 	for _, email := range data.Emails {

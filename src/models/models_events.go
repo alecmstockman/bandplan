@@ -75,10 +75,11 @@ type EventsPageData struct {
 }
 
 type EventEmailData struct {
-	User   User
-	Band   Band
-	Emails []string
-	Event  Event
+	User    User
+	Band    Band
+	Emails  []string
+	Event   Event
+	Setlist *Setlist
 }
 
 type EventEmailShareData struct {

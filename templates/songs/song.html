@@ -45,6 +45,11 @@
                 class="song-art-display"
                 src="{{ songArtworkURL .Song.ArtworkPath "medium" }}"
                 alt="song artwork">
+            {{ else if .Band.ProfileImagePath }}
+              <img
+                class="song-art-display"
+                src="{{ mediumImagePath .Band.ProfileImagePath }}"
+                alt="Profile image for {{ .Band.Name }}">
             {{ end }}
           </div>
 
@@ -138,8 +143,12 @@
             </button>
           {{ end }}
 
-          <button class="song-display-action-button"
-            disabled>
+          <button
+            id="open-song-share-dialog"
+            class="song-display-action-button"
+            type="button"
+            aria-haspopup="dialog"
+            aria-controls="share-dialog">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-share-icon lucide-share"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></svg>
             Share
           </button>
@@ -588,8 +597,68 @@
     </dialog>
     {{ end }}
 
+    <dialog
+      id="share-dialog"
+      class="setlists-popup-menu share-options-dialog"
+      tabindex="-1"
+      aria-labelledby="event-share-title">
+      <div id="event-share-dialog-content">
+        <div class="setlists-popup-header">
+          <span id="event-share-title">Share</span>
+        </div>
+
+        <button
+          id="page-link"
+          class="setlists-popup-item"
+          method="get">
+          Share page link
+        </button>
+
+        <button
+          type="button"
+          class="setlists-popup-item"
+          hx-get=""
+          hx-target="#event-share-dialog-content"
+          hx-swap="innerHTML"
+          disabled>
+          Email
+        </button>
+      </div>
+    </dialog>
+
 
     {{ template "backdrop" . }}
+
+    <script>
+      const pageLink = window.location.href;
+      const pageLinkButton = document.getElementById('page-link');
+
+      pageLinkButton?.addEventListener("click", (event) => {
+        copyToClipboard(pageLink, this);
+      });
+
+
+      const songShareDialog = document.getElementById("share-dialog");
+      const openSongShareDialog = document.getElementById("open-song-share-dialog");
+
+      openSongShareDialog?.addEventListener("click", () => {
+        songShareDialog?.showModal();
+        songShareDialog?.focus({ preventScroll: true });
+      });
+
+      songShareDialog?.addEventListener("click", (event) => {
+        const bounds = songShareDialog.getBoundingClientRect();
+        const clickedOnBackdrop =
+          event.clientX < bounds.left ||
+          event.clientX > bounds.right ||
+          event.clientY < bounds.top ||
+          event.clientY > bounds.bottom;
+
+        if (clickedOnBackdrop) {
+          songShareDialog.close();
+        }
+      });
+    </script>
 
     <script>
       document.body.addEventListener("htmx:afterSwap", (event) => {

@@ -74,11 +74,28 @@ func (h Handler) HandlerSongsPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h Handler) HandlerSongCreatePage(w http.ResponseWriter, r *http.Request) {
-	data := models.SongDownloadData{
-		CSRFToken: csrf.Token(r),
+
+	auth, err := HelperGetAuthContext(r)
+	if err != nil {
+		slog.Error(
+			"unable to load auth context",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
+		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
 	}
 
-	err := h.Tmpl.ExecuteTemplate(w, "song-create.html", data)
+	user := auth.User
+	band := auth.CurrentBand
+
+	data := models.SongDownloadData{
+		CSRFToken: csrf.Token(r),
+		User:      user,
+		Band:      band,
+	}
+
+	err = h.Tmpl.ExecuteTemplate(w, "song-create.html", data)
 	if err != nil {
 		slog.Error(
 			"unable to load song-create.html",

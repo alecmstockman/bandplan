@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <body style="margin: 0; padding: 16px; background-color: #ffffff; color: #111111; font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 1.5; text-align: left;">
+    <div style="margin: 0; padding: 0;">
+      <p style="margin: 0 0 20px; font-size: 22px; font-weight: bold;">
+        Band<span style="color: #c92a2a;">Plan</span>
+      </p>
+
+      <p style="margin: 0 0 14px; font-size: 18px; font-weight: bold; text-decoration: underline;">
+        Event: {{ .Event.Name }}
+      </p>
+
+      {{ with humanize .Event.EventType }}
+        <p style="margin: 0 0 4px;"><strong>Type:</strong> {{ . }}</p>
+      {{ end }}
+      {{ with humanize .Event.EventStatus }}
+        <p style="margin: 0 0 4px;"><strong>Status:</strong> {{ . }}</p>
+      {{ end }}
+      {{ with humanize .Event.Recurrence }}
+        <p style="margin: 0 0 4px;">
+          <strong>Recurrence:</strong> {{ . }}{{ if gt $.Event.RecurrenceCount 0 }} ({{ $.Event.RecurrenceCount }} occurrences){{ end }}
+        </p>
+      {{ end }}
+      {{ with formatEventDateRange .Event.EventDate .Event.EndDate }}
+        <p style="margin: 0 0 4px;"><strong>Date:</strong> {{ . }}</p>
+      {{ end }}
+      {{ with formatEventTime .Event.StartTime .Event.Timezone }}
+        <p style="margin: 0 0 4px;"><strong>Start Time:</strong> {{ . }}</p>
+      {{ end }}
+      {{ with formatEventTime .Event.EndTime .Event.Timezone }}
+        <p style="margin: 0 0 4px;"><strong>End Time:</strong> {{ . }}</p>
+      {{ end }}
+      {{ if .Event.Timezone }}
+        <p style="margin: 0 0 4px;"><strong>Timezone:</strong> {{ .Event.Timezone }}</p>
+      {{ end }}
+      {{ with humanize .Event.Ages }}
+        <p style="margin: 0 0 4px;"><strong>Ages:</strong> {{ . }}</p>
+      {{ end }}
+
+      {{ if or .Event.VenueName .Event.Location .Event.Address .Event.AddressOne .Event.AddressTwo .Event.City .Event.State .Event.ZipCode .Event.SetLocation }}
+        <p style="margin: 18px 0 6px; font-weight: bold;">Venue &amp; Location</p>
+        {{ if .Event.VenueName }}
+          <p style="margin: 0 0 4px;"><strong>Venue:</strong> {{ .Event.VenueName }}</p>
+        {{ end }}
+        {{ if .Event.Location }}
+          <p style="margin: 0 0 4px;"><strong>Location:</strong> {{ .Event.Location }}</p>
+        {{ end }}
+        {{ if .Event.Address }}
+          <p style="margin: 0 0 4px;"><strong>Address:</strong> {{ .Event.Address }}</p>
+        {{ end }}
+        {{ with formatAddress .Event.AddressOne .Event.AddressTwo .Event.City .Event.State .Event.ZipCode }}
+          <p style="margin: 0 0 4px;"><strong>Venue Address:</strong> {{ . }}</p>
+        {{ end }}
+        {{ if .Event.SetLocation }}
+          <p style="margin: 0 0 4px;"><strong>Set Location:</strong> {{ .Event.SetLocation }}</p>
+        {{ end }}
+      {{ end }}
+
+      {{ if or .Event.LoadInTime .Event.LoadInInstructions .Event.SoundCheckTime .Event.SetTime .Event.SetLengthSeconds }}
+        <p style="margin: 18px 0 6px; font-weight: bold;">Schedule &amp; Logistics</p>
+        {{ with formatEventTime .Event.LoadInTime .Event.Timezone }}
+          <p style="margin: 0 0 4px;"><strong>Load In:</strong> {{ . }}</p>
+        {{ end }}
+        {{ if .Event.LoadInInstructions }}
+          <p style="margin: 0 0 4px; white-space: pre-line;"><strong>Load In Instructions:</strong> {{ .Event.LoadInInstructions }}</p>
+        {{ end }}
+        {{ with formatEventTime .Event.SoundCheckTime .Event.Timezone }}
+          <p style="margin: 0 0 4px;"><strong>Soundcheck:</strong> {{ . }}</p>
+        {{ end }}
+        {{ with formatEventTime .Event.SetTime .Event.Timezone }}
+          <p style="margin: 0 0 4px;"><strong>Set Time:</strong> {{ . }}</p>
+        {{ end }}
+        {{ if .Event.SetLengthSeconds }}
+          <p style="margin: 0 0 4px;"><strong>Set Length:</strong> {{ formatDuration .Event.SetLengthSeconds }}</p>
+        {{ end }}
+      {{ end }}
+
+      {{ if or .Event.PresaleTicketPrice .Event.TicketPrice .Event.TicketLink .Event.LinkOne .Event.LinkTwo }}
+        <p style="margin: 18px 0 6px; font-weight: bold;">Tickets &amp; Links</p>
+        {{ if .Event.PresaleTicketPrice }}
+          <p style="margin: 0 0 4px;"><strong>Presale Ticket Price:</strong> {{ .Event.PresaleTicketPrice }}</p>
+        {{ end }}
+        {{ if .Event.TicketPrice }}
+          <p style="margin: 0 0 4px;"><strong>Ticket Price:</strong> {{ .Event.TicketPrice }}</p>
+        {{ end }}
+        {{ if .Event.TicketLink }}
+          <p style="margin: 0 0 4px;"><strong>Ticket Link:</strong> <a href="{{ .Event.TicketLink }}">{{ .Event.TicketLink }}</a></p>
+        {{ end }}
+        {{ if .Event.LinkOne }}
+          <p style="margin: 0 0 4px;"><strong>{{ if .Event.LinkOneName }}{{ .Event.LinkOneName }}{{ else }}Link 1{{ end }}:</strong> <a href="{{ .Event.LinkOne }}">{{ .Event.LinkOne }}</a></p>
+        {{ end }}
+        {{ if .Event.LinkTwo }}
+          <p style="margin: 0 0 4px;"><strong>{{ if .Event.LinkTwoName }}{{ .Event.LinkTwoName }}{{ else }}Link 2{{ end }}:</strong> <a href="{{ .Event.LinkTwo }}">{{ .Event.LinkTwo }}</a></p>
+        {{ end }}
+      {{ end }}
+
+      {{ if or .Event.TodoListName .Event.ChecklistName }}
+        <p style="margin: 18px 0 6px; font-weight: bold;">Attached Lists</p>
+        {{ if .Event.TodoListName }}
+          <p style="margin: 0 0 4px;"><strong>To-do List:</strong> {{ .Event.TodoListName }}</p>
+        {{ end }}
+        {{ if .Event.ChecklistName }}
+          <p style="margin: 0 0 4px;"><strong>Checklist:</strong> {{ .Event.ChecklistName }}</p>
+        {{ end }}
+      {{ end }}
+
+      {{ if .Event.Notes }}
+        <p style="margin: 18px 0 4px;"><strong>Event Notes:</strong></p>
+        <p style="margin: 0; white-space: pre-line;">{{ .Event.Notes }}</p>
+      {{ end }}
+
+      {{ if .Setlist }}
+        <p style="margin: 22px 0 10px; font-size: 18px; font-weight: bold; text-decoration: underline;">
+          Setlist: {{ .Setlist.Name }}
+        </p>
+
+        {{ $songNumber := 0 }}
+        {{ range .Setlist.Songs }}
+          {{ if .Song }}
+            {{ $songNumber = add $songNumber 1 }}
+            <p style="margin: 0 0 4px;">{{ $songNumber }}. {{ .Song.Title }} ({{ formatDuration .Song.LengthSeconds }})</p>
+          {{ else if .Transition }}
+            <p style="margin: 0 0 4px;">{{ .Transition.Title }} ({{ formatDuration .Transition.LengthSeconds }})</p>
+          {{ else if .Break }}
+            <p style="margin: 0 0 4px;">-- Break: {{ .Break.Title }} ({{ formatDuration .Break.LengthSeconds }}) --</p>
+          {{ end }}
+        {{ end }}
+
+        {{ if .Setlist.Notes }}
+          <p style="margin: 14px 0 4px;"><strong>Setlist Notes:</strong></p>
+          <p style="margin: 0; white-space: pre-line;">{{ .Setlist.Notes }}</p>
+        {{ end }}
+      {{ end }}
+
+      <p style="margin: 24px 0 0; color: #555555; font-size: 13px;">
+        Sent by {{ .User.DisplayName }} for {{ .Band.Name }}
+      </p>
+      <p style="margin: 4px 0 0; color: #777777; font-size: 12px;">
+        BandPlan &middot; The app for bands
+      </p>
+    </div>
+  </body>
+</html>

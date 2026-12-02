@@ -512,21 +512,47 @@
 
     <dialog
       id="share-dialog"
-      class="setlists-popup-menu"
+      class="setlists-popup-menu share-options-dialog"
+      tabindex="-1"
       aria-labelledby="event-share-title">
-      <div class="setlists-popup-header">
-        <span id="event-share-title">Share</span>
-      </div>
+      <div id="event-share-dialog-content">
+        <div class="setlists-popup-header">
+          <span id="event-share-title">Share</span>
+        </div>
 
-      <a
-        type="button"
-        class="setlists-popup-item"
-        method="post"
-        href="{{ .GoogleCalendarURL }}"
-        target="_blank"
-        rel="noopener noreferrer">
-        Create Google Calendar Event
-      </a>
+        <button
+          id="page-link"
+          class="setlists-popup-item"
+          method="get">
+          Share page link
+        </button>
+
+        <button
+          type="button"
+          class="setlists-popup-item"
+          hx-get="/event/share/email?event-id={{ .Event.EventID }}"
+          hx-target="#event-share-dialog-content"
+          hx-swap="innerHTML">
+          Email
+        </button>
+
+        <a
+          class="setlists-popup-item"
+          href="{{ .GoogleCalendarURL }}"
+          target="_blank"
+          rel="noopener noreferrer">
+          Create Google Calendar Event
+        </a>
+      </div>
+    </dialog>
+
+    <dialog
+      id="event-email-sent-dialog"
+      class="setlists-popup-menu email-sent-dialog"
+      aria-labelledby="event-email-sent-title">
+      <div class="setlists-popup-header">
+        <span id="event-email-sent-title">Email Sent!</span>
+      </div>
     </dialog>
 
     {{ if .CurrentAttendance }}
@@ -593,14 +619,36 @@
       </dialog>
     {{ end }}
 
+
+    <script>
+      const pageLink = window.location.href;
+      const pageLinkButton = document.getElementById('page-link');
+
+      pageLinkButton?.addEventListener("click", (event) => {
+        copyToClipboard(pageLink, this);
+      });
+    </script>
+
     <script id="share-dialog-script">
       const options = document.getElementById("options-menu")
       const optionsButton = document.getElementById("open-options")
       const dialog = document.getElementById("share-dialog");
       const openButton = document.getElementById("open-dialog");
+      const shareDialogContent = document.getElementById("event-share-dialog-content");
+      const emailSentDialog = document.getElementById("event-email-sent-dialog");
       const attendanceDialog = document.getElementById("attendance-dialog");
       const openAttendanceButton = document.getElementById("open-attendance-dialog");
       const closeAttendanceButton = document.getElementById("close-attendance-dialog");
+      const initialShareDialogContent = shareDialogContent?.innerHTML;
+
+      let emailSentTimeout;
+
+      function resetShareDialog() {
+        if (!shareDialogContent || initialShareDialogContent == null) return;
+
+        shareDialogContent.innerHTML = initialShareDialogContent;
+        window.htmx?.process(shareDialogContent);
+      }
 
       options.addEventListener("click", (event) => {
         const bounds = options.getBoundingClientRect();
@@ -630,12 +678,51 @@
         }
       });
 
+      dialog.addEventListener("close", resetShareDialog);
+
+      emailSentDialog?.addEventListener("click", (event) => {
+        const bounds = emailSentDialog.getBoundingClientRect();
+        const clickedOnBackdrop =
+          event.clientX < bounds.left ||
+          event.clientX > bounds.right ||
+          event.clientY < bounds.top ||
+          event.clientY > bounds.bottom;
+
+        if (clickedOnBackdrop) {
+          emailSentDialog.close();
+        }
+      });
+
+      emailSentDialog?.addEventListener("close", () => {
+        window.clearTimeout(emailSentTimeout);
+      });
+
       optionsButton.addEventListener("click", ()=> {
         options.showModal();
       });
 
       openButton.addEventListener("click", () => {
         dialog.showModal();
+        dialog.focus({ preventScroll: true });
+      });
+
+      document.addEventListener("htmx:afterRequest", (event) => {
+        const requestElement = event.detail.elt;
+        const isEventEmailRequest = requestElement?.matches(
+          'form[hx-post="/event/share/email"]'
+        );
+
+        if (!isEventEmailRequest || !event.detail.successful) return;
+
+        dialog.close();
+
+        if (emailSentDialog) {
+          window.clearTimeout(emailSentTimeout);
+          emailSentDialog.showModal();
+          emailSentTimeout = window.setTimeout(() => {
+            emailSentDialog.close();
+          }, 5000);
+        }
       });
 
       openAttendanceButton?.addEventListener("click", () => {

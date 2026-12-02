@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/gorilla/csrf"
 )
@@ -879,6 +880,7 @@ func (h Handler) HandlerSetlistShareEmail(w http.ResponseWriter, r *http.Request
 			"error", err,
 		)
 		http.Error(w, "Unable to load band members", http.StatusInternalServerError)
+		return
 	}
 
 	bandDB, err := database.BandsTableGetBandByBandID(band.BandID)
@@ -888,7 +890,8 @@ func (h Handler) HandlerSetlistShareEmail(w http.ResponseWriter, r *http.Request
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"error", err,
 		)
-		http.Error(w, "Unable to load band members", http.StatusInternalServerError)
+		http.Error(w, "Unable to load band", http.StatusInternalServerError)
+		return
 	}
 
 	setlistID := r.FormValue("setlist-id")
@@ -901,15 +904,28 @@ func (h Handler) HandlerSetlistShareEmail(w http.ResponseWriter, r *http.Request
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"error", err,
 		)
-		http.Error(w, "Unable to load band members", http.StatusInternalServerError)
+		http.Error(w, "Unable to load setlist", http.StatusInternalServerError)
+		return
 	}
 
-	fmt.Printf("\nsetlist: \n%+v", setlist)
+	var emails []string
+	emailSet := make(map[string]struct{})
+	addEmail := func(email string) {
+		email = strings.TrimSpace(email)
+		if email == "" {
+			return
+		}
+		key := strings.ToLower(email)
+		if _, exists := emailSet[key]; exists {
+			return
+		}
+		emailSet[key] = struct{}{}
+		emails = append(emails, email)
+	}
 
-	bandID := r.FormValue("band-id")
-	fmt.Println("bandID: ", bandID)
-
-	var memberEmails []string
+	if r.FormValue("band-id") == bandDB.BandID {
+		addEmail(bandDB.EmailAddress)
+	}
 
 	for i, _ := range members {
 		label := fmt.Sprintf("user-id-%d", i)
@@ -917,20 +933,15 @@ func (h Handler) HandlerSetlistShareEmail(w http.ResponseWriter, r *http.Request
 
 		for _, m := range members {
 			if userID == m.UserID {
-				memberEmails = append(memberEmails, m.Email)
+				addEmail(m.Email)
 			}
 		}
-	}
-
-	fmt.Println("band: ", bandDB.EmailAddress)
-	for _, e := range memberEmails {
-		fmt.Println("member: ", e)
 	}
 
 	data := models.SetlistEmailData{
 		User:    user,
 		Band:    bandDB,
-		Emails:  memberEmails,
+		Emails:  emails,
 		Setlist: setlist,
 	}
 

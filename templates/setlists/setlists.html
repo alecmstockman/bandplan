@@ -308,7 +308,7 @@
 
     <dialog
       id="setlist-share-menu"
-      class="setlists-popup-menu"
+      class="setlists-popup-menu share-options-dialog"
       tabindex="-1"
       aria-labelledby="setlist-share-title">
       <input
@@ -417,9 +417,19 @@
 
     </dialog>
 
-    <dialog id="setlists-export-pdf-menu" aria-labelledby="setlist-export-pdf-title" autofocus>
-      <header id="setlist-export-pdf-title">Export PDF</header>
-        <form id="setlist-export-pdf-form"
+    <dialog
+      id="setlists-export-pdf-menu"
+      class="share-options-dialog"
+      aria-labelledby="setlist-export-pdf-title"
+      autofocus>
+      <header
+        id="setlist-export-pdf-title"
+        class="share-options-title">
+        Export PDF
+      </header>
+        <form
+          id="setlist-export-pdf-form"
+          class="share-options-form"
           method="get">
 
           <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">

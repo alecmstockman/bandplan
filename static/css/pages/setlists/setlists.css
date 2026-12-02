@@ -884,8 +884,8 @@
 }
 
 
-/* Setlist PDF export dialog */
-#setlists-export-pdf-menu {
+/* Shared export and email options dialogs */
+.share-options-dialog {
     position: fixed;
     inset: 0;
     margin: auto;
@@ -894,20 +894,21 @@
     min-width: 0;
     max-height: calc(100% - 32px);
     padding: 16px;
+    transform: none;
 }
 
-#setlist-export-pdf-title {
+.share-options-title {
     margin-bottom: 12px;
     font-size: 20px;
     font-weight: 600;
 }
 
-#setlist-export-pdf-form {
+.share-options-form {
     display: grid;
     gap: 4px;
 }
 
-#setlist-export-pdf-form .calendar-filter-label {
+.share-options-form .calendar-filter-label {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -915,7 +916,28 @@
     cursor: pointer;
 }
 
-#setlist-export-pdf-form .setlist-item-card-actions {
+.share-options-form .calendar-filter-label.is-disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.share-options-form .calendar-filter-label.is-disabled input {
+    cursor: default;
+}
+
+.share-options-bulk-actions {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+    margin-bottom: 8px;
+    gap: 16px;
+}
+
+.share-options-select-all {
+    margin-right: auto;
+}
+
+.share-options-form .setlist-item-card-actions {
     margin-top: 12px;
 }
 

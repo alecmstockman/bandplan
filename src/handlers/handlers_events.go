@@ -1151,7 +1151,7 @@ func (h Handler) HandlerEventShareEmailOptions(w http.ResponseWriter, r *http.Re
 		Event:     event,
 	}
 
-	if err := h.Tmpl.ExecuteTemplate(w, "email_share_email_options", data); err != nil {
+	if err := h.Tmpl.ExecuteTemplate(w, "event_share_email_options", data); err != nil {
 		log.Println("   Unable to render event share email options: ", err)
 		http.Error(w, "Unable to load email options", http.StatusInternalServerError)
 	}
@@ -1183,6 +1183,7 @@ func (h Handler) HandlerEventShareEmail(w http.ResponseWriter, r *http.Request) 
 			"error", err,
 		)
 		http.Error(w, "Unable to load band members", http.StatusInternalServerError)
+		return
 	}
 
 	bandDB, err := database.BandsTableGetBandByBandID(band.BandID)
@@ -1192,7 +1193,8 @@ func (h Handler) HandlerEventShareEmail(w http.ResponseWriter, r *http.Request) 
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"error", err,
 		)
-		http.Error(w, "Unable to load band members", http.StatusInternalServerError)
+		http.Error(w, "Unable to load band", http.StatusInternalServerError)
+		return
 	}
 
 	eventID := r.FormValue("event-id")
@@ -1205,12 +1207,49 @@ func (h Handler) HandlerEventShareEmail(w http.ResponseWriter, r *http.Request) 
 			"error", err,
 		)
 		http.Error(w, "Unable to load event", http.StatusInternalServerError)
+		return
 	}
 
-	bandID := r.FormValue("band-id")
-	fmt.Println("bandID: ", bandID)
+	var setlist *models.Setlist
+	if event.SetlistID != "" {
+		eventSetlist, err := database.SetlistsTableGetSetlistByIDAndUserID(
+			r.Context(),
+			event.SetlistID,
+			user.UserID,
+			bandDB.BandID,
+		)
+		if err != nil {
+			slog.Error(
+				"unable to load event setlist",
+				"request_id", requestlog.GetRequestID(r.Context()),
+				"event_id", event.EventID,
+				"setlist_id", event.SetlistID,
+				"error", err,
+			)
+			http.Error(w, "Unable to load event setlist", http.StatusInternalServerError)
+			return
+		}
+		setlist = &eventSetlist
+	}
 
-	var memberEmails []string
+	var emails []string
+	emailSet := make(map[string]struct{})
+	addEmail := func(email string) {
+		email = strings.TrimSpace(email)
+		if email == "" {
+			return
+		}
+		key := strings.ToLower(email)
+		if _, exists := emailSet[key]; exists {
+			return
+		}
+		emailSet[key] = struct{}{}
+		emails = append(emails, email)
+	}
+
+	if r.FormValue("band-id") == bandDB.BandID {
+		addEmail(bandDB.EmailAddress)
+	}
 
 	for i, _ := range members {
 		label := fmt.Sprintf("user-id-%d", i)
@@ -1218,31 +1257,27 @@ func (h Handler) HandlerEventShareEmail(w http.ResponseWriter, r *http.Request) 
 
 		for _, m := range members {
 			if userID == m.UserID {
-				memberEmails = append(memberEmails, m.Email)
+				addEmail(m.Email)
 			}
 		}
 	}
 
-	// fmt.Println("band: ", bandDB.EmailAddress)
-	// for _, e := range memberEmails {
-	// 	fmt.Println("member: ", e)
-	// }
-
 	data := models.EventEmailData{
-		User:   user,
-		Band:   bandDB,
-		Emails: memberEmails,
-		Event:  event,
+		User:    user,
+		Band:    bandDB,
+		Emails:  emails,
+		Event:   event,
+		Setlist: setlist,
 	}
 
 	if err := clients.SendEventEmail(data); err != nil {
 		slog.Error(
-			"unable to send setlist email",
+			"unable to send event email",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"path", r.URL.Path,
 			"error", err,
 		)
-		http.Error(w, "Unable to send setlist email", http.StatusInternalServerError)
+		http.Error(w, "Unable to send event email", http.StatusInternalServerError)
 		return
 	}
 
