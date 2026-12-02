@@ -113,8 +113,11 @@
       {{ end }}
 
       {{ if .Setlist }}
-        <p style="margin: 22px 0 10px; font-size: 18px; font-weight: bold; text-decoration: underline;">
+        <p style="margin: 22px 0 4px; font-size: 18px; font-weight: bold; text-decoration: underline;">
           Setlist: {{ .Setlist.Name }}
+        </p>
+        <p style="margin: 0 0 10px;">
+          <a href="{{ .SetlistURL }}" style="color: #c92a2a; text-decoration: underline;">Setlist Link</a>
         </p>
 
         {{ $songNumber := 0 }}
