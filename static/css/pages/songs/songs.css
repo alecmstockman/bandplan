@@ -1,6 +1,4 @@
-/* * {
-    outline: 1px solid red;
-} */
+
 
 .songs-header {
     display: flex;
@@ -22,8 +20,6 @@
     margin: 0px;
     height: 100%;
     padding-left: 4px;
-
-    /* outline: 1px solid red; */
 }
 
 .songs-header-center {
@@ -33,8 +29,6 @@
     height: 100%;
     padding-left: 4px;
     padding-right: 4px;
-
-    /* outline: 1px solid red; */
 }
 
 .songs-header-top {
@@ -48,7 +42,6 @@
 }
 
 
-
 .songs-header-right, .songs-header-center {
     display: flex;
     justify-content: center;
@@ -57,7 +50,6 @@
     min-width: 80px;
 
     padding-left: 4px;
-
 }
 
 .songs-import-song {
@@ -112,10 +104,6 @@
 .songs-add-song:active, .songs-import-song:active {
     transform: scale(0.99);
 }
-
-
-
-
 
 
 .open-add-song-button {
@@ -238,10 +226,8 @@
     display: flex;
     flex-direction: column;
     flex: 1;
-    /* height: 100%; */
     min-height: 0;
     margin: 0;
-
 }
 
 .songs-list {
@@ -267,7 +253,6 @@
 }
 
 .song-card {
-    /* position: relative; */
     display: flex;
     flex-direction: row;
     justify-content: center;
@@ -288,15 +273,19 @@
     transition: 
         transform 0.1s ease, 
         background-color 120ms ease;
-
-    /* outline: 1px solid red; */
 }
+
 .song-card:hover {
     border: 1px solid rgba(51,51,51,.08);
-    transform: scale(1.03);
+    transform: scale(1.02);
     transition: 
         transform 0.15s ease, 
         background-color 120ms ease;
+}
+
+.song-card:active {
+    transform: scale(0.98);
+    opacity: 0.7;
 }
 
 .song-card-main {
@@ -380,10 +369,6 @@
 
     flex: 1;
     min-width: 0;
-    /* height: 54px; */
-    
-    /* gap: 4px; */
-
 }
 
 .song-setlist-added-badge {
@@ -497,8 +482,6 @@
 
 .musical-key {
     margin: 0;
-        /* margin-left: 8px; */
-
     color: #d8d8d8;
 
     white-space: nowrap;
@@ -563,9 +546,8 @@
     height: 54px;
     flex-shrink: 0;
     background: transparent;
-
-    /* outline: 1px solid blue; */
 }
+
 .song-card-options-button {
     display: flex;
     align-items: center;
@@ -587,7 +569,6 @@
     background-color: rgba(255, 255, 255, 0.10);
     transform: scale(1.1);
 }
-
 
 .song-popup-menu {
     display: none;
@@ -695,20 +676,6 @@
     z-index: 20;
 }
 
-/* .song-setlists-backdrop {
-	position: fixed;
-	inset: 0;
-	z-index: 999;
-
-	display: none;
-
-	background: rgba(0, 0, 0, 0.3);
-} */
-
-/* .song-setlists-backdrop.open {
-	display: block;
-} */
-
 
 .popup-menu-divider {
     height: 2px;
@@ -717,9 +684,6 @@
     width: 95%;
     background: rgba(255, 255, 255, 0.08)
 }
-
-
-
 
 
 .songs-backdrop {

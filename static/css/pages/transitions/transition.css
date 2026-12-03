@@ -141,7 +141,7 @@
     transition: transform 0.15s ease;
 }
 .song-art-display:hover {
-    transform: scale(1.05);
+    transform: scale(1.02);
 }
 
 .song-title-display-area {

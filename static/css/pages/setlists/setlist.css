@@ -269,7 +269,7 @@ button:disabled {
 #setlist-button-add:hover,
 #setlist-button-reorder:hover {
     cursor: pointer;
-    transform: scale(1.005);
+    transform: scale(1.01);
 }
 
 #setlist-button-share:active,
@@ -340,7 +340,7 @@ button:disabled {
     color: var(--text-primary);
 }
 .setlist-song-card:hover {
-    transform: scale(1.005)
+    transform: scale(1.01)
 }
 .setlist-song-card:has(.setlist-card-options.open) {
     transform: none;
@@ -508,7 +508,7 @@ button:disabled {
 }
 .setlist-transition-card:hover {
     cursor: pointer;
-    transform: scale(1.005);
+    transform: scale(1.01);
 }
 .setlist-transition-card:active {
     transform: scale(0.98);

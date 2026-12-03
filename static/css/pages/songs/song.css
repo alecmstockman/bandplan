@@ -130,7 +130,7 @@
     transition: transform 0.15s ease;
 }
 .song-art-display:hover {
-    transform: scale(1.05);
+    transform: scale(1.02);
 }
 
 .song-title-display-area {
@@ -264,8 +264,6 @@
     font-size: 20px;
 }
 
-
-
 .song-display-action-button {
     display: flex;
     justify-content: center;
@@ -286,6 +284,10 @@
     color: var(--test-primary);
     text-decoration: none;
     cursor: pointer;
+}
+
+.song-display-action-button svg {
+    color: var(--color-primary);
 }
 
 
