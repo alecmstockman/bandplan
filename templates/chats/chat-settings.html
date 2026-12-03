@@ -92,23 +92,25 @@
       </div>
     </section> -->
 
-    <section class="chat-settings-section chat-settings-section-danger" aria-labelledby="chat-settings-leave">
-      <h3 id="chat-settings-leave">Membership</h3>
-      <div class="chat-settings-list">
-        <button
-          class="chat-settings-item chat-settings-item-danger"
-          type="button"
-          onclick="document.getElementById('chat-leave-dialog').showModal()">
-          <span class="chat-settings-icon">{{ template "svg_logout" . }}</span>
-          <span class="chat-settings-label">Leave Chat</span>
-          <span class="chat-settings-chevron" aria-hidden="true">&gt;</span>
-        </button>
-      </div>
-    </section>
+    {{ if not .Chat.IsPrimary }}
+      <section class="chat-settings-section chat-settings-section-danger" aria-labelledby="chat-settings-leave">
+        <h3 id="chat-settings-leave">Membership</h3>
+        <div class="chat-settings-list">
+          <button
+            class="chat-settings-item chat-settings-item-danger"
+            type="button"
+            onclick="document.getElementById('chat-leave-dialog').showModal()">
+            <span class="chat-settings-icon">{{ template "svg_logout" . }}</span>
+            <span class="chat-settings-label">Leave Chat</span>
+            <span class="chat-settings-chevron" aria-hidden="true">&gt;</span>
+          </button>
+        </div>
+      </section>
+    {{ end }}
+
   </main>
 
-  <dialog
-    id="chat-delete-dialog"
+  <dialog id="chat-delete-dialog"
     class="chat-leave-dialog"
     aria-labelledby="chat-leave-dialog-title">
     <div class="chat-leave-dialog-icon" aria-hidden="true">
@@ -130,8 +132,7 @@
     </div>
   </dialog>
 
-  <dialog
-    id="chat-leave-dialog"
+  <dialog id="chat-leave-dialog"
     class="chat-leave-dialog"
     aria-labelledby="chat-leave-dialog-title">
     <div class="chat-leave-dialog-icon" aria-hidden="true">
@@ -152,4 +153,5 @@
       </form>
     </div>
   </dialog>
+
 </div>
