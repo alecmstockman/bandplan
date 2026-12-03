@@ -296,6 +296,9 @@
     font-size: 20px;
 }
 
+.song-display-action-button svg {
+    color: var(--color-primary)
+}
 
 .song-display-action-button-setlists {
     display: flex;
@@ -316,6 +319,7 @@
 .song-display-action-button-setlists button {
     background: var(--color-primary);
 }
+
 .song-display-action-button-setlists:hover {
     cursor: pointer;
     transform: scale(1.02);
@@ -341,7 +345,6 @@
     border-radius: 8px;
 
     color: var(--text-primary);
-
     font-size: 20px;
 }
 
@@ -357,8 +360,6 @@
     position: relative;
     z-index: 20;
 }
-
-
 
 
 .song-setlists-popup-menu {

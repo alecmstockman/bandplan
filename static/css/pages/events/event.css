@@ -281,6 +281,10 @@
     opacity: 0.9;
 }
 
+.event-display-action-button svg {
+    color: var(--color-primary);
+}
+
 .event-display-card-row {
     display: grid;
     grid-template-columns: 100px 1fr 4px;
