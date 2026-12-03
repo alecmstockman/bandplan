@@ -347,8 +347,13 @@
 }
 
 .setlist-card:hover {
-    transform: scale(1.02);
+    transform: scale(1.005);
     border-color: #444444;
+}
+
+.setlist-card:active {
+    transform: scale(0.98);
+    opacity: 0.7;
 }
 
 .setlist-card-song-count {

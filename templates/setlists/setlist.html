@@ -247,6 +247,20 @@
         </div>
 
         <button
+          id="page-link"
+          class="setlists-popup-item"
+          method="get">
+          Copy Link
+        </button>
+
+        <button
+          type="button"
+          class="setlists-popup-item"
+          disabled>
+          Share to Chat
+        </button>
+
+        <button
           type="button"
           class="setlists-popup-item"
           hx-get="/setlist/share/email?setlist-id={{ .Setlist.SetlistID }}"
@@ -264,24 +278,10 @@
           Export PDF
         </button>
 
-        <button
-          type="button"
-          class="setlists-popup-item"
-          disabled>
-          Share to Chat
-        </button>
-
-        <button
-          type="button"
-          class="setlists-popup-item"
-          disabled>
-          Copy to Clipboard
-        </button>
       </div>
     </dialog>
 
-    <dialog
-      id="setlists-export-pdf-menu"
+    <dialog id="setlists-export-pdf-menu"
       class="share-options-dialog"
       aria-labelledby="setlist-export-pdf-title"
       autofocus>
@@ -356,6 +356,13 @@
     {{ template "backdrop" . }}
 
     <script>
+      const pageLink = window.location.href;
+      const pageLinkButton = document.getElementById('page-link');
+
+      pageLinkButton?.addEventListener("click", (event) => {
+        copyToClipboard(pageLink, this);
+      });
+
       const exportPDFPopup = document.getElementById("setlists-export-pdf-menu");
       const exportPDFForm = document.getElementById("setlist-export-pdf-form");
       const closeExportPDFPopup = document.getElementById("close-setlists-export-pdf-menu");
@@ -504,7 +511,6 @@
           }
         }
       });
-
 
     </script>
 
