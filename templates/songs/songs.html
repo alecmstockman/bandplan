@@ -104,8 +104,7 @@
                         <img
                           class="songs-art-display"
                           src="{{ songArtworkURL .ArtworkPath "small" }}"
-                          alt="Song Artwork"
-                          >
+                          alt="Song Artwork">
                       {{ else if $.Band.ProfileImagePath }}
                         <img
                           class="songs-art-display"
@@ -135,8 +134,12 @@
                           <p class="song-card-bottom-divider">●</p>
                         {{ end }}
 
-                        <p class="length">{{ formatDuration .LengthSeconds }}</p>
-                        <p class="song-card-bottom-divider">●</p>
+                        {{ if .LengthSeconds }}
+                          <p class="length">{{ formatDuration .LengthSeconds }}</p>
+                          <p class="song-card-bottom-divider">●</p>
+                        {{ end }}
+
+
                         {{ if .LiveKey }}
                           <p class="musical-key">Key: {{ .LiveKey }}</p>
                         {{ else }}
@@ -248,7 +251,6 @@
                   
                   {{ end }}
                 </div>
-                
               </li>
             {{ end }}
 

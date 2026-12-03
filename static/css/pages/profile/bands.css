@@ -67,7 +67,7 @@
 
 .bands-current-button {
     display: grid;
-    grid-template-columns: 36px minmax(0, 1fr) 24px;
+    grid-template-columns: 40px minmax(0, 1fr) 24px;
     align-items: center;
 
     min-height: 68px;
@@ -127,7 +127,7 @@
 
 .bands-list-row {
     display: grid;
-    grid-template-columns: 36px minmax(0, 1fr) auto;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
     align-items: center;
     min-height: 64px;
     padding: 10px 14px;
@@ -162,6 +162,13 @@ svg.band-profile-image-display {
     align-items: center;
     justify-content: center;
     color: var(--color-primary);
+}
+
+.bands-row-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
 }
 
 .bands-row-name {
@@ -372,7 +379,7 @@ svg.band-profile-image-display {
 
 .bands-switch-row {
     display: grid;
-    grid-template-columns: 36px minmax(0, 1fr) auto;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
     align-items: center;
 
     width: 100%;
@@ -389,6 +396,11 @@ svg.band-profile-image-display {
 
     font: inherit;
     text-align: left;
+}
+
+.bands-switch-row .bands-list-icon svg {
+    width: 26px;
+    height: 26px;
 }
 
 .bands-switch-list > :last-child .bands-switch-row,

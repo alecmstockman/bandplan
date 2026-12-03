@@ -157,36 +157,6 @@
           </button>
         </section>
 
-        <section id="song-metadata" class="song-display-card-split">
-
-          <dl>
-            <div class="song-display-card-details">
-              <dt>Status:</dt>
-              <dd>{{ .Song.Status }}</dd>
-            </div>
-
-            <div class="song-display-card-details">
-              <dt>Explicit:</dt>
-              <dd>{{ boolToYesNo .Song.Explicit }}</dd>
-            </div>
-          </dl>
-
-          <div class="card-divider-vertical"></div>
-
-          <dl>
-            <div class="song-display-card-details">
-              <dt>Genre:</dt>
-              <dd>{{ convertBlankField .Song.Genre }}</dd>
-            </div>
-
-            <div class="song-display-card-details">
-              <dt>Is Cover:</dt>
-              <dd>{{ boolToYesNo .Song.IsCover }}</dd>
-            </div>
-          </dl>
-
-        </section>
-
         <section id="song-performance" class="song-display-card-split">
 
           <dl>
@@ -225,6 +195,36 @@
             </div>
             
           </dl>
+        </section>
+
+        <section id="song-metadata" class="song-display-card-split">
+
+          <dl>
+            <div class="song-display-card-details">
+              <dt>Status:</dt>
+              <dd>{{ .Song.Status }}</dd>
+            </div>
+
+            <div class="song-display-card-details">
+              <dt>Explicit:</dt>
+              <dd>{{ boolToYesNo .Song.Explicit }}</dd>
+            </div>
+          </dl>
+
+          <div class="card-divider-vertical"></div>
+
+          <dl>
+            <div class="song-display-card-details">
+              <dt>Genre:</dt>
+              <dd>{{ convertBlankField .Song.Genre }}</dd>
+            </div>
+
+            <div class="song-display-card-details">
+              <dt>Is Cover:</dt>
+              <dd>{{ boolToYesNo .Song.IsCover }}</dd>
+            </div>
+          </dl>
+
         </section>
 
         <section id="song-lyrics-card" class="song-display-card-full song-display-lyrics-card">
