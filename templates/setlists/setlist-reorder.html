@@ -4,6 +4,7 @@
 
   <div id="setlist-reorder-list">
 
+    {{ $count := 1 }}
     {{ range $index, $song := .Setlist.Items }}
 
       {{ if eq .ItemType "song" }}
@@ -13,7 +14,8 @@
           <div
             class="setlist-song-card-main">
 
-            <div class="setlist-card-position">{{ .Position }}</div>
+            <div class="setlist-card-position">{{ $count }}</div>
+            {{ $count = add $count 1}}
 
             <div class="setlist-artwork">
               {{ if .Song.ArtworkPath }}
@@ -52,7 +54,8 @@
           <div 
             class="setlist-song-card-main">
 
-            <div class="setlist-card-position">{{ .Position }}</div>
+            <div class="setlist-card-position">{{ $count }}</div>
+            {{ $count = add $count 1}}
             
             <div class="setlist-artwork setlist-transition-logo">
               <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left-right-icon lucide-arrow-left-right"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>
@@ -81,7 +84,8 @@
           <div 
             class="setlist-song-card-main">
 
-            <div class="setlist-card-position">{{ .Position }}</div>
+            <div class="setlist-card-position">{{ "-" }}</div>
+            {{ $count = add $count 1}}
             
             <div class="setlist-break-logo">
               <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-pause-icon lucide-circle-pause"><circle cx="12" cy="12" r="10"/><line x1="10" x2="10" y1="15" y2="9"/><line x1="14" x2="14" y1="15" y2="9"/></svg>

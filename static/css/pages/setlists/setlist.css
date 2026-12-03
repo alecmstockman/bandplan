@@ -181,12 +181,16 @@ button:disabled {
     transform: scale(1.02)
 }
 
-.setlist-content-header-left {
+.setlist-content-header-left,
+.setlist-content-header-left-time {
     display: flex;
     justify-content: center;
     align-items: center;
-    padding-right: 8px;
     color: var(--color-primary);
+}
+
+.setlist-content-header-left {
+    padding-right: 12px;
 }
 
 .setlist-content-header-top,

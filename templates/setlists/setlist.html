@@ -39,7 +39,7 @@
       </button>
     </section>
 
-    <div class="setlist-content-header">
+    <section class="setlist-content-header">
       <div class="setlist-content-header-background">
         <div 
           class="setlist-content-header-section"
@@ -70,7 +70,7 @@
             hx-target="#setlist-content-header-section-time"
             hx-swap="outerHTML"
             type="button">
-            <div class="setlist-content-header-left">
+            <div class="setlist-content-header-left-time">
               <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-timer-icon lucide-timer"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg>
             </div>
             <div class="setlist-content-header-right-time">
@@ -93,7 +93,7 @@
           </a>
         </div>
       </div>
-    </div>
+    </section>
 
     <section class="setlist-content-header-two">
       <button
@@ -127,47 +127,47 @@
 
     </section>
 
-      <form id="setlist-popup-menu-add"
-        class="setlist-popup-menu-add ">
-        <div class="setlist-popup-menu-add-header">Add Setlist Items:</div>
-        <a 
-          type="button"
-          class="setlist-popup-add-button"
-          href="/setlist/add/songs?setlist-id={{ $.Setlist.SetlistID }}"
-          method="get">
-          Add Songs
-        </a>
-        <a 
-          type="button"
-          class="setlist-popup-add-button"
-          href="/song/create"
-          method="get">
-          Create Song
-        </a>
-        <!-- <a 
-          type="button" disabled
-          class="setlist-popup-add-button"
-          disabled>
-          Add Transiton
-        </a> -->
-        <a 
-          type="button"
-          class="setlist-popup-add-button"
-          href="/transition/create?setlist-id={{ .Setlist.SetlistID }}">
-          Create Transition
-        </a>
-        <!-- <button 
-          type="button" disabled
-          class="setlist-popup-add-button">
-          Add Break
-        </button> -->
-        <a
-          type="button"
-          class="setlist-popup-add-button"
-          href="/break/create?setlist-id={{ .Setlist.SetlistID }}">
-          Create Break
-        </a>
-      </form>
+    <form id="setlist-popup-menu-add"
+      class="setlist-popup-menu-add ">
+      <div class="setlist-popup-menu-add-header">Add Setlist Items:</div>
+      <a 
+        type="button"
+        class="setlist-popup-add-button"
+        href="/setlist/add/songs?setlist-id={{ $.Setlist.SetlistID }}"
+        method="get">
+        Add Songs
+      </a>
+      <a 
+        type="button"
+        class="setlist-popup-add-button"
+        href="/song/create"
+        method="get">
+        Create Song
+      </a>
+      <!-- <a 
+        type="button" disabled
+        class="setlist-popup-add-button"
+        disabled>
+        Add Transiton
+      </a> -->
+      <a 
+        type="button"
+        class="setlist-popup-add-button"
+        href="/transition/create?setlist-id={{ .Setlist.SetlistID }}">
+        Create Transition
+      </a>
+      <!-- <button 
+        type="button" disabled
+        class="setlist-popup-add-button">
+        Add Break
+      </button> -->
+      <a
+        type="button"
+        class="setlist-popup-add-button"
+        href="/break/create?setlist-id={{ .Setlist.SetlistID }}">
+        Create Break
+      </a>
+    </form>
 
     <div class="setlist-content-box">
       {{ template "setlist_items" . }}

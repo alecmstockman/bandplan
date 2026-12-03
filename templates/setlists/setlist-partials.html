@@ -6,6 +6,7 @@
   {{ end }}
 {{ end }}
 
+
 {{ define "setlist_card_length" }}
   <div
     {{ if .ItemID }}id="setlist-card-length-{{ .ItemID }}"{{ end }}
@@ -16,8 +17,10 @@
   </div>
 {{ end }}
 
+
 {{ define "setlist_songs" }}
   <!-- #region Song Cards -->
+    {{ $count := 1 }}
     {{ range $index, $song := .Setlist.Items }}
 
       {{ if eq .ItemType "song" }}
@@ -26,7 +29,8 @@
             class="setlist-song-card-main"
             href="/song?song-id={{ .Song.SongID }}&from=setlist&setlist-id={{ .SetlistID }}">
 
-            <div class="setlist-card-position">{{ .Position }}</div>
+            <div class="setlist-card-position">{{ $count }}</div>
+            {{ $count = add $count 1 }}
 
             <div class="setlist-artwork">
               {{ if .Song.ArtworkPath }}
@@ -93,9 +97,8 @@
           </a>
         </div>
 
-        <div 
-          class="setlist-card-item-card-popup"
-          id="item-card-song-{{ .Song.SongID }}">
+        <div id="item-card-song-{{ .Song.SongID }}"
+          class="setlist-card-item-card-popup">
           
           <div class="setlist-item-card-header">
             {{ .Song.Title }}
@@ -214,89 +217,94 @@
   <!-- #endregion -->
 {{ end }}
 
+
 {{ define "setlist_share_email_options" }}
-  <header
-    id="setlist-share-title"
-    class="share-options-title">
-    Email
-  </header>
+  <!-- #region share email options  -->
+    <header
+      id="setlist-share-title"
+      class="share-options-title">
+      Email
+    </header>
 
-  <form
-    id="calendar-filter-box"
-    class="share-options-form"
-    hx-post="/setlist/share/email"
-    hx-swap="none">
-    <input
-      type="hidden"
-      name="gorilla.csrf.Token"
-      value="{{ .CSRFToken }}">
-    <input
-      type="hidden"
-      name="setlist-id"
-      value="{{ .Setlist.SetlistID }}">
+    <form
+      id="calendar-filter-box"
+      class="share-options-form"
+      hx-post="/setlist/share/email"
+      hx-swap="none">
+      <input
+        type="hidden"
+        name="gorilla.csrf.Token"
+        value="{{ .CSRFToken }}">
+      <input
+        type="hidden"
+        name="setlist-id"
+        value="{{ .Setlist.SetlistID }}">
 
-    <div class="share-options-bulk-actions">
-      <button
-        type="button"
-        class="calendar-filter-bulk-button share-options-select-all"
-        onclick="this.closest('form').querySelectorAll('input[type=checkbox]:not(:disabled)').forEach((checkbox) => checkbox.checked = true)">
-        Select All
-      </button>
-      <button
-        type="button"
-        class="calendar-filter-bulk-button"
-        onclick="this.closest('form').querySelectorAll('input[type=checkbox]:not(:disabled)').forEach((checkbox) => checkbox.checked = false)">
-        Deselect All
-      </button>
-    </div>
+      <div class="share-options-bulk-actions">
+        <button
+          type="button"
+          class="calendar-filter-bulk-button share-options-select-all"
+          onclick="this.closest('form').querySelectorAll('input[type=checkbox]:not(:disabled)').forEach((checkbox) => checkbox.checked = true)">
+          Select All
+        </button>
+        <button
+          type="button"
+          class="calendar-filter-bulk-button"
+          onclick="this.closest('form').querySelectorAll('input[type=checkbox]:not(:disabled)').forEach((checkbox) => checkbox.checked = false)">
+          Deselect All
+        </button>
+      </div>
 
-    {{ if .Band.EmailAddress }}
-      <label class="calendar-filter-label">
-        <input
-          type="checkbox"
-          name="band-id"
-          value="{{ .Band.BandID }}"
-          checked>
-        <span>Band ({{ .Band.Name }})</span>
-      </label>
-    {{ else }}
-      <label class="calendar-filter-label is-disabled">
-        <input
-          type="checkbox"
-          disabled>
-        <span>Band ({{ .Band.Name }}) — No email configured</span>
-      </label>
-    {{ end }}
+      {{ if .Band.EmailAddress }}
+        <label class="calendar-filter-label">
+          <input
+            type="checkbox"
+            name="band-id"
+            value="{{ .Band.BandID }}"
+            checked>
+          <span>Band ({{ .Band.Name }})</span>
+        </label>
+      {{ else }}
+        <label class="calendar-filter-label is-disabled">
+          <input
+            type="checkbox"
+            disabled>
+          <span>Band ({{ .Band.Name }}) — No email configured</span>
+        </label>
+      {{ end }}
 
-    {{ range $index, $member := .Members }}
-      <label class="calendar-filter-label">
-        <input
-          type="checkbox"
-          name="user-id-{{ $index }}"
-          value="{{ .UserID }}">
-        <span>{{ .DisplayName }}</span>
-      </label>
-    {{ end }}
+      {{ range $index, $member := .Members }}
+        <label class="calendar-filter-label">
+          <input
+            type="checkbox"
+            name="user-id-{{ $index }}"
+            value="{{ .UserID }}">
+          <span>{{ .DisplayName }}</span>
+        </label>
+      {{ end }}
 
-    <div class="setlist-item-card-actions">
-      <button
-        type="button"
-        class="setlist-item-card-button edit"
-        onclick="document.getElementById('setlist-share-menu').close()">
-        Close
-      </button>
-      <button
-        type="submit"
-        class="setlist-item-card-button save"
-        id="setlist-item-card-send-button">
-        Send
-      </button>
-    </div>
-  </form>
+      <div class="setlist-item-card-actions">
+        <button
+          type="button"
+          class="setlist-item-card-button edit"
+          onclick="document.getElementById('setlist-share-menu').close()">
+          Close
+        </button>
+        <button
+          type="submit"
+          class="setlist-item-card-button save"
+          id="setlist-item-card-send-button">
+          Send
+        </button>
+      </div>
+    </form>
+  <!-- #endregion -->
 {{ end }}
+
 
 {{ define "setlist_transitions" }}
   <!-- #region Transition Cards -->
+    {{ $count := 1 }}
     {{ range $index, $song := .Setlist.Items}}
       {{ if eq .ItemType "transition" }}
 
@@ -305,7 +313,8 @@
             class="setlist-song-card-main"
             href="/transition?transition-id={{ .Transition.TransitionID }}&from=setlist&setlist-id={{ .SetlistID }}">
 
-            <div class="setlist-card-position">{{ .Position }}</div>
+            <div class="setlist-card-position">{{ $count }}</div>
+            {{ $count = add $count 1}}
 
             <div class="setlist-transition-logo">
               <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left-right-icon lucide-arrow-left-right"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>
@@ -485,6 +494,7 @@
 
 {{ define "setlist_breaks" }}
   <!-- #region Break Cards -->
+    {{ $count := 1 }}
     {{ range $index, $song := .Setlist.Items}}
       {{ if eq .ItemType "break" }}
 
@@ -493,7 +503,8 @@
             class="setlist-song-card-main"
             href="/break?break-id={{ .Break.BreakID }}&from=setlist&setlist-id={{ .SetlistID }}">
 
-            <div class="setlist-card-position">{{ .Position }}</div>
+            <div class="setlist-card-position">{{ $count }}</div>
+            {{ $count = add $count 1}}
             
             <div class="setlist-break-logo">
               <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-pause-icon lucide-circle-pause"><circle cx="12" cy="12" r="10"/><line x1="10" x2="10" y1="15" y2="9"/><line x1="14" x2="14" y1="15" y2="9"/></svg>
@@ -657,8 +668,10 @@
   <!-- #endregion -->
 {{end }}
 
+
 {{ define "setlist_items" }}
   <!-- #region Items Cards -->
+    {{ $count := 1 }}
     {{ range $index, $song := .Setlist.Items }}
       {{ if eq .ItemType "song" }}
 
@@ -667,7 +680,10 @@
             class="setlist-song-card-main"
             href="/song?song-id={{ .Song.SongID }}&from=setlist&setlist-id={{ .SetlistID }}">
 
-            <div class="setlist-card-position">{{ .Position }}</div>
+
+              <div class="setlist-card-position">{{ $count }}</div>
+              {{ $count = add $count 1 }}
+
 
             <div class="setlist-artwork">
               {{ if .Song.ArtworkPath }}
@@ -735,9 +751,8 @@
           </a>
         </div>
 
-        <div 
-          class="setlist-card-item-card-popup"
-          id="item-card-song-{{ .Song.SongID }}">
+        <div id="item-card-song-{{ .Song.SongID }}"
+          class="setlist-card-item-card-popup">
           
           <div class="setlist-item-card-header">
             {{ .Song.Title }}
@@ -858,7 +873,8 @@
             class="setlist-song-card-main"
             href="/transition?transition-id={{ .Transition.TransitionID }}&from=setlist&setlist-id={{ .SetlistID }}">
 
-            <div class="setlist-card-position">{{ .Position }}</div>
+            <div class="setlist-card-position">{{ $count }}</div>
+              {{ $count = add $count 1 }}
 
             <div class="setlist-transition-logo">
               <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left-right-icon lucide-arrow-left-right"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>
@@ -917,9 +933,8 @@
           </a>
         </div>
 
-        <div 
-          class="setlist-card-item-card-popup"
-          id="item-card-song-{{ .Transition.TransitionID }}">
+        <div id="item-card-song-{{ .Transition.TransitionID }}"
+          class="setlist-card-item-card-popup">
           
           <div class="setlist-item-card-header">
             {{ .Transition.Title }}
@@ -1038,7 +1053,7 @@
             class="setlist-song-card-main"
             href="/break?break-id={{ .Break.BreakID }}&from=setlist&setlist-id={{ .SetlistID }}">
 
-            <div class="setlist-card-position">{{ .Position }}</div>
+            <div class="setlist-card-position">{{ "-" }}</div>
             
             <div class="setlist-break-logo">
               <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-pause-icon lucide-circle-pause"><circle cx="12" cy="12" r="10"/><line x1="10" x2="10" y1="15" y2="9"/><line x1="14" x2="14" y1="15" y2="9"/></svg>
@@ -1084,9 +1099,8 @@
           </div>
         </div>
 
-        <div 
-          class="setlist-card-item-card-popup"
-          id="item-card-break-{{ .Break.BreakID }}">
+        <div id="item-card-break-{{ .Break.BreakID }}"
+          class="setlist-card-item-card-popup">
           
           <div class="setlist-item-card-header">
             {{ .Break.Title }}
@@ -1311,7 +1325,7 @@
         hx-target="#setlist-content-header-section-time"
         hx-swap="outerHTML"
         type="button">
-        <div class="setlist-content-header-left">
+        <div class="setlist-content-header-left-time">
           <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-timer-icon lucide-timer"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg>
         </div>
         <div class="setlist-content-header-right-time">
@@ -1333,7 +1347,7 @@
         hx-target="#setlist-content-header-section-time"
         hx-swap="outerHTML"
         type="button">
-        <div class="setlist-content-header-left">
+        <div class="setlist-content-header-left-time">
           <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-timer-icon lucide-timer"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg>
         </div>
         <div class="setlist-content-header-right-time">
@@ -1355,7 +1369,7 @@
         hx-target="#setlist-content-header-section-time"
         hx-swap="outerHTML"
         type="button">
-        <div class="setlist-content-header-left">
+        <div class="setlist-content-header-left-time">
           <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-timer-icon lucide-timer"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg>
         </div>
         <div class="setlist-content-header-right-time">
@@ -1377,7 +1391,7 @@
         hx-target="#setlist-content-header-section-time"
         hx-swap="outerHTML"
         type="button">
-        <div class="setlist-content-header-left">
+        <div class="setlist-content-header-left-time">
           <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-timer-icon lucide-timer"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg>
         </div>
         <div class="setlist-content-header-right-time">
