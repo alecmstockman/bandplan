@@ -48,7 +48,7 @@ type Setlist struct {
 	ArtworkID   string
 	ArtworkPath string
 	IsPrimary   bool
-	Songs       []SetlistItem
+	Items       []SetlistItem
 	SongIDs     []string
 	CreatedAt   time.Time
 	CreatedBy   string

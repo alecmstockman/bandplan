@@ -657,7 +657,7 @@ func SetlistsTableUpdateSetlist(setlist models.Setlist, userID string) (bool, er
 // 			)
 // 		}
 
-// 		setlist.Songs = append(setlist.Songs, item)
+// 		setlist.Items = append(setlist.Items, item)
 // 	}
 
 // 	if err := rows.Err(); err != nil {
@@ -850,7 +850,7 @@ func SetlistsTableGetSetlistByIDAndUserID(ctx context.Context, setlistID string,
 			)
 		}
 
-		setlist.Songs = append(setlist.Songs, item)
+		setlist.Items = append(setlist.Items, item)
 	}
 
 	if err := rows.Err(); err != nil {
@@ -1186,7 +1186,7 @@ func SetlistsTableGetPrimarySetlistByIDAndUserID(userID, bandID string) (models.
 			)
 		}
 
-		setlist.Songs = append(setlist.Songs, item)
+		setlist.Items = append(setlist.Items, item)
 	}
 
 	if err := rows.Err(); err != nil {

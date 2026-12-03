@@ -121,7 +121,7 @@
         </p>
 
         {{ $songNumber := 0 }}
-        {{ range .Setlist.Songs }}
+        {{ range .Setlist.Items }}
           {{ if .Song }}
             {{ $songNumber = add $songNumber 1 }}
             <p style="margin: 0 0 4px;">{{ $songNumber }}. {{ .Song.Title }} ({{ formatDuration .Song.LengthSeconds }})</p>

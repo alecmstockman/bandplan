@@ -79,7 +79,7 @@ func (s Service) GenerateSetlistPDF(bandName string, setlist models.Setlist, opt
 		return nil, fmt.Errorf("GenerateSetlistPDF - set font: %w", err)
 	}
 
-	if setlist.Songs == nil {
+	if setlist.Items == nil {
 		return []byte{}, fmt.Errorf("GenerateSetlistPDF - no songs in setlist")
 	}
 
@@ -87,7 +87,7 @@ func (s Service) GenerateSetlistPDF(bandName string, setlist models.Setlist, opt
 
 	count := 1
 
-	for _, item := range setlist.Songs {
+	for _, item := range setlist.Items {
 
 		if y > pageHeight-60 {
 			pdf.AddPage()

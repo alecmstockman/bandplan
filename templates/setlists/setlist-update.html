@@ -1,7 +1,7 @@
 
 
 {{ define "setlist-update" }}
-  {{ range $index, $song := .Setlist.Songs }}
+  {{ range $index, $song := .Setlist.Items }}
 
     {{ if eq .ItemType "song" }}
       <div class="setlist-song-card">

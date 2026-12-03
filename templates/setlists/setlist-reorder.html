@@ -4,7 +4,7 @@
 
   <div id="setlist-reorder-list">
 
-    {{ range $index, $song := .Setlist.Songs }}
+    {{ range $index, $song := .Setlist.Items }}
 
       {{ if eq .ItemType "song" }}
         <div 
