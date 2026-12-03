@@ -365,69 +365,77 @@
             </button>
           </div>
 
-          <div class="song-display-card-row-link">
-            <span class="song-display-label">Amazon:</span>
-            <a 
-              class="song-display-field-link"
-              href="{{ .Song.AmazonMusicLink }}">
-              {{ .Song.AmazonMusicLink }}
-            </a>
-            <button
-              type="button"
-              class="song-display-field-copy"
-              onclick="copyToClipboard('{{ .Song.AmazonMusicLink }}', this)">
-              <span class="copy-icon">{{ template "svg_copy" . }}</span>
-              <span class="check-icon">{{ template "svg_checkmark" . }}</span>
-            </button>
-          </div>
+          {{ if .Song.AmazonMusicLink }}
+            <div class="song-display-card-row-link">
+              <span class="song-display-label">Amazon:</span>
+              <a 
+                class="song-display-field-link"
+                href="{{ .Song.AmazonMusicLink }}">
+                {{ .Song.AmazonMusicLink }}
+              </a>
+              <button
+                type="button"
+                class="song-display-field-copy"
+                onclick="copyToClipboard('{{ .Song.AmazonMusicLink }}', this)">
+                <span class="copy-icon">{{ template "svg_copy" . }}</span>
+                <span class="check-icon">{{ template "svg_checkmark" . }}</span>
+              </button>
+            </div>
+          {{ end }}
 
-          <div class="song-display-card-row-link">
-            <span class="song-display-label">Pandora:</span>
-            <a 
-              class="song-display-field-link"
-              href="{{ .Song.PandoraLink }}">
-              {{ .Song.PandoraLink }}
-            </a>
-            <button
-              type="button"
-              class="song-display-field-copy"
-              onclick="copyToClipboard('{{ .Song.PandoraLink }}', this)">
-              <span class="copy-icon">{{ template "svg_copy" . }}</span>
-              <span class="check-icon">{{ template "svg_checkmark" . }}</span>
-            </button>
-          </div>
+          {{ if .Song.PandoraLink }}
+            <div class="song-display-card-row-link">
+              <span class="song-display-label">Pandora:</span>
+              <a 
+                class="song-display-field-link"
+                href="{{ .Song.PandoraLink }}">
+                {{ .Song.PandoraLink }}
+              </a>
+              <button
+                type="button"
+                class="song-display-field-copy"
+                onclick="copyToClipboard('{{ .Song.PandoraLink }}', this)">
+                <span class="copy-icon">{{ template "svg_copy" . }}</span>
+                <span class="check-icon">{{ template "svg_checkmark" . }}</span>
+              </button>
+            </div>
+          {{ end }}
 
-          <div class="song-display-card-row-link">
-            <span class="song-display-label">Deezer:</span>
-            <a 
-              class="song-display-field-link"
-              href="{{ .Song.DeezerLink }}">
-              {{ .Song.DeezerLink }}
-            </a>
-            <button
-              type="button"
-              class="song-display-field-copy"
-              onclick="copyToClipboard('{{ .Song.DeezerLink }}', this)">
-              <span class="copy-icon">{{ template "svg_copy" . }}</span>
-              <span class="check-icon">{{ template "svg_checkmark" . }}</span>
-            </button>
-          </div>
+          {{ if .Song.DeezerLink }}
+            <div class="song-display-card-row-link">
+              <span class="song-display-label">Deezer:</span>
+              <a 
+                class="song-display-field-link"
+                href="{{ .Song.DeezerLink }}">
+                {{ .Song.DeezerLink }}
+              </a>
+              <button
+                type="button"
+                class="song-display-field-copy"
+                onclick="copyToClipboard('{{ .Song.DeezerLink }}', this)">
+                <span class="copy-icon">{{ template "svg_copy" . }}</span>
+                <span class="check-icon">{{ template "svg_checkmark" . }}</span>
+              </button>
+            </div>
+          {{ end }}
 
-          <div class="song-display-card-row-link">
-            <span class="song-display-label">Tidal:</span>
-            <a 
-              class="song-display-field-link"
-              href="{{ .Song.TidalLink }}">
-              {{ .Song.OtherLink }}
-            </a>
-            <button
-              type="button"
-              class="song-display-field-copy"
-              onclick="copyToClipboard('{{ .Song.TidalLink }}', this)">
-              <span class="copy-icon">{{ template "svg_copy" . }}</span>
-              <span class="check-icon">{{ template "svg_checkmark" . }}</span>
-            </button>
-          </div>
+          {{ if .Song.TidalLink }}
+            <div class="song-display-card-row-link">
+              <span class="song-display-label">Tidal:</span>
+              <a 
+                class="song-display-field-link"
+                href="{{ .Song.TidalLink }}">
+                {{ .Song.OtherLink }}
+              </a>
+              <button
+                type="button"
+                class="song-display-field-copy"
+                onclick="copyToClipboard('{{ .Song.TidalLink }}', this)">
+                <span class="copy-icon">{{ template "svg_copy" . }}</span>
+                <span class="check-icon">{{ template "svg_checkmark" . }}</span>
+              </button>
+            </div>
+          {{ end }}
 
           <div class="song-display-card-row-link">
             <span class="song-display-label">Other:</span>
@@ -458,9 +466,9 @@
       </div>
 
       {{ range $index, $song := .Setlists }}
-        <div 
-          class="song-setlists-popup-box"
-          id="song-setlists-popup-box">
+
+        <div id="song-setlists-popup-box"
+          class="song-setlists-popup-box">
           <button
             type="button" 
             class="song-setlists-popup-item bp-button"
@@ -484,6 +492,7 @@
             </div>
           {{ end }}
         </div>
+
       {{ end }}
 
     </div>
@@ -508,8 +517,8 @@
     </dialog>
 
     {{ if not .Song.ChartLink }}
-    <dialog
-      id="chart-options-menu"
+
+    <dialog id="chart-options-menu"
       aria-labelledby="chart-options-title">
       <header class="chart-options-header">
         <span class="chart-options-header-spacer" aria-hidden="true"></span>
@@ -598,6 +607,7 @@
         </button>
       </div>
     </dialog>
+
     {{ end }}
 
     <dialog id="share-dialog"
