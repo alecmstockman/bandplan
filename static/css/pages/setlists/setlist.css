@@ -446,17 +446,29 @@ button:disabled {
 .setlist-card-length {
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    /* justify-content: center; */
     align-items: center;
-    padding: 4px;
+
+    padding-left: 4px;
+    padding-right: 4px;
+
     font-size: 16px;
     color: var(--text-secondary);
+}
+
+.setlist-card-length-number {
+    margin-top: 19px;
+    /* margin-bottom: auto; */
+
+    width: 100%;
+    text-align: center;
 }
 
 .setlist-card-length-pause-after-dot {
     color: var(--color-secondary);
     font-size: 10px;
     line-height: 8px;
+    margin-top: 8px;
 }
 
 .setlist-bottom-divider {

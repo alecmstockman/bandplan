@@ -32,6 +32,7 @@ func RequireAuth(next http.Handler) http.Handler {
 				"requets_id", requestlog.GetRequestID(r.Context()),
 				"path", r.URL.Path,
 				"hx_header", r.Header.Get("HX-Request"),
+				"err", err,
 			)
 			if r.Header.Get("HX-Request") == "true" {
 				w.Header().Set("HX-Redirect", "/login")

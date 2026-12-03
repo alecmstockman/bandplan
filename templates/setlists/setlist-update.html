@@ -36,10 +36,9 @@
 
           </div>
 
-          <div class="setlist-card-length">
-            <span>{{ formatDuration .Song.LengthSeconds }}</span>
-            {{ template "setlist_pause_after_dot" .PauseAfterSeconds }}
-          </div>
+          {{ template "setlist_card_length" (dict
+               "Length" (formatDuration .Song.LengthSeconds)
+               "PauseAfterSeconds" .PauseAfterSeconds) }}
 
 
           <div class="setlist-card-options">
@@ -194,10 +193,9 @@
             <p class="setlist-title">{{ .Transition.Title }}</p>
           </div>
 
-          <div class="setlist-card-length">
-            <span>{{ formatDuration .Transition.LengthSeconds }}</span>
-            {{ template "setlist_pause_after_dot" .PauseAfterSeconds }}
-          </div>
+          {{ template "setlist_card_length" (dict
+               "Length" (formatDuration .Transition.LengthSeconds)
+               "PauseAfterSeconds" .PauseAfterSeconds) }}
           
           <div class="setlist-card-options">
             <button
@@ -354,10 +352,9 @@
             <p class="setlist-title">{{ .Break.Title }}</p>
           </div>
 
-          <div class="setlist-card-length">
-            <span>{{ formatDuration .Break.LengthSeconds }}</span>
-            {{ template "setlist_pause_after_dot" .PauseAfterSeconds }}
-          </div>
+          {{ template "setlist_card_length" (dict
+               "Length" (formatDuration .Break.LengthSeconds)
+               "PauseAfterSeconds" .PauseAfterSeconds) }}
         </a>
 
         <div class="setlist-card-options">

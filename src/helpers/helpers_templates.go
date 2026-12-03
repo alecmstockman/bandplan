@@ -441,6 +441,20 @@ var funcMap = template.FuncMap{
 	"songInSetlist": func(songID string, songIDs []string) bool {
 		return slices.Contains(songIDs, songID)
 	},
+	"dict": func(pairs ...interface{}) (map[string]interface{}, error) {
+		if len(pairs)%2 != 0 {
+			return nil, fmt.Errorf("dict requires an even number of arguments")
+		}
+		dict := make(map[string]interface{}, len(pairs)/2)
+		for i := 0; i < len(pairs); i += 2 {
+			key, ok := pairs[i].(string)
+			if !ok {
+				return nil, fmt.Errorf("dict keys must be strings")
+			}
+			dict[key] = pairs[i+1]
+		}
+		return dict, nil
+	},
 }
 
 func HelperParseTemplates() *template.Template {
