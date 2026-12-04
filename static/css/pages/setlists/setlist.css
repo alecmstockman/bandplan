@@ -473,10 +473,11 @@ button:disabled {
 }
 
 .setlist-card-length-pause-after-dot {
+    margin-top: 6px;
+
     color: var(--color-secondary);
     font-size: 10px;
     line-height: 8px;
-    margin-top: 8px;
 }
 
 .setlist-bottom-divider {
@@ -584,7 +585,7 @@ button:disabled {
 }
 
 #setlist-share-menu::backdrop {
-    background: rgba(0, 0, 0, 0.8);
+    background: rgba(0, 0, 0, 0.3);
     backdrop-filter: blur(2px);
     -webkit-backdrop-filter: blur(2px);
 }
