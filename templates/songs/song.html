@@ -40,6 +40,14 @@
         <div class="song-art-display-card">
 
           <div class="song-art-display-area">
+            {{ if or .Song.ArtworkPath .Band.ProfileImagePath }}
+            <button
+              id="open-song-artwork"
+              class="song-artwork-trigger"
+              type="button"
+              aria-haspopup="dialog"
+              aria-controls="song-artwork-dialog"
+              aria-label="View artwork for {{ .Song.Title }}">
             {{ if .Song.ArtworkPath }}
               <img
                 class="song-art-display"
@@ -50,6 +58,8 @@
                 class="song-art-display"
                 src="{{ mediumImagePath .Band.ProfileImagePath }}"
                 alt="Profile image for {{ .Band.Name }}">
+            {{ end }}
+            </button>
             {{ end }}
           </div>
 
@@ -497,6 +507,23 @@
 
     </div>
 
+    {{ if or .Song.ArtworkPath .Band.ProfileImagePath }}
+    <dialog id="song-artwork-dialog" aria-labelledby="song-artwork-title">
+      <h2 id="song-artwork-title">{{ .Song.Title }}</h2>
+      <img
+        class="song-artwork-preview"
+        {{ if .Song.ArtworkPath }}
+        src="{{ songArtworkURL .Song.ArtworkPath "large" }}"
+        alt="Artwork for {{ .Song.Title }}"
+        {{ else }}
+        src="{{ largeImagePath .Band.ProfileImagePath }}"
+        alt="Profile image for {{ .Band.Name }}"
+        {{ end }}
+        loading="lazy">
+      <button id="close-song-artwork" type="button" autofocus>Close</button>
+    </dialog>
+    {{ end }}
+
     <dialog id="song-options-menu">
       <a
         class="setlist-popup-item"
@@ -639,6 +666,32 @@
     </dialog>
 
     {{ template "backdrop" . }}
+
+    <script>
+      const songArtworkDialog = document.getElementById("song-artwork-dialog");
+      const songArtworkButton = document.getElementById("open-song-artwork");
+      const closeSongArtworkButton = document.getElementById("close-song-artwork");
+
+      songArtworkButton?.addEventListener("click", () => {
+        songArtworkDialog?.showModal();
+      });
+
+      closeSongArtworkButton?.addEventListener("click", () => {
+        songArtworkDialog?.close();
+      });
+
+      songArtworkDialog?.addEventListener("click", (event) => {
+        const bounds = songArtworkDialog.getBoundingClientRect();
+        if (
+          event.clientX < bounds.left ||
+          event.clientX > bounds.right ||
+          event.clientY < bounds.top ||
+          event.clientY > bounds.bottom
+        ) {
+          songArtworkDialog.close();
+        }
+      });
+    </script>
 
     <script>
       const pageLink = window.location.href;

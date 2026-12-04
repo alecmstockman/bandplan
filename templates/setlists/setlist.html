@@ -1,9 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
-  
-  {{ template "head" .}}
 
-  <script src="https://cdn.jsdelivr.net/npm/interactjs@1.10.27/dist/interact.min.js"></script>
+  <head>
+    {{ template "head_common" }}
+
+    <link rel="stylesheet" href="/static/css/pages/setlists/setlists.css">
+    <link rel="stylesheet" href="/static/css/pages/setlists/setlist-add.css">
+    <link rel="stylesheet" href="/static/css/pages/setlists/setlist-edit.css">
+    <link rel="stylesheet" href="/static/css/pages/setlists/setlist.css">
+    <link rel="stylesheet" href="/static/css/pages/setlists/setlist-info.css">
+    <link rel="stylesheet" href="/static/css/pages/setlists/setlist-reorder.css">
+    <script src="https://cdn.jsdelivr.net/npm/interactjs@1.10.27/dist/interact.min.js" defer></script>
+  </head>
 
   <body>
     <div class="content-box">

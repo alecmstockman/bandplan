@@ -24,7 +24,6 @@
     <link rel="stylesheet" href="/static/css/core/variables.css">
     <link rel="stylesheet" href="/static/css/core/toast.css">
     <link rel="stylesheet" href="/static/css/core/webapp.css">
-
     <link rel="stylesheet" href="/static/css/components/cards.css">
 
     <link rel="stylesheet" href="/static/css/pages/home/home.css">
@@ -85,6 +84,7 @@
 
 
 {{ define "head_common" }}
+
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -95,18 +95,20 @@
     rel="apple-touch-icon"
     href="/static/images/icons/apple-touch-icon.png"
   >
+
   <title>BandPlan</title>
+  <script src="/static/js/htmx-2.0.4.min.js"></script>
   
-  <link rel="stylesheet" href="/static/css/core/variables.css">
+  <script src="/static/js/toast.js" defer></script>
+
+  <link rel="stylesheet" href="/static/css/core/navigation.css">
   <link rel="stylesheet" href="/static/css/core/global.css">
   <link rel="stylesheet" href="/static/css/core/body.css">
+  <link rel="stylesheet" href="/static/css/core/variables.css">
   <link rel="stylesheet" href="/static/css/core/toast.css">
-  <link rel="stylesheet" href="/static/css/core/navigation.css">
   <link rel="stylesheet" href="/static/css/core/webapp.css">
   <link rel="stylesheet" href="/static/css/components/cards.css">
 
-  <script src="/static/js/htmx-2.0.4.min.js"></script>
-  <script src="/static/js/toast.js" defer></script>
   <script src="/static/js/main.js" defer></script>
   <script src="/static/js/notifications-websocket.js?v=0.3" defer></script>
 

@@ -926,6 +926,47 @@
     cursor: default;
 }
 
+.share-options-form .calendar-filter-label input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+
+    display: grid;
+    place-content: center;
+
+    width: 24px;
+    height: 24px;
+
+    background-color: black;
+    border: 2px solid var(--color-primary);
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.share-options-form .calendar-filter-label input[type="checkbox"]::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    background-color: white;
+    clip-path: polygon(
+        14% 44%,
+        0 59%,
+        40% 100%,
+        100% 16%,
+        84% 0,
+        39% 68%
+    );
+    transform: scale(0);
+}
+
+.share-options-form .calendar-filter-label input[type="checkbox"]:checked {
+    background-color: var(--color-primary);
+    border-color: var(--color-primary);
+}
+
+.share-options-form .calendar-filter-label input[type="checkbox"]:checked::before {
+    transform: scale(1);
+}
+
 .share-options-form .calendar-filter-label.is-disabled input {
     cursor: default;
 }
@@ -940,6 +981,27 @@
 
 .share-options-select-all {
     margin-right: auto;
+}
+
+.share-options-form .calendar-filter-bulk-button {
+    padding: 4px 0;
+
+    border: none;
+    background: transparent;
+
+    color: var(--color-primary);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.share-options-form .calendar-filter-bulk-button:hover {
+    transform: scale(1.02);
+}
+
+.share-options-form .calendar-filter-bulk-button:active {
+    opacity: 0.8;
+    transform: scale(0.98);
 }
 
 .share-options-form .setlist-item-card-actions {
