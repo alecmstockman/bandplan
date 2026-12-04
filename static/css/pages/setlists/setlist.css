@@ -345,7 +345,7 @@ button:disabled {
 .setlist-song-card:has(.setlist-card-options.open) {
     transform: none;
 }
-.setlist-song-card:active {
+.setlist-song-card:active:not(:has(.setlist-card-options.open)) {
     transform: scale(0.98);
     opacity: 0.7;
 }
@@ -511,7 +511,7 @@ button:disabled {
     cursor: pointer;
     transform: scale(1.01);
 }
-.setlist-transition-card:active {
+.setlist-transition-card:active:not(:has(.setlist-card-options.open)) {
     transform: scale(0.98);
     opacity: 0.7;
 }
