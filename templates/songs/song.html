@@ -511,7 +511,7 @@
     <dialog id="song-artwork-dialog" aria-labelledby="song-artwork-title">
       <h2 id="song-artwork-title">{{ .Song.Title }}</h2>
       <img
-        class="song-artwork-preview"
+        class="song-artwork-dialog-image"
         {{ if .Song.ArtworkPath }}
         src="{{ songArtworkURL .Song.ArtworkPath "large" }}"
         alt="Artwork for {{ .Song.Title }}"
