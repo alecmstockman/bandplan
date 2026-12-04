@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bandplan/internal/help"
 	"bandplan/src/database"
 	"bandplan/src/handlers"
 	"bandplan/src/helpers"
@@ -198,6 +199,7 @@ func main() {
 	mux.HandleFunc("GET  /register/5", h.HandlerRegisterEmail)
 	mux.HandleFunc("GET  /email/verification/page", h.HandlerEmailVerificationPage)
 	mux.HandleFunc("POST /email/verification", h.HandlerEmailVerification)
+	mux.HandleFunc("GET /email/verification/resend", h.HandlerEmailVerificationResendPage)
 	handleLimited(mux, "POST /email/verification/resend", h.HandlerEmailVerificationResend, verificationEmailLimiter)
 	mux.HandleFunc("GET  /band/email/verification/page", h.HandlerBandEmailVerificationPage)
 	mux.HandleFunc("POST /band/email/verification", h.HandlerBandEmailVerification)
@@ -415,8 +417,9 @@ func main() {
 	handleAuth(mux, "GET /settings/password", h.HandlerPasswordSettingsPage)
 	handleAuth(mux, "POST /settings/password", h.HandlerPasswordSettingsUpdate)
 
-	handleUser(mux, "GET /help", h.HandlerHelpPage)
-	handleUser(mux, "GET /help/{feature}", h.HandlerHelpPage)
+	helpHandler := help.NewHandler(tmpl)
+	handleUser(mux, "GET /help", helpHandler.ServeHTTP)
+	handleUser(mux, "GET /help/{feature}", helpHandler.ServeHTTP)
 
 	port := os.Getenv("PORT")
 	if port == "" {

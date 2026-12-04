@@ -508,20 +508,20 @@
     </div>
 
     {{ if or .Song.ArtworkPath .Band.ProfileImagePath }}
-    <dialog id="song-artwork-dialog" aria-labelledby="song-artwork-title">
-      <h2 id="song-artwork-title">{{ .Song.Title }}</h2>
-      <img
-        class="song-artwork-dialog-image"
-        {{ if .Song.ArtworkPath }}
-        src="{{ songArtworkURL .Song.ArtworkPath "large" }}"
-        alt="Artwork for {{ .Song.Title }}"
-        {{ else }}
-        src="{{ largeImagePath .Band.ProfileImagePath }}"
-        alt="Profile image for {{ .Band.Name }}"
-        {{ end }}
-        loading="lazy">
-      <button id="close-song-artwork" type="button" autofocus>Close</button>
-    </dialog>
+      <dialog id="song-artwork-dialog" aria-labelledby="song-artwork-title">
+        <h2 id="song-artwork-title">{{ .Song.Title }}</h2>
+        <img
+          class="song-artwork-dialog-image"
+          {{ if .Song.ArtworkPath }}
+          src="{{ songArtworkURL .Song.ArtworkPath "large" }}"
+          alt="Artwork for {{ .Song.Title }}"
+          {{ else }}
+          src="{{ largeImagePath .Band.ProfileImagePath }}"
+          alt="Profile image for {{ .Band.Name }}"
+          {{ end }}
+          loading="lazy">
+        <button id="close-song-artwork" type="button" autofocus>Close</button>
+      </dialog>
     {{ end }}
 
     <dialog id="song-options-menu">

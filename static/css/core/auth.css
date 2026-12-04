@@ -222,6 +222,13 @@ body {
     width: 180px;
 }
 
+.auth-recovery-help {
+    margin: 12px 24px;
+    color: var(--text-muted);
+    font-size: 15px;
+    line-height: 1.5;
+}
+
 .login-button:focus-visible, .signup-button:focus-visible {
     outline: 3px solid #ff6b5f;
     outline-offset: 3px;

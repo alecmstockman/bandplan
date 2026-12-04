@@ -1,7 +1,8 @@
-package handlers
+package help
 
 import (
 	"bytes"
+	"html/template"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -95,7 +96,15 @@ var helpTopics = []helpTopic{
 	},
 }
 
-func (h Handler) HandlerHelpPage(w http.ResponseWriter, r *http.Request) {
+type Handler struct {
+	tmpl *template.Template
+}
+
+func NewHandler(tmpl *template.Template) *Handler {
+	return &Handler{tmpl: tmpl}
+}
+
+func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	data := struct {
 		BackURL  string
 		HelpURL  string
@@ -131,7 +140,7 @@ func (h Handler) HandlerHelpPage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var page bytes.Buffer
-	if err := h.Tmpl.ExecuteTemplate(&page, "help.html", data); err != nil {
+	if err := h.tmpl.ExecuteTemplate(&page, "help.html", data); err != nil {
 		slog.Error("render help page", "error", err)
 		http.Error(w, "Unable to load help", http.StatusInternalServerError)
 		return

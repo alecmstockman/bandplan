@@ -4,6 +4,7 @@ import (
 	"bandplan/src/models"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"time"
 )
@@ -193,6 +194,7 @@ func SessionsTableGetUserAndBandByToken(ctx context.Context, token string) (mode
 	var bandCreatedBy sql.NullString
 	var bandUpdatedAt sql.NullTime
 	var bandUpdatedBy sql.NullString
+	var bandsJSON []byte
 
 	query := `
 		SELECT
@@ -237,7 +239,8 @@ func SessionsTableGetUserAndBandByToken(ctx context.Context, token string) (mode
 			b.created_at,
 			b.created_by,
 			b.updated_at,
-			b.updated_by
+			b.updated_by,
+			COALESCE(user_bands.bands, '[]'::json)
 		FROM sessions s
 		JOIN users u
 			ON u.user_id = s.user_id
@@ -246,8 +249,26 @@ func SessionsTableGetUserAndBandByToken(ctx context.Context, token string) (mode
 			AND bm.band_id = s.band_id
 		LEFT JOIN bands b
 			ON b.band_id = bm.band_id
+
+		LEFT JOIN LATERAL (
+			SELECT json_agg(
+			json_build_object(
+				'UserID', membership.user_id,
+				'BandID', member_band.band_id,
+				'Name', member_band.name,
+				'ProfileImageId', COALESCE(member_band.profile_image_id, ''),
+				'ProfileImagePath', COALESCE(member_band.profile_image_path, '')
+			)
+			ORDER BY member_band.name, member_band.band_id
+			) AS bands
+			FROM band_members membership
+			JOIN bands member_band ON member_band.band_id = membership.band_id
+			WHERE membership.user_id = u.user_id
+		) user_bands ON TRUE
+
 		WHERE s.token = $1
 			AND s.expires_at > NOW()
+		
 	`
 
 	err := DB.QueryRowContext(ctx, query, token).Scan(
@@ -293,9 +314,15 @@ func SessionsTableGetUserAndBandByToken(ctx context.Context, token string) (mode
 		&bandCreatedBy,
 		&bandUpdatedAt,
 		&bandUpdatedBy,
+		&bandsJSON,
 	)
 	if err != nil {
 		return models.User{}, models.Band{}, fmt.Errorf("SessionsTableGetUserAndBandByToken - get user and band by token:  %w", err)
+	}
+
+	err = json.Unmarshal(bandsJSON, &user.Bands)
+	if err != nil {
+		return models.User{}, models.Band{}, fmt.Errorf("SessionsTableGetUserAndBandByToken - get user bands: %w", err)
 	}
 
 	if !bandID.Valid {

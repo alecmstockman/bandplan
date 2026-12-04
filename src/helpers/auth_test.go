@@ -77,6 +77,7 @@ func authUserAndBandRows(userID string, editBand bool, bandID string) *sqlmock.R
 		"is_email_verified", "last_login", "last_active_at", "created_at", "updated_at",
 	}
 	columns = append(columns, authBandColumns()...)
+	columns = append(columns, "bands")
 
 	rows := sqlmock.NewRows(columns)
 	if bandID == "" {
@@ -85,6 +86,7 @@ func authUserAndBandRows(userID string, editBand bool, bandID string) *sqlmock.R
 			"password-hash", true, editBand, false, false, false, false, false, false, false, false,
 			false, false, false, false, false, "", "", "UTC", true, now, now, now, now,
 			nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+			[]byte(`[]`),
 		)
 	}
 
@@ -93,6 +95,7 @@ func authUserAndBandRows(userID string, editBand bool, bandID string) *sqlmock.R
 		"password-hash", true, editBand, false, false, false, false, false, false, false, false,
 		false, false, false, false, false, "", "", "UTC", true, now, now, now, now,
 		1, bandID, "Test Band", "test-band", "", "", now, userID, now, userID,
+		[]byte(`[]`),
 	)
 }
 

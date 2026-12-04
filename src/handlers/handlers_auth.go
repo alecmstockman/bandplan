@@ -301,33 +301,17 @@ func (h Handler) HandlerRegisterUserInfoSubmit(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	var band models.Band
+	http.SetCookie(w, &http.Cookie{
+		Name:     "registration_token",
+		Value:    newUser.RegistrationToken,
+		Path:     "/register",
+		Expires:  newUser.ExpiresAt,
+		HttpOnly: true,
+		Secure:   h.SessionCookieSecure,
+		SameSite: http.SameSiteLaxMode,
+	})
 
-	if newUser.BandID != "" {
-		band, err = database.BandsTableGetBandByBandID(newUser.BandID)
-		if err != nil {
-			writeRegistrationError(w, err)
-			return
-		}
-	}
-
-	data := models.RegistrationPages{
-		CSRFToken:         csrf.Token(r),
-		User:              newUser,
-		Band:              band,
-		RegistrationToken: newUser.RegistrationToken,
-	}
-
-	err = h.Tmpl.ExecuteTemplate(w, "register-page3-band.html", data)
-	if err != nil {
-		slog.Error(
-			"unable to load register-page3-band.html",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "Unable to load page", http.StatusInternalServerError)
-		return
-	}
+	http.Redirect(w, r, "/register/3", http.StatusSeeOther)
 }
 
 func (h Handler) HandlerRegisterBandPage(w http.ResponseWriter, r *http.Request) {
@@ -347,6 +331,12 @@ func (h Handler) HandlerRegisterBandPage(w http.ResponseWriter, r *http.Request)
 	}
 
 	registrationToken := strings.TrimSpace(r.FormValue("registration-id"))
+	if registrationToken == "" {
+		cookie, err := r.Cookie("registration_token")
+		if err == nil {
+			registrationToken = cookie.Value
+		}
+	}
 	if !helpers.ValidateTokenLength(registrationToken) {
 		http.Error(w, "Invalid registration token", http.StatusBadRequest)
 		return
@@ -611,6 +601,8 @@ func (h Handler) HandlerRegisterPassword(w http.ResponseWriter, r *http.Request)
 			return
 		}
 
+		h.clearRegistrationCookie(w)
+
 		err = h.Services.RegistrationSendAccountVerificationEmail(r.Context(), newUser.UserID, newUser.Email)
 		if err != nil {
 			slog.Error(
@@ -677,6 +669,8 @@ func (h Handler) HandlerRegisterPassword(w http.ResponseWriter, r *http.Request)
 			return
 		}
 
+		h.clearRegistrationCookie(w)
+
 		err = h.Services.RegistrationSendAccountVerificationEmail(r.Context(), newUser.UserID, newUser.Email)
 		if err != nil {
 			slog.Error(
@@ -704,6 +698,18 @@ func (h Handler) HandlerRegisterPassword(w http.ResponseWriter, r *http.Request)
 		http.Redirect(w, r, "/register/5", http.StatusSeeOther)
 		return
 	}
+}
+
+func (h Handler) clearRegistrationCookie(w http.ResponseWriter) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     "registration_token",
+		Value:    "",
+		Path:     "/register",
+		MaxAge:   -1,
+		HttpOnly: true,
+		Secure:   h.SessionCookieSecure,
+		SameSite: http.SameSiteLaxMode,
+	})
 }
 
 func (h Handler) renderEmailVerificationResendPage(w http.ResponseWriter, data models.AccountVerificationPage) error {
@@ -1094,7 +1100,25 @@ func (h Handler) HandlerEmailVerification(w http.ResponseWriter, r *http.Request
 	}
 }
 
+func (h Handler) HandlerEmailVerificationResendPage(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+
+	data := models.LoginPageData{
+		CSRFToken: csrf.Token(r),
+	}
+
+	if err := h.Tmpl.ExecuteTemplate(w, "email-verification-request.html", data); err != nil {
+		slog.Error(
+			"unable to render email verification request page",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
+		http.Error(w, "Unable to load page", http.StatusInternalServerError)
+	}
+}
+
 func (h Handler) HandlerEmailVerificationResend(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 
 	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
 

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resend Verification Email</title>
+    <script src="/static/js/htmx-2.0.4.min.js"></script>
+    <script src="/static/js/main.js" defer></script>
+    <link rel="stylesheet" href="/static/css/core/auth.css">
+    <link rel="stylesheet" href="/static/css/core/variables.css">
+
+    {{ template "service_worker" . }}
+  </head>
+
+  <body>
+    <main class="content-box">
+      <h1 class="title">BandPlan</h1>
+      <h3 class="sub-title">Resend verification email</h3>
+
+      <p class="auth-recovery-help">
+        Enter the email associated with your account.
+        You don't need your password to request a verification link.
+      </p>
+
+      <form
+        class="login-form password-reset-form"
+        action="/email/verification/resend"
+        method="post"
+        hx-post="/email/verification/resend"
+        hx-target="#verification-message"
+        hx-swap="innerHTML">
+        <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
+
+        <input
+          class="login-form-input"
+          type="email"
+          name="email"
+          autocomplete="email"
+          aria-label="Email address"
+          placeholder="Enter Email"
+          maxlength="254"
+          required
+          autofocus>
+
+        <div class="button-row">
+          <button class="login-button password-reset-button" type="submit">
+            Send Verification Link
+          </button>
+        </div>
+      </form>
+
+      <div id="verification-message" class="login-error-message" aria-live="polite"></div>
+
+      <p class="auth-recovery-help">
+        After verifying your email, <a href="/login">log in</a>
+        or <a href="/password/reset">reset your password</a>.
+        Check your spam folder if the email doesn't arrive.
+      </p>
+    </main>
+
+    <script>
+      document.addEventListener("htmx:beforeSwap", (event) => {
+        if (event.detail.target?.id === "verification-message" &&
+            event.detail.xhr.status === 429) {
+          event.detail.shouldSwap = true;
+          event.detail.isError = false;
+        }
+      });
+    </script>
+  </body>
+</html>

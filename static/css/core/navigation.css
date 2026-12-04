@@ -294,6 +294,36 @@
     flex: 1;
     margin-left: auto;
     margin-right: auto;
+
+    border: none;
+    background: transparent;
+
+    transition: 
+        transform 0.2 ease,
+        background-color 120ms ease
+        opacity 120ms ease;
+}
+
+#header-center-dialog {
+    display: none;
+    box-sizing: border-box;
+    
+    position: fixed;
+    inset: calc(env(safe-area-inset-top) + 68px) 0 auto;
+    margin: 0 auto;
+    padding: 0;
+}
+
+#header-center-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    z-index: 1500;
+
+    min-width: 288px;
+}
+
+#header-current-band {
+    color: var(--color-primary);
 }
 
 #header-center-band {

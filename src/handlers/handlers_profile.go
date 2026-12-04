@@ -477,7 +477,11 @@ func (h Handler) HandlerBandSwitch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	http.Redirect(w, r, "/bands", http.StatusSeeOther)
+	redirectURL := "/bands"
+	if r.FormValue("return-to") == "home" {
+		redirectURL = "/"
+	}
+	http.Redirect(w, r, redirectURL, http.StatusSeeOther)
 }
 
 func (h Handler) HandlerProfilePicAdd(w http.ResponseWriter, r *http.Request) {

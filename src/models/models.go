@@ -90,6 +90,7 @@ type User struct {
 	FirstName   string
 	LastName    string
 	DisplayName string
+	Bands       []UserBand
 
 	Email            string
 	Slug             string
@@ -110,6 +111,14 @@ type User struct {
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
 	LastActiveAt time.Time
+}
+
+type UserBand struct {
+	UserID           string `json:"userId"`
+	BandID           string `json:"bandId"`
+	Name             string `json:"name"`
+	ProfileImageId   string `json:"profileImageId"`
+	ProfileImagePath string `json:"profileImagePath"`
 }
 
 type Permissions struct {

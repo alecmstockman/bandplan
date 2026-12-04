@@ -15,12 +15,14 @@
 
     <div id="header-left-spacer"></div>
 
-    <div class="header-center">
+    <button 
+      id="header-center-button"
+      class="header-center bp-button">
       <h1 class="title">
         <span id="header-center-band">Band</span><span id="header-center-plan">Plan</span>
       </h1>
       <h2 class="band">{{ capitalizeBandName .Band.Name }}</h2>
-    </div>
+    </button>
 
     {{ if .Notifications }}
       {{ template "notifications" . }}
@@ -44,6 +46,70 @@
       </button>
     </div>
   </section>
+
+  <dialog id="header-center-dialog">
+    {{ range $index, $band := .User.Bands }}
+      <form method="post" action="/band/switch" hx-boost="false">
+        <input type="hidden" name="band-id" value="{{ .BandID }}">
+        <input type="hidden" name="return-to" value="home">
+        <button
+          class="bands-card bands-current-button"
+          type="submit"
+          {{ if eq .BandID $.Band.BandID }}disabled{{ end }}>
+        {{ template "bands_row_avatar" . }}
+
+        <span class="bands-row-details">
+          <strong class="bands-row-name">{{ .Name }}</strong>
+          {{ if eq .BandID $.Band.BandID }}
+            <small id="header-current-band">Current Band</small>
+          {{ else }}
+            <small>Select a different band</small>
+          {{ end }}
+        </span>
+
+        <span class="bands-current-chevron" aria-hidden="true">
+          {{ template "svg_chevron_right" . }}
+        </span>
+        </button>
+      </form>
+
+    {{ end }}
+
+  </dialog>
+
+
+  <script>
+    const headerBandsButton = document.getElementById("header-center-button");
+    const headerBandsDialog = document.getElementById("header-center-dialog");
+    const closeHeaderBandDialog = document.getElementById("close-song-artwork");
+
+    headerBandsDialog?.querySelectorAll("form").forEach((form) => {
+      form.addEventListener("formdata", (event) => {
+        event.formData.set("gorilla.csrf.Token", getCSRFToken());
+      });
+    });
+
+    headerBandsButton?.addEventListener("click", () => {
+      headerBandsDialog?.showModal();
+    });
+
+    closeHeaderBandDialog?.addEventListener("click", () => {
+      headerBandsDialog?.close();
+    });
+
+    headerBandsDialog?.addEventListener("click", (event) => {
+      const bounds = headerBandsDialog.getBoundingClientRect();
+      if (
+        event.clientX < bounds.left ||
+        event.clientX > bounds.right ||
+        event.clientY < bounds.top ||
+        event.clientY > bounds.bottom
+      ) {
+        headerBandsDialog.close();
+      }
+    });
+
+  </script>
 
   <script>
     {
