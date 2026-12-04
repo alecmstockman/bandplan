@@ -194,7 +194,7 @@
     text-align: center;
 }
 
-.song-artwork-preview {
+.song-artwork-dialog-image {
     display: block;
     width: 100%;
     height: var(--artwork-size);
