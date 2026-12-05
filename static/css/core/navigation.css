@@ -304,6 +304,106 @@
         opacity 120ms ease;
 }
 
+/* Shared band switcher styles used by the header and profile page. */
+.bands-card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid #333333;
+    border-radius: 12px;
+    background: var(--bg-card);
+}
+
+.bands-current-button {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 24px;
+    align-items: center;
+
+    min-height: 68px;
+    padding: 10px 14px;
+
+    gap: 10px;
+
+    color: var(--text-primary);
+
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.bands-current-button:hover {
+    background: #22252b;
+    transform: scale(1.01);
+}
+
+.bands-current-button:active {
+    transform: scale(0.99);
+}
+
+.bands-current-button:focus-visible {
+    outline: 2px solid var(--color-secondary-light);
+    outline-offset: 2px;
+}
+
+.bands-row-details {
+    display: flex;
+    flex-direction: column;
+
+    min-width: 0;
+
+    gap: 3px;
+}
+
+.bands-row-details small {
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.bands-current-chevron {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    color: var(--text-secondary);
+}
+
+.bands-current-chevron svg {
+    width: 20px;
+    height: 20px;
+}
+
+.bands-list-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-primary);
+}
+
+.bands-row-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.bands-row-name {
+    overflow: hidden;
+    color: var(--text-primary);
+    font-size: 17px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bands-current-button {
+        transition: none;
+    }
+}
+
 #header-center-dialog {
     display: none;
     box-sizing: border-box;
