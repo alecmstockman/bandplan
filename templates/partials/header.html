@@ -47,7 +47,7 @@
     </div>
   </section>
 
-  <dialog id="header-center-dialog">
+  <dialog id="header-center-dialog" aria-label="Switch band" autofocus>
     {{ range $index, $band := .User.Bands }}
       <form method="post" action="/band/switch" hx-boost="false">
         <input type="hidden" name="band-id" value="{{ .BandID }}">
