@@ -417,6 +417,11 @@
     padding: 0;
 }
 
+#header-center-dialog:focus-visible {
+    border: none;
+    outline: none;
+}
+
 #header-center-dialog[open] {
     display: flex;
     flex-direction: column;
