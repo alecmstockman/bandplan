@@ -178,6 +178,14 @@
     margin: 0;
 }
 
+.songs-list-page > .page-header {
+    flex-wrap: nowrap;
+}
+
+.songs-list-page > .page-header > .page-header-heading {
+    flex-basis: 0;
+}
+
 .songs-list {
     display: flex;
     flex-direction: column;
