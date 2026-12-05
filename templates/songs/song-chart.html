@@ -5,20 +5,19 @@
 
   <body>
     <div class="content-box">
-      <div class="song-header">
+      <header class="page-header page-header--centered">
         <a
-          class="setlist-header-back-button"
+          class="page-header-button bp-button"
           href="{{ .BackURL }}"
           aria-label="Back to song">
-          {{ template "svg_back_large" . }}
+          {{ template "svg_back" . }}
         </a>
 
-        <div id="event-page-header-spacer"></div>
-        <div class="song-header-title">Chart</div>
+        <h1 class="page-header-title">Chart</h1>
 
-        <div class="song-header-right">
+        <div class="page-header-actions">
           <a
-            class="song-header-right-button"
+            class="page-header-button bp-button"
             href="{{ .Song.ChartLink }}"
             target="_blank"
             rel="noopener noreferrer"
@@ -26,7 +25,7 @@
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
           </a>
         </div>
-      </div>
+      </header>
 
       <main class="song-chart-page">
         <header class="song-chart-title">

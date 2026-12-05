@@ -14,7 +14,7 @@
 
           <button
             id="bands-switch-open"
-            class="bands-card bands-current-button"
+            class="bands-card bands-current-button bp-button"
             type="button"
             aria-haspopup="dialog"
             aria-controls="bands-switch-dialog">
@@ -36,7 +36,7 @@
 
           <div class="bands-card bands-list-card">
             {{ range .Bands }}
-              <a class="bands-list-row" href="/band?band-id={{ .BandID }}">
+              <a class="bands-list-row bp-button" href="/band?band-id={{ .BandID }}">
                 {{ template "bands_row_avatar" . }}
 
                 <span class="bands-row-details">
@@ -52,7 +52,7 @@
               <div class="bands-empty-state">You are not currently a member of a band.</div>
             {{ end }}
 
-            <a class="bands-list-row" href="/band/add">
+            <a class="bands-list-row bp-button" href="/band/add">
               <span class="bands-list-icon" aria-hidden="true">
                 <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
               </span>
@@ -93,7 +93,7 @@
               aria-label="Access code"
               placeholder="Enter access code">
 
-            <button class="bands-primary-button" type="submit">Join Band</button>
+            <button class="bands-primary-button bp-button" type="submit">Join Band</button>
           </form>
         </section>
       </main>

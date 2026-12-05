@@ -64,8 +64,8 @@
 }
 
 .profile-page-options-item:focus-visible {
-    outline: 2px solid var(--color-secondary-light);
-    outline-offset: -2px;
+    outline: none;
+    border: none;
 }
 
 .profile-overview {

@@ -1,8 +1,8 @@
 <div class="lyrics-page">
-  <div class="lyrics-page-header">
-    <div class="lyrics-page-heading">
-      <span class="lyrics-page-title">{{ .SongTitle }}</span>
-      <span class="lyrics-page-label">{{ .Label }}</span>
+  <header class="page-header">
+    <div class="page-header-heading">
+      <h2 class="page-header-title">{{ .SongTitle }}</h2>
+      <span class="page-header-subtitle">{{ .Label }}</span>
     </div>
 
     <button
@@ -13,7 +13,7 @@
       hx-swap="outerHTML">
       Edit
     </button>
-  </div>
+  </header>
 
   <div class="lyrics-lyric-box">{{ trimSpaceText .Value }}</div>
 </div>

@@ -202,7 +202,10 @@ func TestITunesSearchWithNoResultsKeepsSearchForm(t *testing.T) {
 		{"upstream error", http.StatusBadGateway, "", "iTunes is unavailable right now."},
 	}
 
-	tmpl := template.Must(template.ParseFiles("../../templates/songs/song-download.html"))
+	tmpl := template.Must(template.ParseFiles(
+		"../../templates/songs/song-download.html",
+		"../../templates/partials/svg.html",
+	))
 	handler := Handler{Tmpl: tmpl}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

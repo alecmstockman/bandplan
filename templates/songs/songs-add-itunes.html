@@ -1,6 +1,10 @@
-  <div class="add-song-header">
-    Add Song:
-  </div>
+  <header class="page-header page-header--centered">
+    <a class="page-header-button bp-button" href="/songs" aria-label="Back to songs">
+      {{ template "svg_back" . }}
+    </a>
+    <h1 class="page-header-title">Add Song</h1>
+    <span aria-hidden="true"></span>
+  </header>
 
   <form 
     class="add-songs-form"

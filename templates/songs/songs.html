@@ -10,14 +10,14 @@
 
       <div class="songs-list-page">
 
-        <div class="songs-header">
+        <header class="page-header">
           
-          <div class="songs-header-left">
-            <span class="songs-header-top"> Songs</span>
-            <span class="songs-header-bottom">Manage Your Songs</span>
+          <div class="page-header-heading">
+            <h1 class="page-header-title">Songs</h1>
+            <span class="page-header-subtitle">Manage Your Songs</span>
           </div>
 
-          <div class="songs-header-center"> 
+          <div class="page-header-actions">
             {{ if and .Songs .User.Permissions.CreateSongs }}
               <a 
                 class="songs-import-song"
@@ -34,9 +34,6 @@
                 Import
               </a>
             {{ end }}
-          </div>
-
-          <div class="songs-header-right">
             {{ if and .Songs .User.Permissions.CreateSongs }}
               <a 
                 class="songs-add-song"
@@ -47,7 +44,7 @@
               </a>
             {{ end }}
           </div>
-        </div>
+        </header>
         
         {{ if .Songs }}
           <div class="songs-search-header">
@@ -162,10 +159,20 @@
 
                     <div class="song-popup-menu">
                       <a
-                        class="song-popup-item"
+                        class="song-popup-item bp-button"
                         href="/song/edit?song-id={{ .SongID }}">
                         Edit
                       </a>
+
+                      <div class="popup-menu-divider"></div>
+
+                      <button
+                        type="button"
+                        class="song-popup-item bp-button"
+                        data-song-id="{{ .SongID }}"
+                        onclick="copySongLink(event)">
+                        Copy Link
+                      </button>
 
                       <div class="popup-menu-divider"></div>
 
@@ -183,7 +190,7 @@
 
                       <div class="songs-setlists">
                         <button
-                          class="song-popup-item" 
+                          class="song-popup-item bp-button" 
                           type="button"
                           onclick="toggleSongsSetlistsMenu(event, 'setlists-menu-{{ .SongID }}')"
                           aria-label="Setlist options">
@@ -195,7 +202,7 @@
 
                       <button 
                         type="button" 
-                        class="song-popup-item danger"
+                        class="song-popup-item danger bp-button"
                         hx-post="/songs/song/delete"
                         hx-vals='{
                           "song-id": "{{ .SongID }}"
@@ -311,6 +318,23 @@
               });
 
           syncSongsBackdrop();
+      }
+
+      async function copySongLink(event) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        const songLink = new URL("/song", window.location.origin);
+        songLink.searchParams.set("song-id", event.currentTarget.dataset.songId);
+
+        try {
+          await navigator.clipboard.writeText(songLink.href);
+          closeSongMenu();
+          showToast("Link copied");
+        } catch (error) {
+          console.error("Unable to copy song link", error);
+          showToast("Unable to copy link. Please try again.");
+        }
       }
 
       function positionSongMenu() {

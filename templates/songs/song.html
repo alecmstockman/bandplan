@@ -7,25 +7,26 @@
 
     <div class="content-box">
 
-      <div class="song-header">
+      <header class="page-header page-header--centered">
         <a 
-          class="setlist-header-back-button"
-          href="{{ .BackURL }}">
-          {{ template "svg_back_large" . }}
+          class="page-header-button bp-button"
+          href="{{ .BackURL }}"
+          aria-label="Back">
+          {{ template "svg_back" . }}
         </a>
-        <div id="event-page-header-spacer"></div>
 
-        <div class="song-header-title">Song</div>
+        <h1 class="page-header-title">Song</h1>
 
-        <div class="song-header-right">
+        <div class="page-header-actions">
           <a 
-            class="song-header-right-button"
-            href="/song/edit?song-id={{ .Song.SongID }}">
+            class="page-header-button bp-button"
+            href="/song/edit?song-id={{ .Song.SongID }}"
+            aria-label="Edit song">
             {{ template "svg_edit" . }}
           </a>
           <button
             id="open-song-options"
-            class="song-header-right-button"
+            class="page-header-button bp-button"
             type="button"
             aria-haspopup="dialog"
             aria-controls="song-options-menu"
@@ -33,7 +34,7 @@
             {{ template "svg_options" . }}
           </button>
         </div>
-      </div>
+      </header>
 
       <div class="song-info-display">
 

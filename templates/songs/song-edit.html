@@ -4,9 +4,13 @@
 
   <body>
     <div class="content-box">
-      <div class="add-song-header">
-        Edit Song:
-      </div>
+      <header class="page-header page-header--centered">
+        <a class="page-header-button bp-button" href="/song?song-id={{ .Song.SongID }}" aria-label="Back to song">
+          {{ template "svg_back" . }}
+        </a>
+        <h1 class="page-header-title">Edit Song</h1>
+        <span aria-hidden="true"></span>
+      </header>
 
       <form
         id="song-edit-form"

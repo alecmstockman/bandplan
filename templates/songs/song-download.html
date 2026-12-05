@@ -1,3 +1,11 @@
+<header class="page-header page-header--centered">
+  <a class="page-header-button bp-button" href="/songs" aria-label="Back to songs">
+    {{ template "svg_back" . }}
+  </a>
+  <h1 class="page-header-title">Import a Song</h1>
+  <span aria-hidden="true"></span>
+</header>
+
 <main class="song-download-query-page">
   <section class="song-download-card" aria-labelledby="song-download-title">
     <div class="song-download-icon" aria-hidden="true">
@@ -9,7 +17,7 @@
       </svg>
     </div>
 
-    <h1 id="song-download-title">Import a Song</h1>
+    <h2 id="song-download-title">Search iTunes</h2>
     <p>Search iTunes to find song details and artwork to add to your library.</p>
 
     {{ if .Message }}

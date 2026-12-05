@@ -1,57 +1,5 @@
 
 
-.songs-header {
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-    align-items: center;
-    
-    margin: 0px;
-    padding: 4px 16px 4px;
-    
-    height: 64px;
-    width: 100%
-}
-
-.songs-header-left {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    margin: 0px;
-    height: 100%;
-    padding-left: 4px;
-}
-
-.songs-header-center {
-    display: flex;
-    flex-direction: column;
-    margin: 0px;
-    height: 100%;
-    padding-left: 4px;
-    padding-right: 4px;
-}
-
-.songs-header-top {
-    font-size: 32px;
-    padding-bottom: 2px;
-    color: var(--text-primary);
-}
-.songs-header-bottom {
-    font-size: 14px;
-    color: var(--text-muted);
-}
-
-
-.songs-header-right, .songs-header-center {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100%;
-    min-width: 80px;
-
-    padding-left: 4px;
-}
-
 .songs-import-song {
     display: flex;
     justify-content: center;

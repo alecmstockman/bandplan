@@ -15,46 +15,6 @@
     color: var(--text-primary);
 }
 
-.lyrics-page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-
-    width: 100%;
-    min-height: 64px;
-    gap: 16px;
-
-    box-sizing: border-box;
-    padding: 0 16px;
-
-    font-size: 24px;
-}
-
-.lyrics-page-heading {
-    display: flex;
-    flex: 1;
-    min-width: 0;
-    flex-direction: column;
-}
-
-.lyrics-page-title {
-    overflow: hidden;
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.lyrics-page-label {
-    color: var(--text-secondary);
-    font-size: 14px;
-}
-
-.lyrics-page-actions {
-    display: flex;
-    flex-shrink: 0;
-    gap: 8px;
-}
-
 .lyrics-page-edit-button,
 .lyrics-page-cancel-button,
 .lyrics-page-save-button {
@@ -95,17 +55,6 @@
 }
 
 @media (max-width: 480px) {
-    .lyrics-page-header {
-        flex-wrap: wrap;
-        gap: 8px;
-        padding-top: 8px;
-        padding-bottom: 8px;
-    }
-
-    .lyrics-page-heading {
-        flex-basis: calc(100% - 72px);
-    }
-
     .lyrics-page-actions {
         width: 100%;
     }
