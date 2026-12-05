@@ -262,11 +262,13 @@ svg.band-profile-image-display {
     color: var(--color-primary);
     background: transparent;
     cursor: pointer;
+    border: none;
 }
 
 .bands-switch-close:focus-visible {
-    outline: 2px solid var(--color-secondary-light);
-    outline-offset: -4px;
+    outline: none;
+    border: none;
+    /* outline-offset: -4px; */
 }
 
 .bands-switch-header-spacer {
