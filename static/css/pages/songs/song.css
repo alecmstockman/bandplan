@@ -865,6 +865,28 @@
     color: var(--text-primary);
 }
 
+#song-performance > dl {
+    min-width: 0;
+}
+
+#song-performance > .card-divider-vertical {
+    flex-shrink: 0;
+}
+
+#song-performance .song-display-card-row dd {
+    min-width: 0;
+    margin: 0;
+    text-align: right;
+}
+
+#song-performance .song-display-card-row--tuning {
+    grid-template-columns: auto minmax(0, 1fr) 4px;
+}
+
+#song-performance .song-display-card-row--tuning dd {
+    overflow-wrap: anywhere;
+}
+
 .song-display-label {
     flex-shrink: 0;
     /* width: 128px; */
