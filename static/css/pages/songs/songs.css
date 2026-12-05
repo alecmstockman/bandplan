@@ -636,8 +636,10 @@
 }
 
 .song-card:has(.song-card-options.open) {
+    position: relative;
     z-index: 1001;
     transform: none;
+    opacity: 1;
     transition-property: background-color;
 }
 
