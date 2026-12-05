@@ -407,6 +407,9 @@
 #header-center-dialog {
     display: none;
     box-sizing: border-box;
+    border: 0;
+    border-radius: 12px;
+    overflow: hidden;
     
     position: fixed;
     inset: calc(env(safe-area-inset-top) + 68px) 0 auto;
