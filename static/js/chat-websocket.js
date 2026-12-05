@@ -523,8 +523,10 @@ function appendTextWithLinks(container, text) {
 
 			link.href = part;
 			link.textContent = part;
-			link.target = "_blank";
-			link.rel = "noopener noreferrer";
+			if (link.origin !== window.location.origin) {
+				link.target = "_blank";
+				link.rel = "noopener noreferrer";
+			}
 
 			container.appendChild(link);
 		} else {
