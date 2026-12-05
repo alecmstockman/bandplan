@@ -606,7 +606,7 @@ func ChecklistItemsTableGetItems(checklistID string) ([]models.ChecklistItem, er
 			COALESCE(updated_by, '')
 		FROM checklist_items
 		WHERE checklist_id = $1
-		ORDER BY is_complete ASC, position ASC
+		ORDER BY is_complete ASC, LOWER(name) ASC, position ASC, id ASC
 	`, checklistID)
 	if err != nil {
 		return nil, fmt.Errorf("ChecklistItemsTableGetItems - query: %w", err)

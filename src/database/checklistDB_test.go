@@ -7,6 +7,35 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 )
 
+func TestChecklistItemsTableGetItemsOrdersAlphabetically(t *testing.T) {
+	db, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatalf("create database mock: %v", err)
+	}
+
+	originalDB := DB
+	DB = db
+	t.Cleanup(func() {
+		DB = originalDB
+		db.Close()
+	})
+
+	mock.ExpectQuery(`(?s)SELECT.*FROM checklist_items.*WHERE checklist_id = \$1.*ORDER BY is_complete ASC, LOWER\(name\) ASC, position ASC, id ASC`).
+		WithArgs("checklist-id").
+		WillReturnRows(sqlmock.NewRows([]string{"id"}))
+
+	items, err := ChecklistItemsTableGetItems("checklist-id")
+	if err != nil {
+		t.Fatalf("get checklist items: %v", err)
+	}
+	if len(items) != 0 {
+		t.Fatalf("got %d items; want 0", len(items))
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("database expectations: %v", err)
+	}
+}
+
 func TestChecklistItemsTableResetChecklist(t *testing.T) {
 	db, mock, err := sqlmock.New()
 	if err != nil {
