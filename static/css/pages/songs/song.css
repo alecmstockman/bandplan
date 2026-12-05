@@ -500,8 +500,8 @@
 
 .chart-options-close:focus-visible,
 .chart-options-upload:focus-visible {
-    outline: 2px solid var(--color-secondary-light);
-    outline-offset: 2px;
+    outline: none;
+    border: none;
 }
 
 .chart-options-content {
