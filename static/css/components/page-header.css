@@ -1,8 +1,9 @@
+
+
 #page-primary-header {
     display: flex;
     flex-direction: row;
-    min-height: 36px;
-    max-height: 56px;
+    height: 56px;
     
     letter-spacing: -0.5px;
     margin-bottom: 1px;
@@ -11,17 +12,20 @@
     color: var(--text-primary);
 }
 
-#page-primary-header-back {
+#page-primary-header-back,
+#page-primary-header-spacer,
+#page-primary-header h1,
+#page-primary-header-edit,
+#page-primary-header-options,
+#page-primary-header-right {
     display: flex;
     justify-content: center;
     align-items: center;
 
-    width: 48px;
     height: 100%;
 
     border: none;
     background: transparent;
-
     color: var(--color-primary);
 
     transition: 
@@ -29,31 +33,38 @@
         opacity 120ms ease;
 }
 
-#page-primary-header-left-spacer {
-    height: 100;
+#page-primary-header-back {
+    width: 48px; 
+    cursor: pointer;
+}
+
+#page-primary-header-spacer {
     width: 32px;
 }
 
-#page-primary-header-title {
-    display: flex;
+#page-primary-header h1 {
     flex: 1;
-    justify-content: center;
-    align-items: center;
+    margin: 0px;
+    padding: 0px;
 
+    max-height: 56px;
     font-size: 32px;
     font-weight: 600;
+    color: var(--text-primary);
 }
 
-#page-primary-header-right {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-        
+#page-primary-header-right {  
     margin-left: auto;
-    height: 56px;
     width: 80px;
-    
-    color: var(--color-primary);
+    cursor: pointer;
+}
+
+#page-primary-header-edit {
+    margin: 8px;
+}
+
+#page-primary-header-options {
+    margin: 8px;
 }
 
 .page-header--centered {

@@ -10,23 +10,27 @@
       <header id="page-primary-header">
         <a 
           id="page-primary-header-back"
+          class="bp-button"
           href="{{ .BackURL }}"
           aria-label="Back">
           {{ template "svg_back" . }}
         </a>
 
-        <h1 id="page-primary-header-title">Song</h1>
+        <div id="event-page-header-spacer"></div>
+
+        <h1>Song</h1>
 
         <div id="page-primary-header-right">
           <a 
             class="page-header-button bp-button"
+            class="bp-button"
             href="/song/edit?song-id={{ .Song.SongID }}"
             aria-label="Edit song">
             {{ template "svg_edit" . }}
           </a>
           <button
-            id="open-song-options"
-            class="page-header-button bp-button"
+            id="page-primary-header-options"
+            class="bp-button"
             type="button"
             aria-haspopup="dialog"
             aria-controls="song-options-menu"
@@ -667,6 +671,56 @@
     </dialog>
 
     {{ template "backdrop" . }}
+
+    <script>
+      (() => {
+        const title = document.querySelector(".song-title-label");
+        if (!title) return;
+
+        const originalFontSize = title.style.fontSize;
+        const range = document.createRange();
+        range.selectNodeContents(title);
+
+        function fitSongTitle() {
+          if (!title.isConnected || !title.getBoundingClientRect().width) return;
+
+          title.style.fontSize = originalFontSize;
+          let fontSize = parseFloat(getComputedStyle(title).fontSize);
+
+          function lineCount() {
+            return new Set(
+              Array.from(range.getClientRects(), (rect) => Math.round(rect.top))
+            ).size;
+          }
+
+          while (fontSize > 1 && lineCount() > 3) {
+            fontSize = Math.max(1, fontSize - 1);
+            title.style.fontSize = `${fontSize}px`;
+          }
+        }
+
+        let frame;
+        function scheduleFit() {
+          cancelAnimationFrame(frame);
+          frame = requestAnimationFrame(fitSongTitle);
+        }
+
+        let previousWidth;
+        const observer = new ResizeObserver(([entry]) => {
+          if (!title.isConnected) {
+            observer.disconnect();
+            return;
+          }
+          if (entry.contentRect.width === previousWidth) return;
+          previousWidth = entry.contentRect.width;
+          scheduleFit();
+        });
+        observer.observe(title.parentElement);
+
+        fitSongTitle();
+        document.fonts.ready.then(scheduleFit);
+      })();
+    </script>
 
     <script>
       const songArtworkDialog = document.getElementById("song-artwork-dialog");
