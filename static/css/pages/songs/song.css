@@ -104,6 +104,7 @@
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow: hidden;
     overflow-wrap: anywhere;
     font-size: 24px;
@@ -1023,7 +1024,7 @@
 
 .song-display-large-field {
     width: 100%;
-    max-height: 220px;
+    max-height: 204px;
     overflow-y: auto;
 
     padding-top: 16px;
