@@ -61,6 +61,7 @@ func calendarHolidays(start, end time.Time) []models.CalendarEvent {
 		addFixed("Veterans Day", time.November, 11)
 		add("Thanksgiving Day", nth(time.November, time.Thursday, 4))
 		addFixed("Christmas Day", time.December, 25)
+		add("New Year's Eve", fixed(time.December, 31))
 	}
 	return events
 }
