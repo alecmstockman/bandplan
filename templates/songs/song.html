@@ -7,17 +7,17 @@
 
     <div class="content-box">
 
-      <header class="page-header page-header--centered">
+      <header id="page-primary-header">
         <a 
-          class="page-header-button bp-button"
+          id="page-primary-header-back"
           href="{{ .BackURL }}"
           aria-label="Back">
           {{ template "svg_back" . }}
         </a>
 
-        <h1 class="page-header-title">Song</h1>
+        <h1 id="page-primary-header-title">Song</h1>
 
-        <div class="page-header-actions">
+        <div id="page-primary-header-right">
           <a 
             class="page-header-button bp-button"
             href="/song/edit?song-id={{ .Song.SongID }}"
