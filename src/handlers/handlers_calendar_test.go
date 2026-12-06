@@ -82,3 +82,27 @@ func TestCalendarEventFromTodoItemInvalidTimezoneUsesUTC(t *testing.T) {
 		t.Errorf("start = %q; want %q", event.Start, "2026-11-24T09:15:00Z")
 	}
 }
+
+func TestCalendarHolidaysAcrossYearBoundary(t *testing.T) {
+	start := time.Date(2027, time.December, 24, 0, 0, 0, 0, time.UTC)
+	end := time.Date(2028, time.January, 2, 0, 0, 0, 0, time.UTC)
+	want := map[string]string{
+		"Christmas Day (Observed)":  "2027-12-24",
+		"Christmas Day":             "2027-12-25",
+		"New Year's Day (Observed)": "2027-12-31",
+		"New Year's Day":            "2028-01-01",
+	}
+	events := calendarHolidays(start, end)
+	if len(events) != len(want) {
+		t.Fatalf("got %d holidays, want %d", len(events), len(want))
+	}
+	for _, event := range events {
+		if date, ok := want[event.Title]; !ok || event.Start != date {
+			t.Errorf("unexpected holiday %q on %s", event.Title, event.Start)
+		}
+		delete(want, event.Title)
+		if !event.AllDay || event.URL != "" || event.ExtendedProps.EventType != "holiday" {
+			t.Errorf("unexpected calendar event: %+v", event)
+		}
+	}
+}

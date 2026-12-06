@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/gorilla/csrf"
@@ -162,6 +163,14 @@ func (h *Handler) HandlerCalendarEvents(w http.ResponseWriter, r *http.Request) 
 		calendarEvents = append(calendarEvents, calendarEventFromTodoItem(task))
 	}
 
+	query := r.URL.Query()
+	// FullCalendar may include a time and offset. Holidays follow the calendar's civil dates.
+	start, startErr := time.Parse(time.DateOnly, datePart(query.Get("start")))
+	end, endErr := time.Parse(time.DateOnly, datePart(query.Get("end")))
+	if startErr == nil && endErr == nil && end.After(start) && !end.After(start.AddDate(1, 0, 0)) {
+		calendarEvents = append(calendarEvents, calendarHolidays(start, end)...)
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 
 	if err := json.NewEncoder(w).Encode(calendarEvents); err != nil {
@@ -171,6 +180,11 @@ func (h *Handler) HandlerCalendarEvents(w http.ResponseWriter, r *http.Request) 
 			"error", err,
 		)
 	}
+}
+
+func datePart(value string) string {
+	date, _, _ := strings.Cut(value, "T")
+	return date
 }
 
 func calendarEventFromTodoItem(task models.ToDoItem) models.CalendarEvent {

@@ -81,6 +81,11 @@
               Tasks
             </label>
 
+            <label class="calendar-filter-label">
+              <input type="checkbox" name="event-type" value="holiday" checked>
+              Holidays
+            </label>
+
             <h4 class="event-filter-group-title">Event Type</h4>
 
             <div class="event-filter-options-columns">
@@ -207,6 +212,15 @@
       }
 
       let calendarInstance;
+      let visibleTypes;
+      let visibleStatuses;
+
+      function calendarEventDisplay({ eventType, eventStatus }) {
+        const visible = !visibleTypes ||
+          (visibleTypes.has(eventType) &&
+            (eventType === "holiday" || visibleStatuses.has(eventStatus)));
+        return visible ? "auto" : "none";
+      }
 
       document.addEventListener("DOMContentLoaded", function () {
         const calendarEl = document.getElementById("calendar");
@@ -239,6 +253,12 @@
           },
           height: "100%",
           events: "/calendar/events",
+          eventDataTransform(event) {
+            if (calendarEventDisplay(event.extendedProps) === "none") {
+              event.display = "none";
+            }
+            return event;
+          },
           dayMaxEvents: 3,
 
           dateClick: function(info) {
@@ -321,19 +341,11 @@
           const eventTypes = formData.getAll("event-type");
           const eventStatuses = formData.getAll("event-status");
 
-          const visibleTypes = new Set(eventTypes);
-          const visibleStatuses = new Set(eventStatuses);
+          visibleTypes = new Set(eventTypes);
+          visibleStatuses = new Set(eventStatuses);
 
           calendarInstance.getEvents().forEach((calendarEvent) => {
-            const eventType = calendarEvent.extendedProps.eventType;
-            const eventStatus = calendarEvent.extendedProps.eventStatus;
-            const display =
-              visibleTypes.has(eventType) &&
-              visibleStatuses.has(eventStatus)
-                ? "auto"
-                : "none";
-
-            calendarEvent.setProp("display", display);
+            calendarEvent.setProp("display", calendarEventDisplay(calendarEvent.extendedProps));
           });
           filterPopup.close();
         });
