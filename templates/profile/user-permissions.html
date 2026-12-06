@@ -69,7 +69,8 @@
                 class="user-permissions-action user-permissions-action-danger"
                 formaction="/band/member/remove"
                 formmethod="post"
-                type="submit">
+                type="submit"
+                onclick="return confirm('Remove this user from the band? They will also lose access to its chats.')">
                 <span class="user-permissions-action-icon" aria-hidden="true">
                   {{ template "svg_trash" . }}
                 </span>

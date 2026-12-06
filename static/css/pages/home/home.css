@@ -408,7 +408,15 @@
 }
 
 .home-todo-item-card .todo-item-card-due {
+    display: flex;
+    flex-direction: column;
     align-self: center;
+    gap: 2px;
+
+    color: var(--text-secondary);
+    font-size: 13px;
+    text-align: right;
+    white-space: nowrap;
 }
 
 .home-todo-item-card:not(:last-child)::after {
