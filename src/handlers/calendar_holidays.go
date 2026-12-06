@@ -26,9 +26,9 @@ func calendarHolidays(start, end time.Time) []models.CalendarEvent {
 				Title:           title,
 				Start:           day,
 				AllDay:          true,
-				BackgroundColor: "#713F12",
-				BorderColor:     "#713F12",
-				TextColor:       "#fcfcfc",
+				BackgroundColor: "transparent",
+				BorderColor:     "transparent",
+				TextColor:       "#ffffff",
 				ExtendedProps: models.CalendarExtendedProps{
 					EventType: "holiday",
 				},
