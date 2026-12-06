@@ -12,8 +12,8 @@ func TestSongHeadersRender(t *testing.T) {
 	tmpl := HelperParseTemplates()
 	song := models.Song{SongID: "song-id", Title: "Song Title", ChartLink: "/chart.pdf"}
 	list := map[string]any{
-		"User": models.User{UserID: "user-id", TimeZone: "UTC"},
-		"Band": models.Band{BandID: "band-id"},
+		"User":  models.User{UserID: "user-id", TimeZone: "UTC"},
+		"Band":  models.Band{BandID: "band-id"},
 		"Songs": []models.SongSummary{{SongID: song.SongID, Title: song.Title}},
 	}
 	tests := []struct {
