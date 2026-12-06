@@ -81,94 +81,41 @@ func (s Service) GenerateSetlistPDF(bandName string, setlist models.Setlist, opt
 		rightMargin = 50.0
 		pageBottom  = pageHeight - 60
 		pageTop     = 100.0
-		lineHeight  = 28.0
-		itemGap     = 8.0
-		numberGap   = 12.0
 	)
 
-	// Measure every number so even proportional digits and multi-digit numbers
-	// fit in one column. All item text shares the column to its right.
-	numberWidth := 0.0
-	textX := leftMargin
-	if options.Numbered {
-		if err := pdf.SetFont("bold", "", 24); err != nil {
-			return nil, err
-		}
-		songCount := 0
-		for _, item := range setlist.Items {
-			if item.ItemType != models.SetlistItemSong {
-				continue
-			}
-			songCount++
-			width, err := pdf.MeasureTextWidth(fmt.Sprintf("%d.", songCount))
-			if err != nil {
-				return nil, err
-			}
-			if width > numberWidth {
-				numberWidth = width
-			}
-		}
-		if songCount > 0 {
-			textX += numberWidth + numberGap
-		}
+	items := setlistPDFItems(setlist, options)
+	layout, err := fitSetlistPDFItems(&pdf, items, pageWidth-leftMargin-rightMargin, pageBottom-y)
+	if err != nil {
+		return nil, fmt.Errorf("GenerateSetlistPDF - layout items: %w", err)
 	}
 
-	count := 1
-	for _, item := range setlist.Items {
-		var runs []setlistPDFTextRun
-		number := ""
-		switch item.ItemType {
-		case models.SetlistItemSong:
-			runs = []setlistPDFTextRun{{text: item.Song.Title, font: "bold", size: 24}}
-			if options.Numbered {
-				number = fmt.Sprintf("%d.", count)
-				count++
-			}
-		case models.SetlistItemTransition:
-			if !options.Transitions {
-				continue
-			}
-			runs = []setlistPDFTextRun{
-				{text: item.Transition.Title, font: "bold", size: 22},
-				{text: "(transition)", font: "regular", size: 20},
-			}
-		case models.SetlistItemBreak:
-			if !options.Breaks {
-				continue
-			}
-			runs = []setlistPDFTextRun{{text: fmt.Sprintf("* %s *", item.Break.Title), font: "regular", size: 20}}
-		default:
-			continue
-		}
-
-		lines, err := wrapSetlistPDFText(&pdf, runs, pageWidth-rightMargin-textX)
-		if err != nil {
-			return nil, fmt.Errorf("GenerateSetlistPDF - wrap item: %w", err)
-		}
-
+	lineHeight := 28 * layout.scale
+	itemGap := 8 * layout.scale
+	textX := leftMargin + layout.textOffset
+	for _, item := range layout.items {
 		// Keep the entire item together when it fits on a fresh page.
 		// An unusually tall item starts on a fresh page and then splits.
-		height := float64(len(lines)-1) * lineHeight
+		height := float64(len(item.lines)-1) * lineHeight
 		if y+height > pageBottom && y > pageTop {
 			pdf.AddPage()
 			y = pageTop
 		}
 
-		for lineIndex, line := range lines {
+		for lineIndex, line := range item.lines {
 			if y > pageBottom {
 				pdf.AddPage()
 				y = pageTop
 			}
-			if lineIndex == 0 && number != "" {
-				if err := pdf.SetFont("bold", "", 24); err != nil {
+			if lineIndex == 0 && item.number != "" {
+				if err := pdf.SetFont("bold", "", 24*layout.scale); err != nil {
 					return nil, err
 				}
-				width, err := pdf.MeasureTextWidth(number)
+				width, err := pdf.MeasureTextWidth(item.number)
 				if err != nil {
 					return nil, err
 				}
-				pdf.SetXY(leftMargin+numberWidth-width, y)
-				if err := pdf.Text(number); err != nil {
+				pdf.SetXY(leftMargin+layout.numberWidth-width, y)
+				if err := pdf.Text(item.number); err != nil {
 					return nil, err
 				}
 			}
@@ -194,8 +141,116 @@ func (s Service) GenerateSetlistPDF(bandName string, setlist models.Setlist, opt
 type setlistPDFTextRun struct {
 	text  string
 	font  string
-	size  int
+	size  float64
 	width float64
+}
+
+type setlistPDFItem struct {
+	number string
+	runs   []setlistPDFTextRun
+}
+
+type setlistPDFLaidOutItem struct {
+	number string
+	lines  [][]setlistPDFTextRun
+}
+
+type setlistPDFLayout struct {
+	items       []setlistPDFLaidOutItem
+	scale       float64
+	numberWidth float64
+	textOffset  float64
+	height      float64 // Distance from the first baseline to the last.
+}
+
+func setlistPDFItems(setlist models.Setlist, options models.SetlistPDFOptions) []setlistPDFItem {
+	var items []setlistPDFItem
+	count := 1
+	for _, item := range setlist.Items {
+		var entry setlistPDFItem
+		switch item.ItemType {
+		case models.SetlistItemSong:
+			entry.runs = []setlistPDFTextRun{{text: item.Song.Title, font: "bold", size: 24}}
+			if options.Numbered {
+				entry.number = fmt.Sprintf("%d.", count)
+				count++
+			}
+		case models.SetlistItemTransition:
+			if !options.Transitions {
+				continue
+			}
+			entry.runs = []setlistPDFTextRun{
+				{text: item.Transition.Title, font: "bold", size: 22},
+				{text: "(transition)", font: "regular", size: 20},
+			}
+		case models.SetlistItemBreak:
+			if !options.Breaks {
+				continue
+			}
+			entry.runs = []setlistPDFTextRun{{text: fmt.Sprintf("* %s *", item.Break.Title), font: "regular", size: 20}}
+		default:
+			continue
+		}
+		items = append(items, entry)
+	}
+	return items
+}
+
+// Try standard sizing first, then half-point song-size steps down to 14pt.
+// Every trial rewraps the text because smaller fonts also reduce line counts.
+func fitSetlistPDFItems(pdf *gopdf.GoPdf, items []setlistPDFItem, width, availableHeight float64) (setlistPDFLayout, error) {
+	layout, err := layoutSetlistPDFItems(pdf, items, width, 1)
+	if err != nil || len(items) > 25 || layout.height <= availableHeight {
+		return layout, err
+	}
+	for songSize := 23.5; songSize >= 14; songSize -= 0.5 {
+		layout, err = layoutSetlistPDFItems(pdf, items, width, songSize/24)
+		if err != nil || layout.height <= availableHeight {
+			return layout, err
+		}
+	}
+	// At the minimum size, allow the renderer to paginate normally.
+	return layout, nil
+}
+
+func layoutSetlistPDFItems(pdf *gopdf.GoPdf, items []setlistPDFItem, width, scale float64) (setlistPDFLayout, error) {
+	layout := setlistPDFLayout{scale: scale}
+	if err := pdf.SetFont("bold", "", 24*scale); err != nil {
+		return layout, err
+	}
+	// Measure all numbers so the shared column accommodates proportional digits.
+	for _, item := range items {
+		if item.number == "" {
+			continue
+		}
+		numberWidth, err := pdf.MeasureTextWidth(item.number)
+		if err != nil {
+			return layout, err
+		}
+		if numberWidth > layout.numberWidth {
+			layout.numberWidth = numberWidth
+		}
+	}
+	if layout.numberWidth > 0 {
+		layout.textOffset = layout.numberWidth + 12*scale
+	}
+	for _, item := range items {
+		runs := make([]setlistPDFTextRun, len(item.runs))
+		for i, run := range item.runs {
+			runs[i] = run
+			runs[i].size *= scale
+		}
+		lines, err := wrapSetlistPDFText(pdf, runs, width-layout.textOffset)
+		if err != nil {
+			return layout, err
+		}
+		layout.items = append(layout.items, setlistPDFLaidOutItem{number: item.number, lines: lines})
+		layout.height += (float64(len(lines))*28 + 8) * scale
+	}
+	if len(items) > 0 {
+		layout.height -= 36 * scale
+	}
+	return layout, nil
 }
 
 // wrapSetlistPDFText measures each run in its own font, wrapping at words and
