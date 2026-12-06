@@ -496,6 +496,8 @@ func (h Handler) HandlerBandTempArt(w http.ResponseWriter, r *http.Request) {
 
 	band := auth.CurrentBand
 
+	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
+
 	err = r.ParseMultipartForm(10 << 20)
 	if err != nil {
 		log.Println("   Error parsing from while creating a new setlist: ", err)
