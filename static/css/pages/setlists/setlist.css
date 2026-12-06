@@ -408,7 +408,7 @@ button:disabled {
 .setlist-card-top-row {
     display: flex;
     align-items: center;
-    margin-right: auto;
+    align-self: stretch;
 
     flex: 1;
     min-width: 0;
@@ -419,6 +419,8 @@ button:disabled {
 
 .setlist-title {
     margin: 0;
+    flex: 1;
+    min-width: 0;
 
     font-size: 18px;
     font-weight: 600;
@@ -454,6 +456,8 @@ button:disabled {
 .setlist-card-length {
     display: flex;
     flex-direction: column;
+    flex-shrink: 0;
+    white-space: nowrap;
     /* justify-content: center; */
     align-items: center;
 

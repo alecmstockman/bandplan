@@ -61,6 +61,7 @@
                  "Length" (totalItemTime .Song.LengthSeconds .PauseAfterSeconds)
                  "PauseAfterSeconds" .PauseAfterSeconds
                  "ItemID" .ItemID) }}
+          </a>
 
             <div class="setlist-card-options">
               <button
@@ -75,12 +76,12 @@
                 <input type="hidden" name="setlist-id" value="{{ $.Setlist.SetlistID }}">
                 <input type="hidden" name="song-id" value="{{ .Song.SongID }}">
                 <input type="hidden" name="position" value="{{ .Position }}">
-                <a
+                <button
                   class="setlist-popup-item setlist-popup-edit"
                   type="button"
                   onclick="toggleItemCardMenu(event, 'item-card-song-{{ .Song.SongID }}')">
                   Edit
-                </a>
+                </button>
                 <button
                   type="submit"
                   class="setlist-popup-item danger"
@@ -94,7 +95,6 @@
                 </button>
               </div>
             </div>
-          </a>
         </div>
 
         <div id="item-card-song-{{ .Song.SongID }}"
@@ -716,6 +716,8 @@
                  "PauseAfterSeconds" .PauseAfterSeconds
                  "ItemID" .ItemID) }}
 
+          </a>
+
             <div class="setlist-card-options">
               <button
                 class="setlist-card-popup-button"
@@ -729,12 +731,12 @@
                 <input type="hidden" name="setlist-id" value="{{ $.Setlist.SetlistID }}">
                 <input type="hidden" name="song-id" value="{{ .Song.SongID }}">
                 <input type="hidden" name="position" value="{{ .Position }}">
-                <a
+                <button
                   class="setlist-popup-item setlist-popup-edit"
                   type="button"
                   onclick="toggleItemCardMenu(event, 'item-card-song-{{ .Song.SongID }}')">
                   Edit Item
-                </a>
+                </button>
                 <button
                   type="submit"
                   class="setlist-popup-item danger"
@@ -748,7 +750,6 @@
                 </button>
               </div>
             </div>
-          </a>
         </div>
 
         <div id="item-card-song-{{ .Song.SongID }}"

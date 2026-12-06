@@ -178,12 +178,18 @@
     margin: 0;
 }
 
-.songs-list-page > .page-header {
-    flex-wrap: nowrap;
-}
+.songs-header {
+    display: flex;
+    align-items: center;
 
-.songs-list-page > .page-header > .page-header-heading {
-    flex-basis: 0;
+    width: 100%;
+    height: 64px;
+    flex-shrink: 0;
+
+    margin: 0;
+    padding: 4px 16px;
+
+    box-sizing: border-box;
 }
 
 .songs-list {

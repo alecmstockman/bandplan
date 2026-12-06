@@ -47,8 +47,8 @@ func TestSongHeadersRender(t *testing.T) {
 				t.Fatalf("render template: %v", err)
 			}
 			html := output.String()
-			if !strings.Contains(html, `<header class="page-header`) {
-				t.Error("missing shared page header")
+			if !strings.Contains(html, `<header class="songs-header`) {
+				t.Error("missing songs header")
 			}
 			if !strings.Contains(html, test.want) {
 				t.Errorf("missing header content or action %q", test.want)

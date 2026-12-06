@@ -412,7 +412,7 @@
     overflow: hidden;
     
     position: fixed;
-    inset: calc(env(safe-area-inset-top) + 68px) 0 auto;
+    inset: calc(env(safe-area-inset-top) + 64px) 0 auto;
     margin: 0 auto;
     padding: 0;
 }
