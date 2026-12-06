@@ -90,6 +90,7 @@ func TestCalendarHolidaysAcrossYearBoundary(t *testing.T) {
 		"Christmas Day (Observed)":  "2027-12-24",
 		"Christmas Day":             "2027-12-25",
 		"New Year's Day (Observed)": "2027-12-31",
+		"New Year's Eve":            "2027-12-31",
 		"New Year's Day":            "2028-01-01",
 	}
 	events := calendarHolidays(start, end)
