@@ -17,11 +17,15 @@
         <div class="song-header-title">Break</div>
 
         <div class="song-header-right">
+          {{ if .User.Permissions.EditSetlists }}
           <a 
             class="song-header-right-button"
             href="/break/edit?break-id={{ .Break.BreakID }}&from=setlist&setlist-id={{ .SetlistID }}">
             {{ template "svg_edit" . }}
           </a>
+          {{ else }}
+          <button class="song-header-right-button" type="button" disabled>{{ template "svg_edit" . }}</button>
+          {{ end }}
           <a 
             class="setlist-header-options">
             {{ template "svg_options" . }}

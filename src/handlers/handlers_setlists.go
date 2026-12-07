@@ -106,6 +106,11 @@ func (h Handler) HandlerSetlistsAddPage(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	if !auth.User.Permissions.CreateSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	user := auth.User
 	band := auth.CurrentBand
 
@@ -146,6 +151,11 @@ func (h Handler) HandlerSetlistsTempArt(w http.ResponseWriter, r *http.Request) 
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !auth.User.Permissions.CreateSetlists && !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -216,6 +226,11 @@ func (h Handler) HandlerSetlistsTempArtDelete(w http.ResponseWriter, r *http.Req
 		return
 	}
 
+	if !auth.User.Permissions.CreateSetlists && !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	user := auth.User
 	band := auth.CurrentBand
 
@@ -242,6 +257,11 @@ func (h Handler) HandlerSetlistsCreate(w http.ResponseWriter, r *http.Request) {
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !auth.User.Permissions.CreateSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -319,6 +339,11 @@ func (h Handler) HandlerSetlistEditPage(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	user := auth.User
 	band := auth.CurrentBand
 	setlistID := r.URL.Query().Get("setlist-id")
@@ -381,6 +406,11 @@ func (h Handler) HandlerSetlistUpdate(w http.ResponseWriter, r *http.Request) {
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -516,6 +546,11 @@ func (h Handler) HandlerSetlistsDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !auth.User.Permissions.DeleteSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	user := auth.User
 	band := auth.CurrentBand
 
@@ -559,6 +594,11 @@ func (h Handler) HandlerSetlistAddSong(w http.ResponseWriter, r *http.Request) {
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -704,6 +744,11 @@ func (h Handler) HandlerSetlistReorder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	user := auth.User
 	band := auth.CurrentBand
 	setlistID := r.URL.Query().Get("setlist-id")
@@ -741,6 +786,11 @@ func (h Handler) HandlerSetlistReorderSave(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	setlistID := r.FormValue("setlistID")
 	orderJSON := r.FormValue("order")
 
@@ -774,6 +824,11 @@ func (h Handler) HandlerSetlistDeleteSong(w http.ResponseWriter, r *http.Request
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -821,6 +876,11 @@ func (h Handler) HandlerSetlistDeleteTransition(w http.ResponseWriter, r *http.R
 		return
 	}
 
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	setlistID := r.FormValue("setlist-id")
 	transitionID := r.FormValue("transition-id")
 
@@ -863,6 +923,11 @@ func (h Handler) HandlerSetlistDeleteBreak(w http.ResponseWriter, r *http.Reques
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -1009,6 +1074,11 @@ func (h Handler) HandlerSetlistAddSongs(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	user := auth.User
 	band := auth.CurrentBand
 
@@ -1063,6 +1133,11 @@ func (h Handler) HandlerSetlistAddSongsSave(w http.ResponseWriter, r *http.Reque
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	user := auth.User
 	band := auth.CurrentBand
 

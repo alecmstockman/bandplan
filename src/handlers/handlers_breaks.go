@@ -84,6 +84,11 @@ func (h Handler) HandlerBreakCreatePage(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	user := auth.User
 	band := auth.CurrentBand
 	setlistID := r.URL.Query().Get("setlist-id")
@@ -117,6 +122,11 @@ func (h Handler) HandlerBreakSave(w http.ResponseWriter, r *http.Request) {
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -227,6 +237,11 @@ func (h Handler) HandlerBreakEditPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	breakID := strings.TrimSpace(r.URL.Query().Get("break-id"))
 	if breakID == "" {
 		http.Error(w, "Missing break ID", http.StatusBadRequest)
@@ -289,6 +304,11 @@ func (h Handler) HandlerBreakUpdate(w http.ResponseWriter, r *http.Request) {
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -384,6 +404,11 @@ func (h Handler) HandlerDeleteBreak(w http.ResponseWriter, r *http.Request) {
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 

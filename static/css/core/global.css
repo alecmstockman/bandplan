@@ -44,17 +44,42 @@ body {
 }
 
 .save-popup {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
     width: 220px;
-    height: 144px;
+    min-height: 144px;
+    border: 0;
+    border-radius: 14px;
 
     background: var(--bg-panel);
     color: var(--text-primary);
 
     font-size: 20px;
+}
+
+.save-popup[open] {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.save-popup::backdrop {
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.artwork-processing-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    color: var(--text-primary);
+    font-size: 14px;
+}
+
+.artwork-processing-status[data-error] {
+    color: var(--color-primary);
+}
+
+[data-artwork-form] :disabled {
+    cursor: wait;
 }
 
 

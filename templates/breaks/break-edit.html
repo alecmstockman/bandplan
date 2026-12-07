@@ -93,7 +93,7 @@
           </div>
 
           <div id="songs-add-right">
-            <button id="songs-add-save" type="submit">Save</button>
+            <button id="songs-add-save" type="submit" {{ if not .User.Permissions.EditSetlists }}disabled{{ end }}>Save</button>
           </div>
         </div>
       </form>

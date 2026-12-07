@@ -11,6 +11,7 @@
     <div class="setlists-content-box">
 
       <form
+        data-artwork-form
         class="setlist-add-form"
         action="/setlists/create"
         method="post"
@@ -34,6 +35,7 @@
             class="setlist-add-header-right"
             type="submit"
             aria-label="Create setlist"
+            {{ if not .User.Permissions.CreateSetlists }}disabled{{ end }}
             href="/setlist/create">
             {{ template "svg_add" . }}
           </button>
@@ -81,14 +83,14 @@
                 id="artwork-path"
                 class="field-row-input-artwork"
                 type="file"
+                {{ if not .User.Permissions.CreateSetlists }}disabled{{ end }}
                 name="artwork-path"
                 accept="image/jpeg,image/png,image/webp"
                 hx-post="/chat/temp-art/add"
                 hx-trigger="change"
                 hx-encoding="multipart/form-data"
                 hx-target="#setlist-artwork-section"
-                hx-swap="outerHTML"
-                hx-indicator="#artwork-upload-indicator">
+                hx-swap="outerHTML">
 
               <div class="setlist-add-cloud">
                 {{ template "svg_cloud" . }}

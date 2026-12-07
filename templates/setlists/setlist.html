@@ -115,6 +115,7 @@
       <button
         class="setlist-header-button-add"
         id="setlist-button-add"
+        {{ if not .User.Permissions.EditSetlists }}disabled{{ end }}
         type="button">
         <div class="setlist-button-icon">
           <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus-icon lucide-plus"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
@@ -125,6 +126,7 @@
       <button
         class="setlist-header-button-reorder"
         id="setlist-button-reorder"
+        {{ if not .User.Permissions.EditSetlists }}disabled{{ end }}
         type="button"
         hx-get="/setlist/reorder?setlist-id={{ .Setlist.SetlistID }}"
         hx-target=".setlist-content-box"
@@ -219,12 +221,16 @@
 
       <div class="popup-menu-divider"></div> -->
 
+      {{ if .User.Permissions.EditSetlists }}
       <a
         id="selected-setlist-edit"
         class="setlists-popup-item"
         href="#">
         Edit
       </a>
+      {{ else }}
+      <button id="selected-setlist-edit" class="setlists-popup-item" type="button" disabled>Edit</button>
+      {{ end }}
 
       <div class="popup-menu-divider"></div>
 
@@ -232,6 +238,7 @@
         type="button"
         class="setlists-popup-item danger"
         hx-post="/setlists/delete"
+        {{ if not .User.Permissions.DeleteSetlists }}disabled{{ end }}
         hx-include="
           #selected-setlist-id,
           #selected-setlist-artwork-id,

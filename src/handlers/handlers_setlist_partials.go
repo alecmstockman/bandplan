@@ -391,6 +391,11 @@ func (h Handler) HandlerSetlistEditNotesPage(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	user := auth.User
 	band := auth.CurrentBand
 	setlistID := r.URL.Query().Get("setlist-id")
@@ -429,6 +434,11 @@ func (h Handler) HandlerSetlistSaveNotesPage(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	setlistID := r.FormValue("setlist-id")
 	notes := r.FormValue("notes")
 
@@ -452,6 +462,11 @@ func (h Handler) HandlerSetlistInfoEditNotes(w http.ResponseWriter, r *http.Requ
 	auth, err := HelperGetAuthContext(r)
 	if err != nil {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -488,6 +503,11 @@ func (h Handler) HandlerSetlistInfoSaveNotes(w http.ResponseWriter, r *http.Requ
 	auth, err := HelperGetAuthContext(r)
 	if err != nil {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -545,6 +565,11 @@ func (h Handler) HandlerSetlistEditInfoCard(w http.ResponseWriter, r *http.Reque
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -614,6 +639,11 @@ func (h Handler) HandlerSetlistSaveInfoCard(w http.ResponseWriter, r *http.Reque
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 

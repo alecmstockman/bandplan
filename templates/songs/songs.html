@@ -203,6 +203,7 @@
                       <button 
                         type="button" 
                         class="song-popup-item danger bp-button"
+                        {{ if not $.User.Permissions.DeleteSongs }}disabled{{ end }}
                         hx-post="/songs/song/delete"
                         hx-vals='{
                           "song-id": "{{ .SongID }}"
@@ -233,6 +234,7 @@
                         type="button" 
                         class="song-setlists-popup-item bp-button"
                         hx-post="/setlist/add"
+                        {{ if not $.User.Permissions.EditSetlists }}disabled{{ end }}
                         hx-vals='{
                           "setlist-id": "{{ .SetlistID }}",
                           "song-id": "{{ $songID }}"

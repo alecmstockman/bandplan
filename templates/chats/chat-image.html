@@ -1,5 +1,6 @@
 <div class="chats-content-box chat-settings-box">
   <form
+    data-artwork-form
     class="setlist-add-form"
     enctype="multipart/form-data"
     hx-post="/chat/image/save"
@@ -65,8 +66,7 @@
             hx-trigger="change"
             hx-encoding="multipart/form-data"
             hx-target="#setlist-artwork-section"
-            hx-swap="outerHTML"
-            hx-indicator="#artwork-upload-indicator">
+            hx-swap="outerHTML">
 
             <label
               for="artwork-path"
@@ -103,8 +103,7 @@
             hx-trigger="change"
             hx-encoding="multipart/form-data"
             hx-target="#setlist-artwork-section"
-            hx-swap="outerHTML"
-            hx-indicator="#artwork-upload-indicator">
+            hx-swap="outerHTML">
 
           <div class="setlist-add-cloud">
             {{ template "svg_cloud" . }}

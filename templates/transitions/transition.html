@@ -17,11 +17,15 @@
         <div class="song-header-title">Transition</div>
 
         <div class="song-header-right">
+          {{ if .User.Permissions.EditSetlists }}
           <a 
             class="song-header-right-button"
             href="/transition/edit?transition-id={{ .Transition.TransitionID }}&from=setlist&setlist-id={{ .SetlistID }}">
             {{ template "svg_edit" . }}
           </a>
+          {{ else }}
+          <button class="song-header-right-button" type="button" disabled>{{ template "svg_edit" . }}</button>
+          {{ end }}
           <a 
             class="setlist-header-options">
             {{ template "svg_options" . }}

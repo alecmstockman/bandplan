@@ -115,6 +115,7 @@
 
   <button
     class="setlist-header-button-reorder reorder-save"
+    {{ if not .User.Permissions.EditSetlists }}disabled{{ end }}
     id="setlist-button-reorder"
     type="button"
     hx-swap-oob="true">

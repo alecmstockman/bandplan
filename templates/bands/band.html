@@ -36,6 +36,8 @@
           <div class="profile-overview-image">
             {{ if .CanEdit }}
               <form
+                data-artwork-form
+                data-artwork-immediate
                 class="profile-image-add-button"
                 action="/band/image/add"
                 method="post"

@@ -21,9 +21,15 @@
           {{ template "svg_back_large" . }}
         </a>
         <div class="setlist-header-title">Setlist Info</div>
+        {{ if .User.Permissions.EditSetlists }}
         <a class="setlist-header-options" href="/setlist/edit?setlist-id={{ .Setlist.SetlistID }}" aria-label="Edit setlist information">
           <svg aria-hidden="true"><use href="#pencil"/></svg>
         </a>
+        {{ else }}
+        <button class="setlist-header-options" type="button" aria-label="Edit setlist information" disabled>
+          <svg aria-hidden="true"><use href="#pencil"/></svg>
+        </button>
+        {{ end }}
       </header>
 
       <main class="setlist-info-content">
@@ -73,6 +79,7 @@
         class="setlist-info-icon-button"
         type="button"
         aria-label="Edit setlist notes"
+        {{ if not .User.Permissions.EditSetlists }}disabled{{ end }}
         hx-get="/setlist/info/notes/edit?setlist-id={{ .Setlist.SetlistID }}"
         hx-target="#setlist-info-notes"
         hx-swap="outerHTML">
@@ -101,7 +108,7 @@
 
     <div class="setlist-info-section-heading">
       <label id="notes-heading" for="setlist-info-notes-editor">Notes</label>
-      <button class="setlist-info-icon-button" type="submit" aria-label="Save setlist notes">
+      <button class="setlist-info-icon-button" type="submit" aria-label="Save setlist notes" {{ if not .User.Permissions.EditSetlists }}disabled{{ end }}>
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>
       </button>
     </div>

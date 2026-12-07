@@ -162,6 +162,7 @@
           <div id="songs-add-right">
             <button 
               id="songs-add-save"
+              {{ if not .User.Permissions.EditSetlists }}disabled{{ end }}
               type="submit">
               Save
             </button>

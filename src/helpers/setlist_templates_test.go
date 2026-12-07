@@ -61,3 +61,55 @@ func TestSetlistSongCardMenuOutsideLink(t *testing.T) {
 		}
 	}
 }
+
+func TestSetlistPermissionButtons(t *testing.T) {
+	t.Chdir("../..")
+	tmpl := HelperParseTemplates()
+	buttons := regexp.MustCompile(`(?s)<button\b[^>]*>`)
+	for _, allowed := range []bool{false, true} {
+		page := models.SetlistPage{
+			User: models.User{
+				TimeZone: "UTC",
+				Permissions: models.Permissions{
+					CreateSetlists: allowed,
+					EditSetlists:   allowed,
+					DeleteSetlists: allowed,
+				},
+			},
+			Setlist: models.Setlist{
+				SetlistID: "setlist-id",
+				Items: []models.SetlistItem{
+					{ItemType: models.SetlistItemSong, Song: &models.Song{SongID: "song-id"}},
+					{ItemType: models.SetlistItemTransition, Transition: &models.Transition{TransitionID: "transition-id"}},
+					{ItemType: models.SetlistItemBreak, Break: &models.Break{BreakID: "break-id"}},
+				},
+			},
+		}
+		for _, name := range []string{"setlist.html", "setlist-info.html", "setlist_items", "setlist_info_notes", "setlist-reorder", "setlist-edit.html"} {
+			t.Run(name+map[bool]string{false: "/denied", true: "/allowed"}[allowed], func(t *testing.T) {
+				var output bytes.Buffer
+				if err := tmpl.ExecuteTemplate(&output, name, page); err != nil {
+					t.Fatalf("render template: %v", err)
+				}
+				checked := 0
+				for _, button := range buttons.FindAllString(output.String(), -1) {
+					if !strings.Contains(button, `hx-post="/setlist`) &&
+						!strings.Contains(button, `hx-get="/setlist/item/edit`) &&
+						!strings.Contains(button, `hx-get="/setlist/info/notes/edit`) &&
+						!strings.Contains(button, `id="setlist-button-add"`) &&
+						!strings.Contains(button, `id="setlist-button-reorder"`) &&
+						!(name == "setlist-edit.html" && strings.Contains(button, `type="submit"`)) {
+						continue
+					}
+					checked++
+					if disabled := strings.Contains(button, "disabled"); disabled == allowed {
+						t.Errorf("allowed=%v: unexpected disabled state: %s", allowed, button)
+					}
+				}
+				if checked == 0 {
+					t.Fatal("no permission-controlled buttons checked")
+				}
+			})
+		}
+	}
+}

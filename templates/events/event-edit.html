@@ -10,6 +10,7 @@
 
       <div class="event-create-content-box">
         <form
+          data-artwork-form
           id="event-edit-form"
           class="setlist-add-form"
           method="post"
@@ -65,8 +66,7 @@
                       hx-trigger="change"
                       hx-encoding="multipart/form-data"
                       hx-target="#event-image-section"
-                      hx-swap="outerHTML"
-                      hx-indicator="#artwork-upload-indicator">
+                      hx-swap="outerHTML">
 
                     <label for="artwork-path" class="artwork-change-button">
                       Choose Image
@@ -94,8 +94,7 @@
                     hx-trigger="change"
                     hx-encoding="multipart/form-data"
                     hx-target="#event-image-section"
-                    hx-swap="outerHTML"
-                    hx-indicator="#artwork-upload-indicator">
+                    hx-swap="outerHTML">
 
                   <div class="setlist-add-cloud">
                     {{ template "svg_cloud" . }}

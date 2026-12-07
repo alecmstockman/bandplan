@@ -58,6 +58,7 @@
               <button
                 class="setlist-popup-item setlist-popup-edit"
                 type="button"
+                {{ if not $.User.Permissions.EditSetlists }}disabled{{ end }}
                 onclick="toggleItemCardMenu(event, 'item-card-song-{{ .Song.SongID }}')">
                 Edit
               </button>
@@ -210,13 +211,15 @@
               <button
                 class="setlist-popup-item setlist-popup-edit"
                 type="button"
+                {{ if not $.User.Permissions.EditSetlists }}disabled{{ end }}
                 onclick="toggleItemCardMenu(event, 'item-card-transition-{{ .Transition.TransitionID }}')">
                 Edit
               </button>
               <button
                 type="button" 
                 class="setlist-popup-item danger"
-                hx-post="/setlist/transition/delete"
+                  hx-post="/setlist/transition/delete"
+                  {{ if not $.User.Permissions.EditSetlists }}disabled{{ end }}
                 hx-vals='{
                   "transition-id": "{{ .Transition.TransitionID }}",
                   "setlist-id": "{{ $.Setlist.SetlistID }}",
@@ -370,13 +373,15 @@
             <button
               class="setlist-popup-item setlist-popup-edit"
               type="button" disabled
+              {{ if not $.User.Permissions.EditSetlists }}disabled{{ end }}
               onclick="toggleItemCardMenu(event, 'item-card-break-{{ .Break.BreakID }}')">
               Edit
             </button>
             <button
               type="button"
               class="setlist-popup-item danger"
-              hx-post="/setlist/delete/break"
+                hx-post="/setlist/delete/break"
+                {{ if not $.User.Permissions.EditSetlists }}disabled{{ end }}
               hx-vals='{
                 "setlist-item-id": "{{ .ID }}",
                 "setlist-id": "{{ $.Setlist.SetlistID }}"

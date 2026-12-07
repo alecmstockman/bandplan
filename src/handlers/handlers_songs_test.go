@@ -101,6 +101,49 @@ func TestHandlerSongsAdd_CreatePermissionRequired(t *testing.T) {
 	}
 }
 
+func TestHandlerSongDelete_DeletePermissionRequired(t *testing.T) {
+	for _, isAdmin := range []bool{false, true} {
+		name := "member"
+		if isAdmin {
+			name = "admin"
+		}
+		t.Run(name, func(t *testing.T) {
+			request := httptest.NewRequest(http.MethodPost, "/songs/song/delete", nil)
+			request = request.WithContext(context.WithValue(
+				request.Context(),
+				AuthContextKey,
+				AuthContext{User: models.User{IsAdmin: isAdmin}},
+			))
+			recorder := httptest.NewRecorder()
+
+			Handler{}.HandlerSongDelete(recorder, request)
+
+			if recorder.Code != http.StatusForbidden {
+				t.Fatalf("status code = %d; want %d", recorder.Code, http.StatusForbidden)
+			}
+			if redirect := recorder.Header().Get("HX-Redirect"); redirect != "" {
+				t.Errorf("unexpected redirect: %q", redirect)
+			}
+		})
+	}
+}
+
+func TestHandlerSongDelete_WithPermissionValidatesSongID(t *testing.T) {
+	request := httptest.NewRequest(http.MethodPost, "/songs/song/delete", nil)
+	request = request.WithContext(context.WithValue(
+		request.Context(),
+		AuthContextKey,
+		AuthContext{User: models.User{Permissions: models.Permissions{DeleteSongs: true}}},
+	))
+	recorder := httptest.NewRecorder()
+
+	Handler{}.HandlerSongDelete(recorder, request)
+
+	if recorder.Code != http.StatusBadRequest {
+		t.Fatalf("status code = %d; want %d", recorder.Code, http.StatusBadRequest)
+	}
+}
+
 func TestHandlerSongsAdd_MissingSongTitle(t *testing.T) {
 
 	var body bytes.Buffer

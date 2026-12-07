@@ -35,6 +35,8 @@
           <div class="profile-overview-image">
             {{ if .CanEdit }}
               <form
+                data-artwork-form
+                data-artwork-immediate
                 class="profile-image-add-button"
                 action="/band/image/add"
                 method="post"
@@ -89,6 +91,7 @@
 
         <div class="profile-lower-content-box">
           <form
+            data-artwork-form
             id="band-update-form"
             class="profile-info-card"
             action="/band/update"

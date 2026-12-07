@@ -85,6 +85,11 @@ func (h Handler) HandlerTransitionCreatePage(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	user := auth.User
 	band := auth.CurrentBand
 	setlistID := r.URL.Query().Get("setlist-id")
@@ -117,6 +122,11 @@ func (h Handler) HandlerTransitionSave(w http.ResponseWriter, r *http.Request) {
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -234,6 +244,11 @@ func (h Handler) HandlerDeleteTransition(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	setlistID := r.FormValue("setlist-id")
 	transitionID := r.FormValue("transition-id")
 
@@ -298,6 +313,11 @@ func (h Handler) HandlerTransitionEditPage(w http.ResponseWriter, r *http.Reques
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -368,6 +388,11 @@ func (h Handler) HandlerTransitionUpdate(w http.ResponseWriter, r *http.Request)
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !auth.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 

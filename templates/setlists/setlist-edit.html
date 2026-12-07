@@ -11,6 +11,7 @@
     <div class="setlists-content-box">
 
       <form
+        data-artwork-form
         class="setlist-add-form"
         action="/setlist/update"
         method="post"
@@ -34,6 +35,7 @@
           <button
             class="setlist-add-header-right"
             type="submit"
+            {{ if not .User.Permissions.EditSetlists }}disabled{{ end }}
             aria-label="Save setlist">
             {{ template "svg_add" . }}
           </button>
@@ -109,6 +111,7 @@
                   id="artwork-path"
                   class="field-row-input-artwork"
                   type="file"
+                  {{ if not .User.Permissions.EditSetlists }}disabled{{ end }}
                   name="artwork-path"
                   accept="image/jpeg,image/png,image/webp"
                   hx-post="/setlists/temp-art/add"
@@ -126,6 +129,7 @@
                 <button
                   type="button"
                   class="artwork-remove-button"
+                  {{ if not .User.Permissions.EditSetlists }}disabled{{ end }}
                   hx-delete="/setlists/temp-art/delete"
                   hx-vals='{
                       "artwork-id": "{{ .Setlist.ArtworkID }}"
@@ -146,6 +150,7 @@
                 id="artwork-path"
                 class="field-row-input-artwork"
                 type="file"
+                {{ if not .User.Permissions.EditSetlists }}disabled{{ end }}
                 name="artwork-path"
                 accept="image/jpeg,image/png,image/webp"
                 hx-post="/setlists/temp-art/add"

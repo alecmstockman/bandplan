@@ -110,6 +110,7 @@
             <button 
               type="button" 
               class="song-popup-item danger"
+              {{ if not $.User.Permissions.DeleteSongs }}disabled{{ end }}
               hx-post="/song/delete"
               hx-vals='{"song-id": "{{ .SongID }}"}'
               hx-target=".content-box"

@@ -488,6 +488,7 @@
             type="button" 
             class="song-setlists-popup-item bp-button"
             hx-post="/setlist/add"
+            {{ if not $.User.Permissions.EditSetlists }}disabled{{ end }}
             hx-vals='{
               "setlist-id": "{{ .SetlistID }}",
               "song-id": "{{ $.Song.SongID }}"
@@ -542,7 +543,7 @@
         hx-swap="none">
         <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
         <input type="hidden" name="song-id" value="{{ .Song.SongID }}">
-        <button class="setlist-popup-item danger" type="submit">
+        <button class="setlist-popup-item danger" type="submit" {{ if not .User.Permissions.DeleteSongs }}disabled{{ end }}>
           Delete Song
         </button>
       </form>
