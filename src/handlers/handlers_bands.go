@@ -468,7 +468,7 @@ func (h Handler) HandlerBandImageAdd(w http.ResponseWriter, r *http.Request) {
 
 	if band.ProfileImageID != "" {
 		if err := h.Services.ServiceDeleteBandImageVersions(r.Context(), band.ProfileImageID, band.Slug); err != nil {
-			slog.Error(
+			slog.Warn(
 				"unable to delete old band profile images",
 				"request_id", requestlog.GetRequestID(r.Context()),
 				"band_id", band.BandID,

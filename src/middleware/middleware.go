@@ -5,6 +5,7 @@ import (
 	"bandplan/src/helpers"
 	requestlog "bandplan/src/logging"
 	"context"
+	"database/sql"
 	"errors"
 	"log/slog"
 	"net"
@@ -28,7 +29,7 @@ func RequireAuth(next http.Handler) http.Handler {
 				http.Redirect(w, r, "/band/create", http.StatusSeeOther)
 				return
 			}
-			slog.Error(
+			logAuthFailure(r, err,
 				"Unable to authorize user",
 				"request_id", requestlog.GetRequestID(r.Context()),
 				"path", r.URL.Path,
@@ -61,7 +62,7 @@ func RequireUser(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		user, err := handlers.HelperGetAuthenticatedUser(r)
 		if err != nil {
-			slog.Error(
+			logAuthFailure(r, err,
 				"middleware - RequireUser",
 				"request_id", requestlog.GetRequestID(r.Context()),
 				"path", r.URL.Path,
@@ -80,6 +81,14 @@ func RequireUser(next http.Handler) http.Handler {
 		ctx := context.WithValue(r.Context(), handlers.AuthContextKey, auth)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+func logAuthFailure(r *http.Request, err error, message string, args ...any) {
+	level := slog.LevelError
+	if errors.Is(err, http.ErrNoCookie) || errors.Is(err, sql.ErrNoRows) {
+		level = slog.LevelDebug
+	}
+	slog.Log(r.Context(), level, message, args...)
 }
 
 func MiddlewareRecover(next http.Handler) http.Handler {

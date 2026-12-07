@@ -304,7 +304,7 @@ func (h Handler) HandlerEventSave(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		if imageID != "" {
 			if cleanupErr := h.Services.ServiceDeleteEventImageVersions(r.Context(), imageID, band.Slug); cleanupErr != nil {
-				slog.Error(
+				slog.Warn(
 					"unable to clean up event image after event creation failure",
 					"request_id", requestlog.GetRequestID(r.Context()),
 					"image_id", imageID,
@@ -908,7 +908,7 @@ func (h Handler) HandlerEventUpdate(w http.ResponseWriter, r *http.Request) {
 		if newImageID != "" {
 			cleanupErr := h.Services.ServiceDeleteEventImageVersions(r.Context(), newImageID, band.Slug)
 			if cleanupErr != nil {
-				slog.Error(
+				slog.Warn(
 					"unable to clean up new event image after event update failure",
 					"request_id", requestlog.GetRequestID(r.Context()),
 					"image_id", newImageID,
@@ -945,7 +945,7 @@ func (h Handler) HandlerEventUpdate(w http.ResponseWriter, r *http.Request) {
 		} else if !imageInUse {
 			err = h.Services.ServiceDeleteEventImageVersions(r.Context(), oldImageID, band.Slug)
 			if err != nil {
-				slog.Error(
+				slog.Warn(
 					"unable to delete old event image",
 					"request_id", requestlog.GetRequestID(r.Context()),
 					"image_id", oldImageID,

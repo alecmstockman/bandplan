@@ -167,7 +167,7 @@ func (h Handler) HandlerSongTempArt(w http.ResponseWriter, r *http.Request) {
 				previousImageID,
 				auth.CurrentBand.Slug,
 			); deleteErr != nil {
-				slog.Error(
+				slog.Warn(
 					"unable to delete replaced temporary song artwork",
 					"request_id", requestlog.GetRequestID(r.Context()),
 					"image_id", previousImageID,
@@ -189,7 +189,7 @@ func (h Handler) HandlerSongTempArt(w http.ResponseWriter, r *http.Request) {
 			imageID,
 			auth.CurrentBand.Slug,
 		); deleteErr != nil {
-			slog.Error(
+			slog.Warn(
 				"unable to clean up temporary song artwork after render failure",
 				"request_id", requestlog.GetRequestID(r.Context()),
 				"image_id", imageID,
@@ -949,7 +949,7 @@ func (h Handler) HandlerSongUpdate(w http.ResponseWriter, r *http.Request) {
 
 	if artworkChanged && oldArtworkID != "" {
 		if err := h.Services.ServiceDeleteSongArtwork(r.Context(), oldArtworkID, oldArtworkPath, band); err != nil {
-			slog.Error(
+			slog.Warn(
 				"unable to delete replaced song artwork",
 				"request_id", requestlog.GetRequestID(r.Context()),
 				"song_id", songID,

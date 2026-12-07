@@ -2,13 +2,11 @@ package handlers
 
 import (
 	"errors"
-	"log/slog"
 	"net/http"
 	"net/url"
 
 	"bandplan/src/database"
 	"bandplan/src/helpers"
-	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
 	"bandplan/src/services"
 )
@@ -45,12 +43,6 @@ func HelperGetAuthenticatedUser(r *http.Request) (models.User, error) {
 
 	user, err := database.SessionsTableGetUserByToken(tokenHash)
 	if err != nil {
-		slog.Error(
-			"unable to get session by token",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
 		return models.User{}, err
 	}
 

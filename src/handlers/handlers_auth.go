@@ -1079,12 +1079,17 @@ func (h Handler) HandlerEmailVerification(w http.ResponseWriter, r *http.Request
 			return
 		}
 
+		if errors.Is(err, sql.ErrNoRows) {
+			http.Error(w, "Invalid verification request", http.StatusBadRequest)
+			return
+		}
+
 		slog.Error(
 			"unable to validate email verification token",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"error", err,
 		)
-		http.Error(w, "Unable to validate user", http.StatusBadRequest)
+		http.Error(w, "Unable to validate user", http.StatusInternalServerError)
 		return
 	}
 
