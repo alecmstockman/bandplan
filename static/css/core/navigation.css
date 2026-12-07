@@ -417,6 +417,10 @@
     padding: 0;
 }
 
+#header-center-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.8);
+}
+
 #header-center-dialog:focus-visible {
     border: none;
     outline: none;
