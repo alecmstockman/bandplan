@@ -76,6 +76,15 @@ func handleLimited(mux *http.ServeMux, pattern string, handler http.HandlerFunc,
 }
 
 func main() {
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+		ReplaceAttr: func(groups []string, attr slog.Attr) slog.Attr {
+			if len(groups) == 0 && attr.Key == slog.MessageKey {
+				attr.Key = "message"
+			}
+			return attr
+		},
+	})))
+
 	slog.Info("server starting")
 
 	database.DB = database.ConnectDB()
