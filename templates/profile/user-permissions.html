@@ -58,26 +58,6 @@
 
 
         <div id="user-permissions-options-box">
-          <section class="user-permissions-section">
-            <div class="settings-section-title">
-              Member
-            </div>
-
-            <div class="user-permissions-card-remove">
-
-              <button
-                class="user-permissions-action user-permissions-action-danger"
-                formaction="/band/member/remove"
-                formmethod="post"
-                type="submit"
-                onclick="return confirm('Remove this user from the band? They will also lose access to its chats.')">
-                <span class="user-permissions-action-icon" aria-hidden="true">
-                  {{ template "svg_trash" . }}
-                </span>
-                <span>Remove User</span>
-              </button>
-            </div>
-          </section>
 
           <section class="user-permissions-section">
             <div class="settings-section-title">
@@ -217,6 +197,27 @@
                 </label>
               </dt>
               </dl>
+            </div>
+          </section>
+
+          <section class="user-permissions-section">
+            <div class="settings-section-title">
+              Member
+            </div>
+
+            <div class="user-permissions-card-remove">
+
+              <button
+                class="user-permissions-action user-permissions-action-danger"
+                formaction="/band/member/remove"
+                formmethod="post"
+                type="submit"
+                onclick="return confirm('Remove this user from the band? They will also lose access to its chats.')">
+                <span class="user-permissions-action-icon" aria-hidden="true">
+                  {{ template "svg_trash" . }}
+                </span>
+                <span>Remove User</span>
+              </button>
             </div>
           </section>
         </div>
