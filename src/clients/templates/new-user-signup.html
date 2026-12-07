@@ -3,9 +3,14 @@
   <body>
     <h1>New BandPlan signup</h1>
 
-    <p><strong>Name:</strong> {{ .DisplayName }}</p>
+    <p><strong>Name:</strong> {{ .FirstName }} {{ .LastName }}</p>
+    <p><strong>Display name:</strong> {{ .DisplayName }}</p>
+    <p><strong>User ID:</strong> {{ .UserID }}</p>
     <p><strong>Email:</strong> {{ .Email }}</p>
+    <p><strong>Timezone:</strong> {{ if .TimeZone }}{{ .TimeZone }}{{ else }}Not provided{{ end }}</p>
+    <p><strong>Band admin:</strong> {{ if .IsAdmin }}Yes{{ else }}No{{ end }}</p>
     <p><strong>Band:</strong> {{ .BandName }}</p>
-    <p><strong>Created At:</strong> {{ .CreatedAt }}</p>
+    <p><strong>Band ID:</strong> {{ .BandID }}</p>
+    <p><strong>Created at:</strong> {{ .FormattedCreatedAt }}</p>
   </body>
 </html>

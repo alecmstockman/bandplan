@@ -843,7 +843,7 @@ func (h Handler) HandlerBandJoin(w http.ResponseWriter, r *http.Request) {
 		accessCodeHash,
 	)
 	if errors.Is(err, database.ErrAccessCodeExpired) {
-		http.Error(w, "Access code is invalid or expired", http.StatusGone)
+		http.Error(w, "This invite code is invalid or has already been used. Ask your band admin for a new code.", http.StatusGone)
 		return
 	}
 	if errors.Is(err, database.ErrBandAlreadyJoined) {

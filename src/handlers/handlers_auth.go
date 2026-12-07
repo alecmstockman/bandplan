@@ -554,7 +554,7 @@ func (h Handler) HandlerRegisterPassword(w http.ResponseWriter, r *http.Request)
 	}
 
 	if bandID != "" {
-		_, err = database.BandsTableGetBandByBandID(bandID)
+		band, err := database.BandsTableGetBandByBandID(bandID)
 		if err != nil {
 			slog.Error(
 				"unable to load band",
@@ -573,22 +573,6 @@ func (h Handler) HandlerRegisterPassword(w http.ResponseWriter, r *http.Request)
 			return
 		}
 
-		data := models.NewUserSignupData{
-			DisplayName: newUser.DisplayName,
-			Email:       user.Email,
-			BandName:    bandName,
-			CreatedAt:   time.Now(),
-		}
-
-		err = clients.NewUserSignup(data)
-		if err != nil {
-			slog.Error(
-				"unable to sent new user email",
-				"request_id", requestlog.GetRequestID(r.Context()),
-				"error", err,
-			)
-		}
-
 		_, err = database.RegisterNewBandUser(r.Context(), newUser, bandID, chatID, user.RegistrationTokenHash, user.AccessCodeHash)
 		if err != nil {
 			slog.Error(
@@ -599,6 +583,26 @@ func (h Handler) HandlerRegisterPassword(w http.ResponseWriter, r *http.Request)
 			)
 			writeRegistrationError(w, err)
 			return
+		}
+
+		data := models.NewUserSignupData{
+			UserID:      newUser.UserID,
+			FirstName:   newUser.FirstName,
+			LastName:    newUser.LastName,
+			DisplayName: newUser.DisplayName,
+			Email:       newUser.Email,
+			TimeZone:    newUser.TimeZone,
+			IsAdmin:     newUser.IsAdmin,
+			BandName:    band.Name,
+			BandID:      band.BandID,
+			CreatedAt:   time.Now(),
+		}
+		if err := clients.NewUserSignup(data); err != nil {
+			slog.Error(
+				"unable to send new user email",
+				"request_id", requestlog.GetRequestID(r.Context()),
+				"error", err,
+			)
 		}
 
 		h.clearRegistrationCookie(w)
@@ -641,22 +645,6 @@ func (h Handler) HandlerRegisterPassword(w http.ResponseWriter, r *http.Request)
 
 		newUser.IsAdmin = true
 
-		data := models.NewUserSignupData{
-			DisplayName: newUser.DisplayName,
-			Email:       user.Email,
-			BandName:    bandName,
-			CreatedAt:   time.Now(),
-		}
-
-		err = clients.NewUserSignup(data)
-		if err != nil {
-			slog.Error(
-				"unable to sent new user email",
-				"request_id", requestlog.GetRequestID(r.Context()),
-				"error", err,
-			)
-		}
-
 		err = database.RegisterInitialUserBandAndChat(r.Context(), newUser, newBand, user.RegistrationTokenHash)
 		if err != nil {
 			slog.Error(
@@ -667,6 +655,26 @@ func (h Handler) HandlerRegisterPassword(w http.ResponseWriter, r *http.Request)
 			)
 			writeRegistrationError(w, err)
 			return
+		}
+
+		data := models.NewUserSignupData{
+			UserID:      newUser.UserID,
+			FirstName:   newUser.FirstName,
+			LastName:    newUser.LastName,
+			DisplayName: newUser.DisplayName,
+			Email:       newUser.Email,
+			TimeZone:    newUser.TimeZone,
+			IsAdmin:     newUser.IsAdmin,
+			BandName:    newBand.Name,
+			BandID:      newBand.BandID,
+			CreatedAt:   time.Now(),
+		}
+		if err := clients.NewUserSignup(data); err != nil {
+			slog.Error(
+				"unable to send new user email",
+				"request_id", requestlog.GetRequestID(r.Context()),
+				"error", err,
+			)
 		}
 
 		h.clearRegistrationCookie(w)

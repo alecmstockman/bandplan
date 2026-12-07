@@ -38,9 +38,15 @@ type UserRegistration struct {
 }
 
 type NewUserSignupData struct {
+	UserID      string
+	FirstName   string
+	LastName    string
 	DisplayName string
 	Email       string
+	TimeZone    string
+	IsAdmin     bool
 	BandName    string
+	BandID      string
 	CreatedAt   time.Time
 }
 

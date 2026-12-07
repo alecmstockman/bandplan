@@ -118,15 +118,37 @@ var newUserSignupTemplate = template.Must(
 	template.ParseFS(emailTemplateFiles, "templates/new-user-signup.html"),
 )
 
-func NewUserSignup(data models.NewUserSignupData) error {
+func renderNewUserSignupEmail(data models.NewUserSignupData) (string, error) {
+	location, err := time.LoadLocation(data.TimeZone)
+	if data.TimeZone == "" || err != nil {
+		location = time.UTC
+	}
+
 	var body bytes.Buffer
 
 	if err := newUserSignupTemplate.ExecuteTemplate(
 		&body,
 		"new-user-signup.html",
-		data,
+		struct {
+			models.NewUserSignupData
+			FormattedCreatedAt string
+		}{
+			NewUserSignupData: data,
+			FormattedCreatedAt: data.CreatedAt.In(location).Format(
+				"January 2, 2006 at 3:04 PM MST",
+			),
+		},
 	); err != nil {
-		return fmt.Errorf("render new-user signup email: %w", err)
+		return "", fmt.Errorf("render new-user signup email: %w", err)
+	}
+
+	return body.String(), nil
+}
+
+func NewUserSignup(data models.NewUserSignupData) error {
+	body, err := renderNewUserSignupEmail(data)
+	if err != nil {
+		return err
 	}
 
 	client := resend.NewClient(os.Getenv("RESEND_API_KEY"))
@@ -135,7 +157,7 @@ func NewUserSignup(data models.NewUserSignupData) error {
 		From:    os.Getenv("EMAIL_FROM"),
 		To:      []string{"bandplanapp@gmail.com"},
 		Subject: "BandPlan: New User Signup",
-		Html:    body.String(),
+		Html:    body,
 	})
 	if err != nil {
 		return fmt.Errorf("send new-user signup email: %w", err)
