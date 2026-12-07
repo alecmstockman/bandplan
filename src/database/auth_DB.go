@@ -5,13 +5,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
 
 	"github.com/google/uuid"
 )
 
 func RegisterInitialUserBandAndChat(ctx context.Context, user models.User, band models.Band, registrationTokenHash string) error {
-	log.Println("RegisterInitialUserBandAndChat")
 
 	tx, err := DB.BeginTx(ctx, nil)
 	if err != nil {
@@ -242,7 +240,6 @@ func RegisterInitialUserBandAndChat(ctx context.Context, user models.User, band 
 }
 
 func RegisterNewBandUser(ctx context.Context, user models.User, bandID, chatID, registrationTokenHash, accessCodeHash string) (string, error) {
-	log.Println("- RegisterNewBandUser")
 
 	tx, err := DB.BeginTx(ctx, nil)
 	if err != nil {

@@ -11,7 +11,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"log"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -362,7 +361,10 @@ func (h Handler) HandlerEventSave(w http.ResponseWriter, r *http.Request) {
 				if err := h.Services.SendPushToUser(ctx, userID, models.PushEventCreated, createdEvent.EventID); err != nil {
 					slog.Warn(
 						"unable to send event created push",
+						"request_id", requestlog.GetRequestID(r.Context()),
 						"user_id", userID,
+						"band_id", band.BandID,
+						"event_id", createdEvent.EventID,
 						"error", err,
 					)
 				}
@@ -396,7 +398,9 @@ func (h Handler) HandlerEventDelete(w http.ResponseWriter, r *http.Request) {
 		slog.Error(
 			"unable to delete event",
 			"request_id", requestlog.GetRequestID(r.Context()),
-			"event-id", eventID,
+			"event_id", eventID,
+			"band_id", band.BandID,
+			"user_id", user.UserID,
 			"path", r.URL.Path,
 			"method", r.Method,
 			"error", err,
@@ -434,7 +438,9 @@ func (h Handler) HandlerEventDeleteSeriesFuture(w http.ResponseWriter, r *http.R
 		slog.Error(
 			"unable to delete current and future events in series",
 			"request_id", requestlog.GetRequestID(r.Context()),
-			"event-id", eventID,
+			"event_id", eventID,
+			"band_id", auth.CurrentBand.BandID,
+			"user_id", auth.User.UserID,
 			"path", r.URL.Path,
 			"method", r.Method,
 			"error", err,
@@ -474,7 +480,9 @@ func (h Handler) HandlerEventDeleteSeriesAll(w http.ResponseWriter, r *http.Requ
 		slog.Error(
 			"unable to delete all events in series",
 			"request_id", requestlog.GetRequestID(r.Context()),
-			"event-id", eventID,
+			"event_id", eventID,
+			"band_id", auth.CurrentBand.BandID,
+			"user_id", auth.User.UserID,
 			"path", r.URL.Path,
 			"method", r.Method,
 			"error", err,
@@ -510,6 +518,8 @@ func (h Handler) HandlerEventPage(w http.ResponseWriter, r *http.Request) {
 		slog.Error(
 			"unable to get event",
 			"request_id", requestlog.GetRequestID(r.Context()),
+			"event_id", eventID,
+			"band_id", band.BandID,
 			"path", r.URL.Path,
 			"error", err,
 		)
@@ -575,13 +585,17 @@ func (h Handler) HandlerEventPage(w http.ResponseWriter, r *http.Request) {
 
 	err = h.Tmpl.ExecuteTemplate(w, "event.html", data)
 	if err != nil {
-		log.Println("   Unable to open events page: ", err)
+		slog.Error("unable to render event.html",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"event_id", eventID,
+			"band_id", band.BandID,
+			"error", err,
+		)
 		return
 	}
 }
 
 func (h Handler) HandlerEventAttendanceUpdate(w http.ResponseWriter, r *http.Request) {
-	fmt.Println("\n- HandlerEventAttendanceUpdate")
 
 	auth, err := HelperGetAuthContext(r)
 	if err != nil {
@@ -1015,7 +1029,11 @@ func (h Handler) HandlerEventTempArt(w http.ResponseWriter, r *http.Request) {
 
 	err = r.ParseMultipartForm(10 << 20)
 	if err != nil {
-		log.Println("   Error parsing from while creating a new event: ", err)
+		slog.Warn("unable to parse event image form",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"band_id", band.BandID,
+			"error", err,
+		)
 		http.Error(w, "Unable to parse from", http.StatusBadRequest)
 		return
 	}
@@ -1028,12 +1046,19 @@ func (h Handler) HandlerEventTempArt(w http.ResponseWriter, r *http.Request) {
 	file, _, err := r.FormFile("image-path")
 	if err != nil {
 		if err != http.ErrMissingFile {
-			log.Println("   Unable to read image file:", err)
+			slog.Warn("unable to read event image file",
+				"request_id", requestlog.GetRequestID(r.Context()),
+				"band_id", band.BandID,
+				"error", err,
+			)
 			http.Error(w, "Unable to read image", http.StatusBadRequest)
 			return
 		}
 
-		log.Println("   No event image uploaded")
+		slog.Debug("no event image uploaded",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"band_id", band.BandID,
+		)
 	} else {
 		defer file.Close()
 
@@ -1044,6 +1069,8 @@ func (h Handler) HandlerEventTempArt(w http.ResponseWriter, r *http.Request) {
 			slog.Error(
 				"unable to save temp image",
 				"request_id", requestlog.GetRequestID(r.Context()),
+				"image_id", imageID,
+				"band_id", band.BandID,
 				"path", r.URL.Path,
 				"error", err,
 			)
@@ -1059,6 +1086,14 @@ func (h Handler) HandlerEventTempArt(w http.ResponseWriter, r *http.Request) {
 
 	err = h.Tmpl.ExecuteTemplate(w, "event_image_preview", data)
 	if err != nil {
+		slog.Error(
+			"unable to execute event_image_preview",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"image_id", imageID,
+			"band_id", band.BandID,
+			"path", r.URL.Path,
+			"error", err,
+		)
 		http.Error(w, "Unable to render preview", http.StatusInternalServerError)
 		return
 	}
@@ -1101,7 +1136,11 @@ func (h Handler) HandlerEventTempArtDelete(w http.ResponseWriter, r *http.Reques
 
 	err = h.Tmpl.ExecuteTemplate(w, "event_image_reset", data)
 	if err != nil {
-		log.Println("   Unable to exececute : ", err)
+		slog.Error("unable to render event_image_reset",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"band_id", band.BandID,
+			"error", err,
+		)
 		http.Error(w, "Unable to render preview", http.StatusInternalServerError)
 		return
 	}
@@ -1150,7 +1189,12 @@ func (h Handler) HandlerEventShareEmailOptions(w http.ResponseWriter, r *http.Re
 		auth.CurrentBand.BandID,
 	)
 	if err != nil {
-		log.Println("   Unable to get band members: ", err)
+		slog.Error("unable to load band members for event email options",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"event_id", event.EventID,
+			"band_id", band.BandID,
+			"error", err,
+		)
 		http.Error(w, "Unable to get band members", http.StatusInternalServerError)
 		return
 	}
@@ -1164,13 +1208,17 @@ func (h Handler) HandlerEventShareEmailOptions(w http.ResponseWriter, r *http.Re
 	}
 
 	if err := h.Tmpl.ExecuteTemplate(w, "event_share_email_options", data); err != nil {
-		log.Println("   Unable to render event share email options: ", err)
+		slog.Error("unable to render event_share_email_options",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"event_id", event.EventID,
+			"band_id", band.BandID,
+			"error", err,
+		)
 		http.Error(w, "Unable to load email options", http.StatusInternalServerError)
 	}
 }
 
 func (h Handler) HandlerEventShareEmail(w http.ResponseWriter, r *http.Request) {
-	fmt.Println("\n- HandlerEventShareEmail")
 
 	auth, err := HelperGetAuthContext(r)
 	if err != nil {
@@ -1184,8 +1232,6 @@ func (h Handler) HandlerEventShareEmail(w http.ResponseWriter, r *http.Request) 
 	}
 	user := auth.User
 	band := auth.CurrentBand
-
-	fmt.Printf("\nband: \n%+v", band)
 
 	members, err := database.BandMembersGetMembersByBandID(band.BandID)
 	if err != nil {

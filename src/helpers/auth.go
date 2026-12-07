@@ -46,7 +46,6 @@ func HelperGetAuthenticatedUserAndBand(r *http.Request) (models.User, models.Ban
 		return user, band, nil
 	}
 	if !errors.Is(err, sql.ErrNoRows) || user.UserID == "" {
-		log.Println("   Unable to get users by token: ", err)
 		return models.User{}, models.Band{}, err
 	}
 
@@ -55,7 +54,6 @@ func HelperGetAuthenticatedUserAndBand(r *http.Request) (models.User, models.Ban
 		if errors.Is(err, sql.ErrNoRows) {
 			return user, models.Band{}, ErrNoBand
 		}
-		log.Println("   Unable to get fallback band by user ID: ", err)
 		return models.User{}, models.Band{}, err
 	}
 

@@ -12,7 +12,7 @@ import (
 	"context"
 	"encoding/hex"
 	"errors"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
@@ -29,8 +29,8 @@ var messages []string
 func handleAuth(mux *http.ServeMux, pattern string, handler http.HandlerFunc) {
 	mux.Handle(
 		pattern,
-		middleware.MiddlewareRecover(
-			middleware.RequestID(
+		middleware.RequestID(
+			middleware.MiddlewareRecover(
 				middleware.ClientIP(
 					middleware.RequireAuth(
 						middleware.RequestLogging(
@@ -46,8 +46,8 @@ func handleAuth(mux *http.ServeMux, pattern string, handler http.HandlerFunc) {
 func handleUser(mux *http.ServeMux, pattern string, handler http.HandlerFunc) {
 	mux.Handle(
 		pattern,
-		middleware.MiddlewareRecover(
-			middleware.RequestID(
+		middleware.RequestID(
+			middleware.MiddlewareRecover(
 				middleware.ClientIP(
 					middleware.RequireUser(
 						middleware.RequestLogging(handler),
@@ -61,8 +61,8 @@ func handleUser(mux *http.ServeMux, pattern string, handler http.HandlerFunc) {
 func handleLimited(mux *http.ServeMux, pattern string, handler http.HandlerFunc, limiter *middleware.Limiter) {
 	mux.Handle(
 		pattern,
-		middleware.MiddlewareRecover(
-			middleware.RequestID(
+		middleware.RequestID(
+			middleware.MiddlewareRecover(
 				middleware.ClientIP(
 					middleware.RequestLogging(
 						limiter.Middleware(
@@ -76,22 +76,24 @@ func handleLimited(mux *http.ServeMux, pattern string, handler http.HandlerFunc,
 }
 
 func main() {
-	log.Println("MAIN")
+	slog.Info("server starting")
 
 	database.DB = database.ConnectDB()
 	defer database.DB.Close()
 
 	if err := database.DB.Ping(); err != nil {
-		log.Fatal("Unable to connect to database:", err)
+		slog.Error("unable to connect to database", "error", err)
+		os.Exit(1)
 	}
 
-	log.Println("Database connection successful")
+	slog.Info("database connection successful")
 
 	tmpl := helpers.HelperParseTemplates()
 
 	r2Storage, err := storage.NewR2Storage(context.Background())
 	if err != nil {
-		log.Fatal("Unable to initialize R2 storage: ", err)
+		slog.Error("unable to initialize R2 storage", "error", err)
+		os.Exit(1)
 	}
 
 	hub := realtime.NewHub()
@@ -132,23 +134,27 @@ func main() {
 
 	key, err := hex.DecodeString(os.Getenv("CSRF_AUTH_KEY"))
 	if err != nil || len(key) != 32 {
-		log.Fatal("CSRF_AUTH_KEY must contain 64 hexadecimal characters")
+		slog.Error("CSRF_AUTH_KEY must contain 64 hexadecimal characters")
+		os.Exit(1)
 	}
 
 	appEnv := strings.ToLower(strings.TrimSpace(os.Getenv("APP_ENV")))
 	railwayDeployment := os.Getenv("RAILWAY_ENVIRONMENT_ID") != ""
 
 	if appEnv != "development" && appEnv != "production" {
-		log.Fatal("APP_ENV must be development or production")
+		slog.Error("APP_ENV must be development or production")
+		os.Exit(1)
 	}
 
 	csrfSecure, err := strconv.ParseBool(os.Getenv("CSRF_SECURE"))
 	if err != nil {
-		log.Fatal("CSRF_SECURE must be true or false")
+		slog.Error("CSRF_SECURE must be true or false")
+		os.Exit(1)
 	}
 
 	if (appEnv == "production" || railwayDeployment) && !csrfSecure {
-		log.Fatal("secure cookies are required in production")
+		slog.Error("secure cookies are required in production")
+		os.Exit(1)
 	}
 
 	h.SessionCookieSecure = csrfSecure
@@ -437,7 +443,7 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 	}
 
-	log.Printf("BandPlan listening on %s", address)
+	slog.Info("server listening", "address", address)
 
 	go func() {
 		<-ctx.Done()
@@ -449,13 +455,14 @@ func main() {
 		defer cancel()
 
 		if err := server.Shutdown(shutdownCtx); err != nil {
-			log.Printf("Server shutdown failed: %v", err)
+			slog.Error("server shutdown failed", "error", err)
 		}
 	}()
 
 	if err := server.ListenAndServe(); err != nil &&
 		!errors.Is(err, http.ErrServerClosed) {
-		log.Fatal("Server failed: ", err)
+		slog.Error("server failed", "error", err)
+		os.Exit(1)
 	}
 
 }

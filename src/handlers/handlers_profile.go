@@ -9,8 +9,6 @@ import (
 	"bandplan/src/services"
 	"database/sql"
 	"errors"
-	"fmt"
-	"log"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -70,8 +68,6 @@ func (h Handler) HandlerProfilePage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h Handler) HandlerMemberProfilePage(w http.ResponseWriter, r *http.Request) {
-
-	fmt.Println("\n- HandlerProfilePage")
 
 	auth, err := HelperGetAuthContext(r)
 	if err != nil {
@@ -133,8 +129,6 @@ func (h Handler) HandlerMemberProfilePage(w http.ResponseWriter, r *http.Request
 
 func (h Handler) HandlerProfileEditPage(w http.ResponseWriter, r *http.Request) {
 
-	fmt.Println("- HandlerProfileEditPage")
-
 	auth, err := HelperGetAuthContext(r)
 	if err != nil {
 		slog.Error(
@@ -169,14 +163,16 @@ func (h Handler) HandlerProfileEditPage(w http.ResponseWriter, r *http.Request) 
 
 	err = h.Tmpl.ExecuteTemplate(w, "profile-edit.html", data)
 	if err != nil {
-		log.Println("   Err getting profile pic page: ", err)
+		slog.Error("unable to render profile-edit.html",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"user_id", user.UserID,
+			"error", err,
+		)
 		return
 	}
 }
 
 func (h Handler) HandlerProfileUpdate(w http.ResponseWriter, r *http.Request) {
-
-	fmt.Println("- HandlerProfileUpdate")
 
 	auth, err := HelperGetAuthContext(r)
 	if err != nil {
@@ -523,7 +519,11 @@ func (h Handler) HandlerProfilePicAdd(w http.ResponseWriter, r *http.Request) {
 
 	file, _, err := r.FormFile("profile-image")
 	if err != nil {
-		log.Println("   Unable to upload profile picture: ", err)
+		slog.Warn("unable to read profile picture upload",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"user_id", user.UserID,
+			"error", err,
+		)
 		return
 	}
 	defer file.Close()
@@ -535,6 +535,8 @@ func (h Handler) HandlerProfilePicAdd(w http.ResponseWriter, r *http.Request) {
 		slog.Error(
 			"unable to save profile images",
 			"request_id", requestlog.GetRequestID(r.Context()),
+			"user_id", user.UserID,
+			"image_id", imageID,
 			"path", r.URL.Path,
 			"error", err,
 		)
@@ -544,17 +546,31 @@ func (h Handler) HandlerProfilePicAdd(w http.ResponseWriter, r *http.Request) {
 
 	err = database.UsersTableUpdateProfileImage(user.UserID, imageID, browserPath)
 	if err != nil {
-		log.Println("   Could not save image path to db: ", err)
+		slog.Error("unable to update profile image",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"user_id", user.UserID,
+			"image_id", imageID,
+			"error", err,
+		)
 		http.Error(w, "Cound not save image path to db", http.StatusInternalServerError)
 		return
 	}
 
 	err = h.Services.ServiceDeleteProfileImageVersions(r.Context(), oldImageID, user.Slug)
 	if err != nil {
-		log.Println("   Could not delete old image path from cloud: ", err)
+		slog.Warn("unable to delete previous profile image",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"user_id", user.UserID,
+			"image_id", oldImageID,
+			"error", err,
+		)
 	}
 
-	log.Println("   Saved file to users table and:", browserPath)
+	slog.Info("updated profile image",
+		"request_id", requestlog.GetRequestID(r.Context()),
+		"user_id", user.UserID,
+		"image_id", imageID,
+	)
 	http.Redirect(w, r, "/profile", http.StatusSeeOther)
 }
 
@@ -752,17 +768,22 @@ func (h Handler) HandlerAdmin(w http.ResponseWriter, r *http.Request) {
 	band := auth.CurrentBand
 
 	if user.IsAdmin == false {
-		log.Println("User is not an admin")
+		slog.Warn("admin page access denied",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"user_id", user.UserID,
+			"band_id", band.BandID,
+		)
 		http.Error(w, "Unable to get admin page", http.StatusForbidden)
 		return
 	}
 
 	bandMembers, err := database.BandMembersGetMembersByBandID(band.BandID)
 	if err != nil {
-		log.Println("   Unable to get band members from database: ", err)
 		slog.Error(
 			"Unable to get band members from database",
 			"request_id", requestlog.GetRequestID(r.Context()),
+			"band_id", band.BandID,
+			"user_id", user.UserID,
 			"path", r.URL.Path,
 			"error", err,
 		)
@@ -804,7 +825,6 @@ func (h Handler) HandlerAdmin(w http.ResponseWriter, r *http.Request) {
 			"path", r.URL.Path,
 			"error", err,
 		)
-		log.Println("   err getting admin page.html: ", err)
 		return
 	}
 	return
@@ -881,7 +901,6 @@ func (h Handler) HandlerUserPermisions(w http.ResponseWriter, r *http.Request) {
 	band := auth.CurrentBand
 
 	memberID := r.URL.Query().Get("user-id")
-	fmt.Println("member: ", memberID)
 
 	member, err := database.BandMembersTableGetMemberByID(memberID, band.BandID)
 	if err != nil {
@@ -894,7 +913,12 @@ func (h Handler) HandlerUserPermisions(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if user.IsAdmin == false {
-		log.Println("User is not an admin")
+		slog.Warn("user permissions page access denied",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"user_id", user.UserID,
+			"band_id", band.BandID,
+			"member_id", memberID,
+		)
 		http.Error(w, "Unable to get admin page", http.StatusForbidden)
 		return
 	}
@@ -911,10 +935,11 @@ func (h Handler) HandlerUserPermisions(w http.ResponseWriter, r *http.Request) {
 		slog.Error(
 			"err getting user-permissions.html",
 			"request_id", requestlog.GetRequestID(r.Context()),
+			"member_id", memberID,
+			"band_id", band.BandID,
 			"path", r.URL.Path,
 			"error", err,
 		)
-		log.Println("   err getting user-permissions.html: ", err)
 		return
 	}
 	return
@@ -937,7 +962,11 @@ func (h Handler) HandlerUserPermisionsUpdate(w http.ResponseWriter, r *http.Requ
 	band := auth.CurrentBand
 
 	if user.IsAdmin == false {
-		log.Println("User is not an admin")
+		slog.Warn("user permissions update denied",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"user_id", user.UserID,
+			"band_id", band.BandID,
+		)
 		http.Error(w, "Unable to update user permissions", http.StatusForbidden)
 		return
 	}

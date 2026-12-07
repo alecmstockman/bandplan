@@ -2,8 +2,8 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"log"
+	"log/slog"
 	"strings"
 
 	"bandplan/src/storage"
@@ -29,5 +29,9 @@ func main() {
 		panic(err)
 	}
 
-	fmt.Println("Upload Successful! - ", url)
+	slog.Info(
+		"successful R2 upload",
+		"url", url,
+	)
+
 }

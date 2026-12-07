@@ -11,9 +11,6 @@ import (
 
 func (s Service) GenerateSetlistPDF(bandName string, setlist models.Setlist, options models.SetlistPDFOptions) ([]byte, error) {
 
-	fmt.Println("- GenerateSetlistPDF")
-	fmt.Println("bandName: ", bandName)
-
 	pdf := gopdf.GoPdf{}
 
 	const pageWidth = 612.0

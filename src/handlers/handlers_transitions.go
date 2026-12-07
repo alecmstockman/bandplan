@@ -8,7 +8,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"log"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -62,7 +61,11 @@ func (h Handler) HandlerTransitionPage(w http.ResponseWriter, r *http.Request) {
 
 	err = h.Tmpl.ExecuteTemplate(w, "transition.html", data)
 	if err != nil {
-		log.Println("Unable to execute transition.html:", err)
+		slog.Error("unable to execute transition.html",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"transition_id", transitionID,
+			"error", err,
+		)
 		return
 	}
 
@@ -95,7 +98,11 @@ func (h Handler) HandlerTransitionCreatePage(w http.ResponseWriter, r *http.Requ
 
 	err = h.Tmpl.ExecuteTemplate(w, "transition-create.html", data)
 	if err != nil {
-		log.Println("   Err getting transitions-add page: ", err)
+		slog.Error("unable to execute transition-create.html",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"setlist_id", setlistID,
+			"error", err,
+		)
 		http.Redirect(w, r, "/setlists", http.StatusSeeOther)
 	}
 }
@@ -119,7 +126,10 @@ func (h Handler) HandlerTransitionSave(w http.ResponseWriter, r *http.Request) {
 
 	title := strings.TrimSpace(r.FormValue("transition-title"))
 	if title == "" {
-		log.Println("   songTitle entry was only spaces")
+		slog.Warn("transition title is empty",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"setlist_id", setlistID,
+		)
 		http.Redirect(w, r, "/transition/create", http.StatusSeeOther)
 		return
 	}
@@ -128,12 +138,18 @@ func (h Handler) HandlerTransitionSave(w http.ResponseWriter, r *http.Request) {
 
 	minutes, err := strconv.Atoi(r.FormValue("minutes"))
 	if err != nil {
-		log.Println("   Invalid entry for minutes: ", err)
+		slog.Warn("invalid transition minutes",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
 	}
 
 	seconds, err := strconv.Atoi(r.FormValue("seconds"))
 	if err != nil {
-		log.Println("   Invalid entry for seconds: ", err)
+		slog.Warn("invalid transition seconds",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
 	}
 	songLength := minutes*60 + seconds
 
@@ -190,7 +206,12 @@ func (h Handler) HandlerTransitionSave(w http.ResponseWriter, r *http.Request) {
 		user.UserID,
 	)
 	if err != nil {
-		log.Println("   Unable to save transition and attach it to the setlist: ", err)
+		slog.Error("unable to create transition and attach it to setlist",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"setlist_id", setlistID,
+			"band_id", band.BandID,
+			"error", err,
+		)
 		http.Error(w, "Unable to save transition", http.StatusInternalServerError)
 		return
 	}
@@ -218,12 +239,21 @@ func (h Handler) HandlerDeleteTransition(w http.ResponseWriter, r *http.Request)
 
 	position, err := strconv.Atoi(r.FormValue("position"))
 	if err != nil {
-		log.Println("   Unable to get transition position: ", err)
+		slog.Warn("invalid transition position",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"transition_id", transitionID,
+			"setlist_id", setlistID,
+			"error", err,
+		)
 		return
 	}
 
 	if setlistID == "" || transitionID == "" {
-		log.Print("   Invalid setlistID or SongID: ")
+		slog.Warn("missing setlist or transition ID",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"setlist_id", setlistID,
+			"transition_id", transitionID,
+		)
 		return
 	}
 
@@ -235,7 +265,14 @@ func (h Handler) HandlerDeleteTransition(w http.ResponseWriter, r *http.Request)
 		auth.User.UserID,
 	)
 	if err != nil {
-		log.Printf("   Unable to delete transition id %v to setlist: %v\n", transitionID, err)
+		slog.Error("unable to remove transition from setlist",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"transition_id", transitionID,
+			"setlist_id", setlistID,
+			"band_id", auth.CurrentBand.BandID,
+			"position", position,
+			"error", err,
+		)
 		http.Error(w, "Unable to delete transition to setlist", http.StatusInternalServerError)
 		return
 	}
@@ -284,7 +321,12 @@ func (h Handler) HandlerTransitionEditPage(w http.ResponseWriter, r *http.Reques
 			http.NotFound(w, r)
 			return
 		}
-		log.Println("   Unable to get transition: ", err)
+		slog.Error("unable to load transition for editing",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"transition_id", transitionID,
+			"band_id", band.BandID,
+			"error", err,
+		)
 		http.Error(w, "Could not get transition", http.StatusInternalServerError)
 		return
 	}
@@ -301,7 +343,11 @@ func (h Handler) HandlerTransitionEditPage(w http.ResponseWriter, r *http.Reques
 
 	err = h.Tmpl.ExecuteTemplate(w, "transition-edit.html", data)
 	if err != nil {
-		log.Println("   Unable to execute transition-edit.html: ", err)
+		slog.Error("unable to execute transition-edit.html",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"transition_id", transitionID,
+			"error", err,
+		)
 		http.Error(w, "Unable to load transition editor", http.StatusInternalServerError)
 	}
 }
@@ -341,7 +387,12 @@ func (h Handler) HandlerTransitionUpdate(w http.ResponseWriter, r *http.Request)
 			http.NotFound(w, r)
 			return
 		}
-		log.Println("   Unable to get transition: ", err)
+		slog.Error("unable to load transition for update",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"transition_id", transitionID,
+			"band_id", auth.CurrentBand.BandID,
+			"error", err,
+		)
 		http.Error(w, "Unable to get transition", http.StatusInternalServerError)
 		return
 	}
@@ -410,7 +461,12 @@ func (h Handler) HandlerTransitionUpdate(w http.ResponseWriter, r *http.Request)
 		auth.User.UserID,
 	)
 	if err != nil {
-		log.Println("   Unable to update transition: ", err)
+		slog.Error("unable to update transition",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"transition_id", transitionID,
+			"band_id", auth.CurrentBand.BandID,
+			"error", err,
+		)
 		http.Error(w, "Unable to update transition", http.StatusInternalServerError)
 		return
 	}

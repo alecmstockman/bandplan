@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"html"
 	"html/template"
-	"log"
+	"log/slog"
 	"net/url"
 	"os"
 	"strings"
@@ -31,7 +31,10 @@ func SendTestEmail() error {
 		return err
 	}
 
-	log.Printf("email sent: %s", sent.Id)
+	slog.Info("email sent",
+		"email_id", sent.Id,
+		"email_type", "test",
+	)
 	return nil
 }
 
@@ -107,7 +110,10 @@ func SendTestVerificationEmail() error {
 		return err
 	}
 
-	log.Printf("email sent: %s", sent.Id)
+	slog.Info("email sent",
+		"email_id", sent.Id,
+		"email_type", "test_verification",
+	)
 	return nil
 }
 
@@ -163,7 +169,10 @@ func NewUserSignup(data models.NewUserSignupData) error {
 		return fmt.Errorf("send new-user signup email: %w", err)
 	}
 
-	log.Printf("email sent: %s", sent.Id)
+	slog.Info("email sent",
+		"email_id", sent.Id,
+		"email_type", "new_user_signup",
+	)
 	return nil
 }
 
@@ -211,7 +220,12 @@ func AccountVericationEmail(data models.AccountVerificationPage) error {
 		return fmt.Errorf("send new-user verification email: %w", err)
 	}
 
-	log.Printf("email sent: %s", sent.Id)
+	slog.Info(
+		"email sent",
+		"email_id", sent.Id,
+		"email_type", "account_verification",
+	)
+
 	return nil
 }
 
@@ -257,7 +271,10 @@ func SendBandEmailVerification(data models.BandVerificationPage) error {
 		return fmt.Errorf("send band email verification: %w", err)
 	}
 
-	log.Printf("email sent: %s", sent.Id)
+	slog.Info("email sent",
+		"email_id", sent.Id,
+		"email_type", "band_verification",
+	)
 	return nil
 }
 
@@ -312,7 +329,12 @@ func SendFeedbackEmail(user models.User, bandID, feedback string) error {
 		return err
 	}
 
-	log.Printf("email sent: %s", sent.Id)
+	slog.Info("email sent",
+		"email_id", sent.Id,
+		"email_type", "feedback",
+		"user_id", user.UserID,
+		"band_id", bandID,
+	)
 	return nil
 }
 
@@ -344,7 +366,12 @@ func SendSetlistEmail(data models.SetlistEmailData) error {
 		if err != nil {
 			return fmt.Errorf("send setlist email to %s: %w", email, err)
 		}
-		log.Printf("email sent: %s", sent.Id)
+		slog.Info("email sent",
+			"email_id", sent.Id,
+			"email_type", "setlist_share",
+			"setlist_id", data.Setlist.SetlistID,
+			"band_id", data.Band.BandID,
+		)
 	}
 
 	return nil
@@ -477,7 +504,12 @@ func SendEventEmail(data models.EventEmailData) error {
 			return fmt.Errorf("send event email to %s: %w", email, err)
 		}
 
-		log.Printf("email sent: %s", sent.Id)
+		slog.Info("email sent",
+			"email_id", sent.Id,
+			"email_type", "event_share",
+			"event_id", data.Event.EventID,
+			"band_id", data.Band.BandID,
+		)
 	}
 
 	return nil
@@ -511,7 +543,10 @@ func SendPasswordResetEmail(data models.PasswordResetEmailData) error {
 	if err != nil {
 		return fmt.Errorf("send password reset email to %s: %w", data.Email, err)
 	}
-	log.Printf("email sent: %s", sent.Id)
+	slog.Info("email sent",
+		"email_id", sent.Id,
+		"email_type", "password_reset",
+	)
 
 	return nil
 }

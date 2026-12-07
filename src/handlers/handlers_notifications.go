@@ -7,7 +7,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -87,7 +86,6 @@ func (h Handler) HandlerNotificationsPage(w http.ResponseWriter, r *http.Request
 }
 
 func (h Handler) HandlerNotification(w http.ResponseWriter, r *http.Request) {
-	fmt.Println("- HandlerNotification")
 
 	auth, err := HelperGetAuthContext(r)
 	if err != nil {
@@ -136,7 +134,6 @@ func (h Handler) HandlerNotification(w http.ResponseWriter, r *http.Request) {
 	switch newNotif.Type {
 	case models.NotificationSongCreated, models.NotificationSongImported:
 		destination = "/song?song-id=" + itemID
-		fmt.Println("song created: ", destination)
 
 	case models.NotificationTaskAssigned:
 		_, err := database.TodoListsTableGetListByID(newNotif.ItemID, user.UserID, band.BandID)
@@ -172,7 +169,6 @@ func (h Handler) HandlerNotification(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h Handler) HandlerNotificationsMarkAllRead(w http.ResponseWriter, r *http.Request) {
-	fmt.Println("- HandlerNotification")
 
 	auth, err := HelperGetAuthContext(r)
 	if err != nil {
@@ -209,7 +205,6 @@ type pushSubscriptionRequest struct {
 }
 
 func (h Handler) HandlerPushSubscription(w http.ResponseWriter, r *http.Request) {
-	fmt.Println("- HandlerPushSubscription")
 
 	auth, err := HelperGetAuthContext(r)
 	if err != nil {

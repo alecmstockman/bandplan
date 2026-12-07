@@ -124,7 +124,7 @@ func (s Service) PasswordResetSendEmail(ctx context.Context, email string) error
 
 	user, err := database.UsersTableGetUserByEmail(normalizedEmail)
 	if err != nil {
-		return fmt.Errorf("Unable to get user")
+		return fmt.Errorf("Unable to get user: %w", err)
 	}
 
 	verified, err := database.UsersTableCheckEmailVerification(user.UserID)

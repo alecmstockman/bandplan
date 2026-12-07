@@ -2,13 +2,14 @@ package services
 
 import (
 	"bandplan/src/helpers"
+	requestlog "bandplan/src/logging"
 	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"image"
 	"io"
-	"log"
+	"log/slog"
 	"mime/multipart"
 	"net/http"
 	"net/url"
@@ -36,7 +37,7 @@ var allowedImageTypes = map[string]string{
 }
 
 func decodeValidatedImage(file multipart.File) (image.Image, error) {
-	log.Print("- decodeValidatedImage")
+	slog.Debug("decoding image")
 
 	header := make([]byte, 512)
 	n, err := io.ReadFull(file, header)
@@ -95,7 +96,7 @@ func decodeValidatedImage(file multipart.File) (image.Image, error) {
 }
 
 func (s Service) ServiceSaveTempImage(ctx context.Context, file multipart.File, imageID, bandSlug, format string) (string, error) {
-	log.Println("- ServiceSaveTempImage")
+	slog.Debug("saving temporary image", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID, "image_type", format)
 
 	img, err := decodeValidatedImage(file)
 	if err != nil {
@@ -152,7 +153,7 @@ func (s Service) ServiceSaveTempImage(ctx context.Context, file multipart.File, 
 	cleanupUploads := func() {
 		for _, key := range uploadedKeys {
 			if deleteErr := s.Storage.Delete(ctx, key); deleteErr != nil {
-				log.Printf("   Unable to clean up temporary image %q: %v\n", key, deleteErr)
+				slog.Warn("unable to clean up temporary image", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID, "object_key", key, "error", deleteErr)
 			}
 		}
 	}
@@ -194,7 +195,7 @@ func (s Service) ServiceSaveTempImage(ctx context.Context, file multipart.File, 
 			return "", fmt.Errorf("ServiceSaveTempImage - R2 upload: %w", err)
 		}
 		uploadedKeys = append(uploadedKeys, objectKey)
-		log.Printf("   Uploaded %s artwork: key=%q url=%q", name, objectKey, publicURL)
+		slog.Debug("uploaded temporary artwork", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID, "size", name, "object_key", objectKey)
 
 		if name == "medium" {
 			previewURL = publicURL
@@ -205,13 +206,13 @@ func (s Service) ServiceSaveTempImage(ctx context.Context, file multipart.File, 
 		return "", errors.New("ServiceSaveTempImage - temporary image preview URL was not created")
 	}
 
-	log.Println("   Preview URL:", previewURL)
+	slog.Debug("created temporary image preview", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID)
 
 	return previewURL, nil
 }
 
 func (s Service) ServiceDeleteTempImage(ctx context.Context, imageID, bandSlug string) error {
-	log.Println("- ServiceDeleteTempImage")
+	slog.Debug("deleting temporary image", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID)
 
 	if imageID == "" {
 		return errors.New("ServiceDeleteTempImage - image ID is empty")
@@ -232,7 +233,7 @@ func (s Service) ServiceDeleteTempImage(ctx context.Context, imageID, bandSlug s
 }
 
 func (s Service) ServiceCreatePermChatImage(ctx context.Context, imageID, bandSlug, setlistSlug string) (string, error) {
-	log.Println("- ServiceCreatePermChatImage")
+	slog.Debug("creating permanent chat image", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID)
 
 	if imageID == "" {
 		return "", errors.New("ServiceCreatePermChatImage - image ID is empty")
@@ -271,7 +272,7 @@ func (s Service) ServiceCreatePermChatImage(ctx context.Context, imageID, bandSl
 
 		err = s.ServiceDeleteTempImage(ctx, imageID, bandSlug)
 		if err != nil {
-			log.Printf("   Unable to delete %s temporary chat image: %v\n", name, err)
+			slog.Warn("unable to delete temporary chat image", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID, "size", name, "error", err)
 		}
 
 	}
@@ -291,7 +292,7 @@ func (s Service) ServiceCreatePermChatImage(ctx context.Context, imageID, bandSl
 }
 
 func (s Service) ServiceCreatePermSetlistImage(ctx context.Context, imageID, bandSlug, setlistSlug string) (string, error) {
-	log.Println("- ServiceCreatePermSetlistImage")
+	slog.Debug("creating permanent setlist image", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID)
 
 	if imageID == "" {
 		return "", errors.New("ServiceCreatePermSetlistImage - image ID is empty")
@@ -330,7 +331,7 @@ func (s Service) ServiceCreatePermSetlistImage(ctx context.Context, imageID, ban
 
 		err = s.ServiceDeleteTempImage(ctx, imageID, bandSlug)
 		if err != nil {
-			log.Printf("   Unable to delete %s temporary setlist art: %v\n", name, err)
+			slog.Warn("unable to delete temporary setlist artwork", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID, "size", name, "error", err)
 		}
 
 	}
@@ -367,7 +368,7 @@ func (s Service) ServiceCreatePermEventImage(ctx context.Context, imageID, bandS
 	for _, size := range sizes {
 		key := fmt.Sprintf("temp-images/%s/%s/%s.webp", bandSlug, imageID, size)
 		if err := s.Storage.Delete(ctx, key); err != nil {
-			log.Printf("   Unable to delete %s temporary event image: %v\n", size, err)
+			slog.Warn("unable to delete temporary event image", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID, "size", size, "object_key", key, "error", err)
 		}
 	}
 
@@ -427,7 +428,7 @@ func (s Service) ServiceCreatePermSongImage(ctx context.Context, imageID, bandSl
 		if err := s.Storage.Copy(ctx, sourceKey, destinationKey); err != nil {
 			for _, key := range copiedKeys {
 				if deleteErr := s.Storage.Delete(ctx, key); deleteErr != nil {
-					log.Printf("   Unable to roll back song image %q: %v\n", key, deleteErr)
+					slog.Warn("unable to roll back song image", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID, "object_key", key, "error", deleteErr)
 				}
 			}
 			return "", fmt.Errorf("ServiceCreatePermSongImage - copy %s image: %w", size, err)
@@ -436,14 +437,14 @@ func (s Service) ServiceCreatePermSongImage(ctx context.Context, imageID, bandSl
 	}
 
 	if err := s.ServiceDeleteTempSongImageVersions(ctx, imageID, bandSlug); err != nil {
-		log.Printf("   Unable to delete temporary song images: %v\n", err)
+		slog.Warn("unable to delete temporary song images", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID, "error", err)
 	}
 
 	return browserPath, nil
 }
 
 func (s Service) ServiceDeleteArtworkImageVersions(ctx context.Context, imageID, bandSlug string) error {
-	log.Println("- ServiceDeleteArtworkImageVersions")
+	slog.Debug("deleting artwork image versions", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID)
 
 	if imageID == "" {
 		return errors.New("ServiceDeleteArtworkImageVersions - image ID is empty")
@@ -489,7 +490,7 @@ func (s Service) ServiceDeleteArtworkImageVersions(ctx context.Context, imageID,
 }
 
 func (s Service) ServiceDeleteProfileImageVersions(ctx context.Context, imageID, userSlug string) error {
-	log.Println("- ServicesDeleteProfileImageVersions")
+	slog.Debug("deleting profile image versions", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID)
 
 	if imageID == "" {
 		return errors.New("ServiceDeleteProfileImageVersions - image ID is empty")
@@ -530,7 +531,7 @@ func (s Service) ServiceDeleteProfileImageVersions(ctx context.Context, imageID,
 }
 
 func (s Service) ServiceDeleteBandImageVersions(ctx context.Context, imageID, bandSlug string) error {
-	log.Println("- ServiceDeleteBandImageVersions")
+	slog.Debug("deleting band image versions", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID)
 
 	if imageID == "" {
 		return errors.New("ServiceDeleteBandImageVersions - image ID is empty")
@@ -569,7 +570,7 @@ func (s Service) ServiceDeleteBandImageVersions(ctx context.Context, imageID, ba
 }
 
 func (s Service) ServiceDeleteEventImageVersions(ctx context.Context, imageID, bandSlug string) error {
-	log.Println("- ServicesDeleteProfileImageVersions")
+	slog.Debug("deleting event image versions", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID)
 
 	if imageID == "" {
 		return errors.New("ServiceDeleteEventImageVersions - image ID is empty")
@@ -610,7 +611,7 @@ func (s Service) ServiceDeleteEventImageVersions(ctx context.Context, imageID, b
 }
 
 func (s Service) ServiceSaveSongImageVersions(ctx context.Context, file multipart.File, imageID, bandSlug string) (string, error) {
-	log.Println("- ServiceSaveSongImageVersions")
+	slog.Debug("saving song image versions", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID)
 
 	img, err := decodeValidatedImage(file)
 	if err != nil {
@@ -667,7 +668,7 @@ func (s Service) ServiceSaveSongImageVersions(ctx context.Context, file multipar
 }
 
 func (s Service) ServiceSaveProfileImageVersions(ctx context.Context, file multipart.File, imageID, userSlug string) (string, error) {
-	log.Println("- ServiceSaveProfileImageVersions")
+	slog.Debug("saving profile image versions", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID)
 
 	img, err := decodeValidatedImage(file)
 	if err != nil {
@@ -724,7 +725,7 @@ func (s Service) ServiceSaveProfileImageVersions(ctx context.Context, file multi
 }
 
 func (s Service) ServiceSaveBandImageVersions(ctx context.Context, file multipart.File, imageID, bandSlug string) (string, error) {
-	log.Println("- ServiceSaveBandImageVersions")
+	slog.Debug("saving band image versions", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID)
 
 	img, err := decodeValidatedImage(file)
 	if err != nil {
@@ -779,7 +780,7 @@ func (s Service) ServiceSaveBandImageVersions(ctx context.Context, file multipar
 }
 
 func (s Service) ServiceDeleteSetlistImageVersions(ctx context.Context, imageID, bandSlug, setlistSlug string) error {
-	log.Println("- ServiceDeleteSetlistImageVersions")
+	slog.Debug("deleting setlist image versions", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID)
 
 	if imageID == "" {
 		return errors.New("ServiceDeleteSetlistImageVersions - image ID is empty")
@@ -821,7 +822,7 @@ func (s Service) ServiceDeleteSetlistImageVersions(ctx context.Context, imageID,
 }
 
 func (s Service) ServiceSaveSetlistImageVersions(ctx context.Context, file multipart.File, imageID, bandSlug string, setlistSlug string) (string, error) {
-	log.Println("- ServiceSaveSetlistImageVersions")
+	slog.Debug("saving setlist image versions", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID)
 
 	img, err := decodeValidatedImage(file)
 	if err != nil {
@@ -878,7 +879,7 @@ func (s Service) ServiceSaveSetlistImageVersions(ctx context.Context, file multi
 }
 
 func (s Service) ServiceSaveEventImageVersions(ctx context.Context, file multipart.File, imageID, bandSlug string) (string, error) {
-	log.Println("- ServiceSaveEventImageVersions")
+	slog.Debug("saving event image versions", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID)
 
 	img, err := decodeValidatedImage(file)
 	if err != nil {

@@ -7,7 +7,6 @@ import (
 	"bandplan/src/models"
 	"database/sql"
 	"errors"
-	"log"
 	"log/slog"
 	"net/http"
 
@@ -38,11 +37,17 @@ func (h Handler) HandlerChatSettings(w http.ResponseWriter, r *http.Request) {
 		auth.User.UserID,
 	)
 	if err != nil {
-		log.Println("   Unable to get chat: ", err)
 		if errors.Is(err, sql.ErrNoRows) {
 			http.Error(w, "Chat not found", http.StatusNotFound)
 			return
 		}
+		slog.Error("unable to load chat settings",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"chat_id", chatID,
+			"band_id", auth.CurrentBand.BandID,
+			"user_id", auth.User.UserID,
+			"error", err,
+		)
 		http.Error(w, "Unable to get chat", http.StatusInternalServerError)
 		return
 	}
@@ -55,7 +60,11 @@ func (h Handler) HandlerChatSettings(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := h.Tmpl.ExecuteTemplate(w, "chat-settings.html", pageData); err != nil {
-		log.Println("   Unable to render chat settings: ", err)
+		slog.Error("unable to render chat-settings.html",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"chat_id", chatID,
+			"error", err,
+		)
 		http.Error(w, "Unable to load chat settings", http.StatusInternalServerError)
 	}
 }
@@ -92,25 +101,40 @@ func (h Handler) HandlerChatSettingsMembers(w http.ResponseWriter, r *http.Reque
 		auth.User.UserID,
 	)
 	if err != nil {
-		log.Println("   Unable to get chat: ", err)
 		if errors.Is(err, sql.ErrNoRows) {
 			http.Error(w, "Chat not found", http.StatusNotFound)
 			return
 		}
+		slog.Error("unable to load chat for member settings",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"chat_id", chatID,
+			"band_id", band.BandID,
+			"user_id", auth.User.UserID,
+			"error", err,
+		)
 		http.Error(w, "Unable to get chat", http.StatusInternalServerError)
 		return
 	}
 
 	members, err := database.ChatMembersTableGetMembersByChatID(chatID)
 	if err != nil {
-		log.Println("   Unable to get chat members: ", err)
+		slog.Error("unable to load chat members",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"chat_id", chatID,
+			"error", err,
+		)
 		http.Error(w, "Unable to get chat members", http.StatusInternalServerError)
 		return
 	}
 
 	bandMembers, err := database.BandMembersGetMembersByBandID(band.BandID)
 	if err != nil {
-		log.Println("   Unable to get band members by band ID: ", err)
+		slog.Error("unable to load band members for chat settings",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"chat_id", chatID,
+			"band_id", band.BandID,
+			"error", err,
+		)
 		http.Error(w, "Unable to get band members", http.StatusInternalServerError)
 		return
 	}
@@ -127,7 +151,11 @@ func (h Handler) HandlerChatSettingsMembers(w http.ResponseWriter, r *http.Reque
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := h.Tmpl.ExecuteTemplate(w, "chat-members.html", pageData); err != nil {
-		log.Println("   Unable to render chat members: ", err)
+		slog.Error("unable to render chat-members.html",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"chat_id", chatID,
+			"error", err,
+		)
 		http.Error(w, "Unable to load chat members", http.StatusInternalServerError)
 	}
 }
@@ -153,7 +181,13 @@ func (h Handler) HandlerChatAddImagePage(w http.ResponseWriter, r *http.Request)
 		auth.User.UserID,
 	)
 	if err != nil {
-		log.Println("   Unable to get chat by chat id: ", err)
+		slog.Error("unable to load chat for image page",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"chat_id", chatID,
+			"band_id", auth.CurrentBand.BandID,
+			"user_id", auth.User.UserID,
+			"error", err,
+		)
 		http.Error(w, "Unable to get chat info", http.StatusInternalServerError)
 		return
 	}
@@ -166,7 +200,11 @@ func (h Handler) HandlerChatAddImagePage(w http.ResponseWriter, r *http.Request)
 
 	err = h.Tmpl.ExecuteTemplate(w, "chat-image.html", data)
 	if err != nil {
-		log.Println("   Unable to get setlist_item template: ", err)
+		slog.Error("unable to render chat-image.html",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"chat_id", chatID,
+			"error", err,
+		)
 		http.Error(w, "Unable to get setlist_item template", http.StatusInternalServerError)
 	}
 }
@@ -213,7 +251,13 @@ func (h Handler) HandlerChatImageSave(w http.ResponseWriter, r *http.Request) {
 		auth.User.UserID,
 	)
 	if err != nil {
-		log.Println("   Unable to get chat by chat id: ", err)
+		slog.Error("unable to load chat for image update",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"chat_id", chatID,
+			"band_id", band.BandID,
+			"user_id", auth.User.UserID,
+			"error", err,
+		)
 		http.Error(w, "Unable to get chat info", http.StatusInternalServerError)
 		return
 	}
@@ -230,7 +274,12 @@ func (h Handler) HandlerChatImageSave(w http.ResponseWriter, r *http.Request) {
 			existingChat.Slug,
 		)
 		if err != nil {
-			log.Println("   Unable to save temporary chat image versions: ", err)
+			slog.Error("unable to create permanent chat image versions",
+				"request_id", requestlog.GetRequestID(r.Context()),
+				"chat_id", chatID,
+				"image_id", temporaryArtworkID,
+				"error", err,
+			)
 			http.Error(w, "Could not save tempoerary iamage versions", http.StatusInternalServerError)
 			return
 		}
@@ -248,7 +297,12 @@ func (h Handler) HandlerChatImageSave(w http.ResponseWriter, r *http.Request) {
 
 	updated, err := database.ChatsTableUpdateChat(chat)
 	if err != nil {
-		log.Println("   Unable to update chat in database: ", err)
+		slog.Error("unable to update chat image",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"chat_id", chatID,
+			"image_id", imageID,
+			"error", err,
+		)
 		http.Error(w, "Unable to update chat in database", http.StatusInternalServerError)
 		return
 	}
@@ -258,7 +312,13 @@ func (h Handler) HandlerChatImageSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log.Println("   Updated chat: ", chat.Name, chat.ChatID)
+	slog.Info("updated chat image",
+		"request_id", requestlog.GetRequestID(r.Context()),
+		"chat_id", chatID,
+		"image_id", imageID,
+		"band_id", band.BandID,
+		"user_id", auth.User.UserID,
+	)
 
 	w.Header().Set("HX-Redirect", "/chat?chat-id="+chatID)
 	w.WriteHeader(http.StatusOK)
@@ -301,12 +361,19 @@ func (h Handler) HandlerChatTempArt(w http.ResponseWriter, r *http.Request) {
 	file, _, err := r.FormFile("artwork-path")
 	if err != nil {
 		if err != http.ErrMissingFile {
-			log.Println("   Unable to read artwork file:", err)
+			slog.Warn("unable to read chat artwork file",
+				"request_id", requestlog.GetRequestID(r.Context()),
+				"band_id", band.BandID,
+				"error", err,
+			)
 			http.Error(w, "Unable to read artwork", http.StatusBadRequest)
 			return
 		}
 
-		log.Println("   No setlist artwork uploaded")
+		slog.Debug("no chat artwork uploaded",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"band_id", band.BandID,
+		)
 	} else {
 		defer file.Close()
 
@@ -317,6 +384,8 @@ func (h Handler) HandlerChatTempArt(w http.ResponseWriter, r *http.Request) {
 			slog.Error(
 				"unable to save temp image",
 				"request_id", requestlog.GetRequestID(r.Context()),
+				"image_id", imageID,
+				"band_id", band.BandID,
 				"path", r.URL.Path,
 				"error", err,
 			)
@@ -360,7 +429,11 @@ func (h Handler) HandlerChatTempArtDelete(w http.ResponseWriter, r *http.Request
 
 	err = h.Tmpl.ExecuteTemplate(w, "chat_artwork_reset", data)
 	if err != nil {
-		log.Println("   Unable to exececute : ", err)
+		slog.Error("unable to render chat_artwork_reset",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"band_id", band.BandID,
+			"error", err,
+		)
 		http.Error(w, "Unable to render preview", http.StatusInternalServerError)
 		return
 	}

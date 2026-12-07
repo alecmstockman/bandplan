@@ -7,7 +7,6 @@ import (
 	"bandplan/src/models"
 	"database/sql"
 	"errors"
-	"log"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -61,7 +60,11 @@ func (h Handler) HandlerBreakPage(w http.ResponseWriter, r *http.Request) {
 
 	err = h.Tmpl.ExecuteTemplate(w, "break.html", data)
 	if err != nil {
-		log.Println("Unable to execute break.html:", err)
+		slog.Error("unable to execute break.html",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"break_id", breakID,
+			"error", err,
+		)
 		return
 	}
 }
@@ -94,7 +97,11 @@ func (h Handler) HandlerBreakCreatePage(w http.ResponseWriter, r *http.Request) 
 
 	err = h.Tmpl.ExecuteTemplate(w, "break-create.html", data)
 	if err != nil {
-		log.Println("   Err getting transitions-add page: ", err)
+		slog.Error("unable to execute break-create.html",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"setlist_id", setlistID,
+			"error", err,
+		)
 		http.Redirect(w, r, "/setlists", http.StatusSeeOther)
 	}
 
@@ -119,7 +126,10 @@ func (h Handler) HandlerBreakSave(w http.ResponseWriter, r *http.Request) {
 
 	title := strings.TrimSpace(r.FormValue("break-title"))
 	if title == "" {
-		log.Println("   breakTitle entry was only spaces")
+		slog.Warn("break title is empty",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"setlist_id", setlistID,
+		)
 		http.Redirect(w, r, "/break/create", http.StatusSeeOther)
 		return
 	}
@@ -127,12 +137,18 @@ func (h Handler) HandlerBreakSave(w http.ResponseWriter, r *http.Request) {
 
 	minutes, err := strconv.Atoi(r.FormValue("minutes"))
 	if err != nil {
-		log.Println("   Invalid entry for minutes: ", err)
+		slog.Warn("invalid break minutes",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
 	}
 
 	seconds, err := strconv.Atoi(r.FormValue("seconds"))
 	if err != nil {
-		log.Println("   Invalid entry for seconds: ", err)
+		slog.Warn("invalid break seconds",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
 	}
 	breakLength := minutes*60 + seconds
 
@@ -154,7 +170,11 @@ func (h Handler) HandlerBreakSave(w http.ResponseWriter, r *http.Request) {
 
 	newBreak, err := database.BreaksTableCreateBreak(breakItem)
 	if err != nil {
-		log.Println("   Unable to save break to database: ", err)
+		slog.Error("unable to create break",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"band_id", band.BandID,
+			"error", err,
+		)
 		http.Error(w, "Unable to save break to database", http.StatusInternalServerError)
 		return
 	}
@@ -169,13 +189,22 @@ func (h Handler) HandlerBreakSave(w http.ResponseWriter, r *http.Request) {
 		band.BandID,
 	)
 	if err != nil {
-		log.Println("   Unable to save break to setlist: ", err)
+		slog.Error("unable to attach break to setlist",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"break_id", newBreak.BreakID,
+			"setlist_id", setlistID,
+			"error", err,
+		)
 		http.Error(w, "Unable to save break to setlist", http.StatusInternalServerError)
 		return
 	}
 
 	redirectURL := "/setlist?setlist-id=" + setlistID
-	log.Println("redirect URL: ", redirectURL)
+	slog.Debug("redirecting after break creation",
+		"request_id", requestlog.GetRequestID(r.Context()),
+		"break_id", newBreak.BreakID,
+		"setlist_id", setlistID,
+	)
 	http.Redirect(w, r, redirectURL, http.StatusSeeOther)
 }
 
@@ -215,7 +244,12 @@ func (h Handler) HandlerBreakEditPage(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 			return
 		}
-		log.Println("   Unable to get break: ", err)
+		slog.Error("unable to load break for editing",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"break_id", breakID,
+			"band_id", auth.CurrentBand.BandID,
+			"error", err,
+		)
 		http.Error(w, "Unable to get break", http.StatusInternalServerError)
 		return
 	}
@@ -230,7 +264,11 @@ func (h Handler) HandlerBreakEditPage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.Tmpl.ExecuteTemplate(w, "break-edit.html", data); err != nil {
-		log.Println("   Unable to execute break-edit.html: ", err)
+		slog.Error("unable to execute break-edit.html",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"break_id", breakID,
+			"error", err,
+		)
 		http.Error(w, "Unable to load break editor", http.StatusInternalServerError)
 	}
 }
@@ -266,7 +304,12 @@ func (h Handler) HandlerBreakUpdate(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 			return
 		}
-		log.Println("   Unable to get break: ", err)
+		slog.Error("unable to load break for update",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"break_id", breakID,
+			"band_id", auth.CurrentBand.BandID,
+			"error", err,
+		)
 		http.Error(w, "Unable to get break", http.StatusInternalServerError)
 		return
 	}
@@ -313,7 +356,12 @@ func (h Handler) HandlerBreakUpdate(w http.ResponseWriter, r *http.Request) {
 
 	updated, err := database.BreaksTableUpdateBreak(breakItem)
 	if err != nil {
-		log.Println("   Unable to update break: ", err)
+		slog.Error("unable to update break",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"break_id", breakID,
+			"band_id", auth.CurrentBand.BandID,
+			"error", err,
+		)
 		http.Error(w, "Unable to update break", http.StatusInternalServerError)
 		return
 	}
@@ -345,13 +393,22 @@ func (h Handler) HandlerDeleteBreak(w http.ResponseWriter, r *http.Request) {
 	breakID := r.FormValue("break-id")
 
 	if setlistID == "" || breakID == "" {
-		log.Print("   Invalid setlistID or SongID: ")
+		slog.Warn("missing setlist or break ID",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"setlist_id", setlistID,
+			"break_id", breakID,
+		)
 		return
 	}
 
 	err = database.BreaksTableDeleteBreak(breakID, band.BandID)
 	if err != nil {
-		log.Println("   Unable to delete break from breaks table: ", err)
+		slog.Error("unable to delete break",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"break_id", breakID,
+			"band_id", band.BandID,
+			"error", err,
+		)
 		http.Error(w, "Unable to delete break from breaks table", http.StatusInternalServerError)
 		return
 	}

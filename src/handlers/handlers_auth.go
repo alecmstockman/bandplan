@@ -10,8 +10,6 @@ import (
 	"bytes"
 	"database/sql"
 	"errors"
-	"fmt"
-	"log"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -65,7 +63,6 @@ func writeRegistrationError(w http.ResponseWriter, err error) {
 }
 
 func (h Handler) HandlerRegisterAccessCodePage(w http.ResponseWriter, r *http.Request) {
-	log.Println("- HandlerRegisterAccessCodePage")
 	w.Header().Set("Cache-Control", "no-store")
 
 	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
@@ -108,7 +105,7 @@ func (h Handler) HandlerRegisterAccessCodePage(w http.ResponseWriter, r *http.Re
 }
 
 func (h Handler) HandlerRegisterUserInfoPage(w http.ResponseWriter, r *http.Request) {
-	log.Println("- HandlerRegisterUserInfoPage")
+	slog.Debug("HandlerRegisterUserInfoPage", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
 	w.Header().Set("Cache-Control", "no-store")
 
 	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
@@ -165,7 +162,11 @@ func (h Handler) HandlerRegisterUserInfoPage(w http.ResponseWriter, r *http.Requ
 
 		registeredUser, err := database.UsersRegTableGetRegistrationToken(registrationTokenHash)
 		if err != nil {
-			log.Println("Unable to get registered user", err)
+			slog.Error("unable to load registered user",
+				"request_id", requestlog.GetRequestID(r.Context()),
+				"path", r.URL.Path,
+				"error", err,
+			)
 			writeRegistrationError(w, err)
 			return
 		}
@@ -195,7 +196,7 @@ func (h Handler) HandlerRegisterUserInfoPage(w http.ResponseWriter, r *http.Requ
 }
 
 func (h Handler) HandlerRegisterUserInfoSubmit(w http.ResponseWriter, r *http.Request) {
-	log.Println("- HandlerRegisterUserInfoSubmit")
+	slog.Debug("HandlerRegisterUserInfoSubmit", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
 	w.Header().Set("Cache-Control", "no-store")
 
 	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
@@ -270,7 +271,11 @@ func (h Handler) HandlerRegisterUserInfoSubmit(w http.ResponseWriter, r *http.Re
 
 		existingBandID, err := database.AccessCodesTableValidateCodeReturnBandID(r.Context(), accessCodeHash)
 		if err != nil {
-			log.Println("Unable to get bandID by access code: ", err)
+			slog.Error("unable to validate band access code",
+				"request_id", requestlog.GetRequestID(r.Context()),
+				"path", r.URL.Path,
+				"error", err,
+			)
 			writeRegistrationError(w, err)
 			return
 		}
@@ -315,7 +320,7 @@ func (h Handler) HandlerRegisterUserInfoSubmit(w http.ResponseWriter, r *http.Re
 }
 
 func (h Handler) HandlerRegisterBandPage(w http.ResponseWriter, r *http.Request) {
-	log.Println("- HandlerRegisterBandPage")
+	slog.Debug("HandlerRegisterBandPage", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
 	w.Header().Set("Cache-Control", "no-store")
 
 	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
@@ -393,7 +398,7 @@ func (h Handler) HandlerRegisterBandPage(w http.ResponseWriter, r *http.Request)
 }
 
 func (h Handler) HandlerRegisterBandPageSubmit(w http.ResponseWriter, r *http.Request) {
-	log.Println("- HandlerRegisterBandPageSubmit")
+	slog.Debug("HandlerRegisterBandPageSubmit", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
 	w.Header().Set("Cache-Control", "no-store")
 
 	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
@@ -439,7 +444,7 @@ func (h Handler) HandlerRegisterBandPageSubmit(w http.ResponseWriter, r *http.Re
 }
 
 func (h Handler) HandlerRegisterPassword(w http.ResponseWriter, r *http.Request) {
-	log.Println("- HandlerRegisterPassword")
+	slog.Debug("HandlerRegisterPassword", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
 	w.Header().Set("Cache-Control", "no-store")
 
 	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
@@ -568,7 +573,11 @@ func (h Handler) HandlerRegisterPassword(w http.ResponseWriter, r *http.Request)
 
 		chatID, err := database.ChatsTableGetPrimaryChatIDByBandID(bandID)
 		if err != nil {
-			log.Println("Unable to get primary band chat: ", err)
+			slog.Error("unable to load primary band chat for registration",
+				"request_id", requestlog.GetRequestID(r.Context()),
+				"band_id", bandID,
+				"error", err,
+			)
 			writeRegistrationError(w, err)
 			return
 		}
@@ -732,7 +741,7 @@ func (h Handler) renderEmailVerificationResendPage(w http.ResponseWriter, data m
 }
 
 func (h Handler) HandlerRegisterEmail(w http.ResponseWriter, r *http.Request) {
-	log.Println("- HandlerRegisterPassword")
+	slog.Debug("HandlerRegisterEmail", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
 	w.Header().Set("Cache-Control", "no-store")
 
 	err := h.Tmpl.ExecuteTemplate(w, "register-page5-email.html", nil)
@@ -905,7 +914,11 @@ func (h Handler) HandlerUserAgreement(w http.ResponseWriter, r *http.Request) {
 func (h Handler) HandlerTermsPage(w http.ResponseWriter, r *http.Request) {
 	err := h.Tmpl.ExecuteTemplate(w, "terms.html", nil)
 	if err != nil {
-		log.Println("Unable to render terms page:", err)
+		slog.Error("unable to render terms page",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"path", r.URL.Path,
+			"error", err,
+		)
 		http.Error(
 			w,
 			"Unable to load page",
@@ -918,7 +931,11 @@ func (h Handler) HandlerTermsPage(w http.ResponseWriter, r *http.Request) {
 func (h Handler) HandlerDownloadInstructions(w http.ResponseWriter, r *http.Request) {
 	err := h.Tmpl.ExecuteTemplate(w, "webapp-instructions.html", nil)
 	if err != nil {
-		log.Println("Unable to render webapp-instructions.html:", err)
+		slog.Error("unable to render webapp-instructions.html",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"path", r.URL.Path,
+			"error", err,
+		)
 		http.Error(
 			w,
 			"Unable to load page",
@@ -943,7 +960,7 @@ func (h Handler) HandlerPrivacyPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h Handler) HandlerCreateAccessCode(w http.ResponseWriter, r *http.Request) {
-	log.Println("- HandlerCreateAccessCode")
+	slog.Debug("HandlerCreateAccessCode", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
 
 	auth, err := HelperGetAuthContext(r)
 	if err != nil {
@@ -976,7 +993,6 @@ func (h Handler) HandlerCreateAccessCode(w http.ResponseWriter, r *http.Request)
 }
 
 func (h Handler) HandlerEmailVerificationPage(w http.ResponseWriter, r *http.Request) {
-	fmt.Println("- HandlerEmailVerificationPage")
 
 	token := strings.TrimSpace(r.URL.Query().Get("token"))
 	expired := false
@@ -1020,7 +1036,6 @@ func (h Handler) HandlerEmailVerificationPage(w http.ResponseWriter, r *http.Req
 }
 
 func (h Handler) HandlerEmailVerification(w http.ResponseWriter, r *http.Request) {
-	fmt.Println("- HandlerEmailVerificationPage")
 
 	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
 
@@ -1180,7 +1195,6 @@ func (h Handler) HandlerPasswordResetSendEmailPage(w http.ResponseWriter, r *htt
 }
 
 func (h Handler) HandlerPasswordResetSendEmail(w http.ResponseWriter, r *http.Request) {
-	fmt.Println("- HandlerPasswordResetSendEmail")
 
 	r.Body = http.MaxBytesReader(w, r.Body, 8*1024)
 
@@ -1196,7 +1210,6 @@ func (h Handler) HandlerPasswordResetSendEmail(w http.ResponseWriter, r *http.Re
 	}
 
 	email := strings.TrimSpace(r.FormValue("email"))
-	fmt.Println("email: ", email)
 
 	err := h.Services.PasswordResetSendEmail(r.Context(), email)
 	if err != nil {
@@ -1216,10 +1229,8 @@ func (h Handler) HandlerPasswordResetSendEmail(w http.ResponseWriter, r *http.Re
 }
 
 func (h Handler) HandlerPasswordResetPage(w http.ResponseWriter, r *http.Request) {
-	fmt.Println("- HandlerPasswordResetPage")
 
 	token := r.URL.Query().Get("token")
-	fmt.Println("token: ", token)
 
 	data := models.PasswordResetPageData{
 		CSRFToken: csrf.Token(r),

@@ -84,10 +84,6 @@ func (h Handler) HandlerToDoListsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// for _, list := range lists {
-	// 	fmt.Printf("\n\n%+v", list)
-	// }
-
 	data := models.ToDoListsPageData{
 		CSRFToken:       csrf.Token(r),
 		User:            user,
@@ -338,8 +334,6 @@ func (h Handler) HandlerTodoListAdd(w http.ResponseWriter, r *http.Request) {
 		CreatedBy: user.UserID,
 	}
 
-	fmt.Println("assigneeIDs: ", assigneeIDs)
-
 	if len(assigneeIDs) > 0 {
 		recipientIDs, err := h.Services.CreateMemberNotifications(r.Context(), notification, assigneeIDs)
 		if err != nil {
@@ -373,7 +367,6 @@ func (h Handler) HandlerTodoListAdd(w http.ResponseWriter, r *http.Request) {
 		}
 
 	} else if newToDoList.BandID != nil {
-		fmt.Println("newToDoList.BandID: ", newToDoList.BandID)
 
 		notification.BandID = newToDoList.BandID
 
@@ -819,7 +812,6 @@ func (h Handler) HandlerTodoListUpdate(w http.ResponseWriter, r *http.Request) {
 		}
 
 	} else if updatedList.BandID != nil {
-		fmt.Println("newToDoList.BandID: ", updatedList.BandID)
 
 		notification.BandID = updatedList.BandID
 
@@ -1385,10 +1377,7 @@ func (h Handler) HandlerToDoItemAdd(w http.ResponseWriter, r *http.Request) {
 		CreatedBy: user.UserID,
 	}
 
-	fmt.Println("assigneeIDs: ", assigneeIDs)
-
 	if len(assigneeIDs) > 0 {
-		fmt.Println("len greate than 1")
 		recipientIDs, err := h.Services.CreateMemberNotifications(r.Context(), notif, assigneeIDs)
 		if err != nil {
 			slog.Error(
@@ -1398,7 +1387,6 @@ func (h Handler) HandlerToDoItemAdd(w http.ResponseWriter, r *http.Request) {
 				"error", err,
 			)
 		} else {
-			fmt.Println("no error")
 			for _, recipientID := range recipientIDs {
 				if h.Hub != nil {
 					h.Hub.PublishNotification(band.BandID, recipientID)

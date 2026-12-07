@@ -20,13 +20,14 @@ import (
 )
 
 func (s Service) SendPushToUser(ctx context.Context, userID string, pushType models.PushNotifType, itemID string) error {
-	fmt.Println("- SendPushToUser")
 
 	subscriptions, err := database.PushSubscriptionsTableListPushSubscriptions(ctx, userID)
 	if err != nil {
-		slog.Info("loaded push subscriptions",
+		slog.Error(
+			"unable to load push subscriptions",
 			"user_id", userID,
 			"count", len(subscriptions),
+			"error", err,
 		)
 		return fmt.Errorf("list push subscriptions: %w", err)
 	}
@@ -48,7 +49,6 @@ func (s Service) SendPushToUser(ctx context.Context, userID string, pushType mod
 }
 
 func sendPush(ctx context.Context, endpoint, p256dh, auth string, body models.PushNotifBody, urlPath string) error {
-	fmt.Println("- sendPush")
 
 	u, err := url.Parse(endpoint)
 	host := strings.ToLower(u.Hostname())

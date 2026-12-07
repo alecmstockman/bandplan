@@ -12,7 +12,6 @@ import (
 var ErrRegistrationExpired = errors.New("registration expired")
 
 func UsersRegTableCreateInititialUser(user models.UserRegistration) (models.UserRegistration, error) {
-	log.Println("UsersRegTableCreateInititialUser")
 
 	expiresAt := time.Now().Add(10 * time.Minute)
 
@@ -82,7 +81,6 @@ func UsersRegTableCreateInititialUser(user models.UserRegistration) (models.User
 }
 
 func UsersRegTableUpdateInitialUser(user models.UserRegistration) (models.UserRegistration, error) {
-	log.Println("UsersRegTableUpdateInitialUser")
 
 	query := `
 		UPDATE user_registrations

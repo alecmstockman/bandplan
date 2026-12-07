@@ -384,9 +384,6 @@ function handleMessageFormSubmit(event) {
 	const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 	const replyToMessageID = form.dataset.replyToMessageId || "";
 
-	console.log("Sending WebSocket message:", body);
-	console.log("Socket state:", window.chatSocket.readyState);
-
 	window.chatSocket.send(
 		JSON.stringify({
 			type: "chat_message",

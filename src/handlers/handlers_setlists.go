@@ -10,7 +10,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"log"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -39,7 +38,7 @@ func (h Handler) HandlerSetlistsPage(w http.ResponseWriter, r *http.Request) {
 
 	setlistSummaries, err := database.SetlistsTableGetSetlistSummariesByBandIDAndUserID(band.BandID, user.UserID)
 	if err != nil {
-		log.Println("   Unable to get setlist summaries band band id from db: ", err)
+		slog.Error("unable to load setlist summaries", "request_id", requestlog.GetRequestID(r.Context()), "band_id", band.BandID, "user_id", user.UserID, "error", err)
 		http.Error(w, "Unable to get setlist summaries", http.StatusInternalServerError)
 		return
 	}
@@ -80,7 +79,7 @@ func (h Handler) HandlerSetlistsPage(w http.ResponseWriter, r *http.Request) {
 	var response bytes.Buffer
 	err = h.Tmpl.ExecuteTemplate(&response, "setlists.html", data)
 	if err != nil {
-		log.Println("   Unable to render setlists: ", err)
+		slog.Error("unable to render setlists.html", "request_id", requestlog.GetRequestID(r.Context()), "error", err)
 		http.Error(w, "Unable to load setlists", http.StatusInternalServerError)
 		return
 	}
@@ -130,7 +129,7 @@ func (h Handler) HandlerSetlistsAddPage(w http.ResponseWriter, r *http.Request) 
 
 	err = h.Tmpl.ExecuteTemplate(w, "setlist-add.html", data)
 	if err != nil {
-		log.Println("   Err getting setlist-add page: ", err)
+		slog.Error("unable to render setlist-add.html", "request_id", requestlog.GetRequestID(r.Context()), "error", err)
 		http.Redirect(w, r, "/setlists", http.StatusSeeOther)
 	}
 
@@ -156,7 +155,7 @@ func (h Handler) HandlerSetlistsTempArt(w http.ResponseWriter, r *http.Request) 
 
 	err = r.ParseMultipartForm(10 << 20)
 	if err != nil {
-		log.Println("   Error parsing from while creating a new setlist: ", err)
+		slog.Warn("unable to parse setlist artwork form", "request_id", requestlog.GetRequestID(r.Context()), "error", err)
 		http.Error(w, "Unable to parse from", http.StatusBadRequest)
 		return
 	}
@@ -168,12 +167,12 @@ func (h Handler) HandlerSetlistsTempArt(w http.ResponseWriter, r *http.Request) 
 	file, _, err := r.FormFile("artwork-path")
 	if err != nil {
 		if err != http.ErrMissingFile {
-			log.Println("   Unable to read artwork file:", err)
+			slog.Warn("unable to read setlist artwork file", "request_id", requestlog.GetRequestID(r.Context()), "error", err)
 			http.Error(w, "Unable to read artwork", http.StatusBadRequest)
 			return
 		}
 
-		log.Println("   No setlist artwork uploaded")
+		slog.Debug("no setlist artwork uploaded", "request_id", requestlog.GetRequestID(r.Context()))
 	} else {
 		defer file.Close()
 
@@ -227,7 +226,7 @@ func (h Handler) HandlerSetlistsTempArtDelete(w http.ResponseWriter, r *http.Req
 
 	err = h.Tmpl.ExecuteTemplate(w, "setlist_artwork_reset", data)
 	if err != nil {
-		log.Println("   Unable to exececute : ", err)
+		slog.Error("unable to render setlist_artwork_reset", "request_id", requestlog.GetRequestID(r.Context()), "error", err)
 		http.Error(w, "Unable to render preview", http.StatusInternalServerError)
 		return
 	}
@@ -270,12 +269,12 @@ func (h Handler) HandlerSetlistsCreate(w http.ResponseWriter, r *http.Request) {
 
 	setlist, err := h.Services.SetlistCreate(r.Context(), auth.User, auth.CurrentBand, input)
 	if err != nil {
-		log.Println("   Unable to create setlist: ", err)
+		slog.Error("unable to create setlist", "request_id", requestlog.GetRequestID(r.Context()), "band_id", band.BandID, "error", err)
 		http.Error(w, "Unable to create setlist", http.StatusInternalServerError)
 		return
 	}
 
-	log.Println("   Created setlist: ", input.Title)
+	slog.Info("created setlist", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlist.SetlistID, "band_id", band.BandID, "user_id", user.UserID)
 
 	notification := models.Notification{
 		BandID:    &band.BandID,
@@ -330,7 +329,7 @@ func (h Handler) HandlerSetlistEditPage(w http.ResponseWriter, r *http.Request) 
 
 	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, user.UserID, band.BandID)
 	if err != nil {
-		log.Println("   Unable to get setlist: ", err)
+		slog.Error("unable to load setlist for editing", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "error", err)
 		http.Error(w, "Unable to load setlist", http.StatusNotFound)
 		return
 	}
@@ -360,7 +359,7 @@ func (h Handler) HandlerSetlistEditPage(w http.ResponseWriter, r *http.Request) 
 
 	err = h.Tmpl.ExecuteTemplate(w, "setlist-edit.html", data)
 	if err != nil {
-		log.Println("   Unable to render setlist edit page: ", err)
+		slog.Error("unable to render setlist-edit.html", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "error", err)
 		http.Error(w, "Unable to load setlist edit page", http.StatusInternalServerError)
 		return
 	}
@@ -405,7 +404,7 @@ func (h Handler) HandlerSetlistUpdate(w http.ResponseWriter, r *http.Request) {
 
 	existingSetlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, user.UserID, band.BandID)
 	if err != nil {
-		log.Println("   Unable to get setlist: ", err)
+		slog.Error("unable to load setlist for update", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "error", err)
 		http.Error(w, "Setlist not found", http.StatusNotFound)
 		return
 	}
@@ -472,7 +471,7 @@ func (h Handler) HandlerSetlistUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log.Println("   Updated setlist: ", setlist.Name)
+	slog.Info("updated setlist", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "band_id", band.BandID, "user_id", user.UserID)
 
 	notification := models.Notification{
 		BandID:    &band.BandID,
@@ -530,14 +529,14 @@ func (h Handler) HandlerSetlistsDelete(w http.ResponseWriter, r *http.Request) {
 
 	err = database.SetlistsTableDeleteSetlist(setlistID, band.BandID, auth.User.UserID)
 	if err != nil {
-		log.Printf("\n   Unable to delete setlist %s from setlists table: %v", setlistID, err)
+		slog.Error("unable to delete setlist", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "error", err)
 		http.Error(w, "Setlist not found", http.StatusNotFound)
 		return
 	}
 
 	err = h.Services.ServiceDeleteSetlistImageVersions(r.Context(), setlist.ArtworkID, band.Slug, setlist.Slug)
 	if err != nil {
-		log.Println("   Unable to delete setlist artwork from R2: ", err)
+		slog.Warn("unable to delete setlist artwork", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "image_id", setlist.ArtworkID, "error", err)
 	}
 
 	if r.Header.Get("HX-Request") == "true" {
@@ -582,12 +581,12 @@ func (h Handler) HandlerSetlistAddSong(w http.ResponseWriter, r *http.Request) {
 
 	item, err := database.SetlistItemsTableSaveItem(itemType, songID, user.UserID, setlistID, band.BandID)
 	if err != nil {
-		log.Println("   Unable to save song to setlist: ", err)
+		slog.Error("unable to add song to setlist", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "song_id", songID, "error", err)
 		http.Error(w, "Unable to save song to setlist", http.StatusInternalServerError)
 		return
 	}
 
-	log.Printf("   Saved item ID: %s of type %v to setlist id: %s\n", item.ItemID, item.ItemType, setlistID)
+	slog.Info("added item to setlist", "request_id", requestlog.GetRequestID(r.Context()), "item_id", item.ItemID, "item_type", item.ItemType, "setlist_id", setlistID)
 
 	if err = h.Tmpl.ExecuteTemplate(w, "setlist_song_added_check", nil); err != nil {
 		slog.Error(
@@ -619,13 +618,13 @@ func (h Handler) HandlerSetlistPage(w http.ResponseWriter, r *http.Request) {
 
 	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, user.UserID, band.BandID)
 	if err != nil {
-		log.Println("   Unable to get setlist: ", err)
+		slog.Error("unable to load setlist", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "error", err)
 		return
 	}
 
 	members, err := database.BandMembersGetMemberNameAndID(user.UserID, band.BandID)
 	if err != nil {
-		log.Println("   Unable to get band members: ", err)
+		slog.Error("unable to load band members", "request_id", requestlog.GetRequestID(r.Context()), "band_id", band.BandID, "error", err)
 		http.Error(w, "Unable to get band members", http.StatusInternalServerError)
 		return
 	}
@@ -641,7 +640,7 @@ func (h Handler) HandlerSetlistPage(w http.ResponseWriter, r *http.Request) {
 
 	err = h.Tmpl.ExecuteTemplate(w, "setlist.html", data)
 	if err != nil {
-		log.Println("   Unable to render setlist: ", err)
+		slog.Error("unable to render setlist.html", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "error", err)
 		http.Error(w, "Unable to load setlist", http.StatusInternalServerError)
 		return
 	}
@@ -711,7 +710,7 @@ func (h Handler) HandlerSetlistReorder(w http.ResponseWriter, r *http.Request) {
 
 	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, user.UserID, band.BandID)
 	if err != nil {
-		log.Println("   Unable to get setlist: ", err)
+		slog.Error("unable to load setlist for reordering", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "error", err)
 		return
 	}
 
@@ -723,7 +722,7 @@ func (h Handler) HandlerSetlistReorder(w http.ResponseWriter, r *http.Request) {
 
 	err = h.Tmpl.ExecuteTemplate(w, "setlist-reorder", data)
 	if err != nil {
-		log.Println("   Unable to render setlist-reorder.html: ", err)
+		slog.Error("unable to render setlist-reorder", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "error", err)
 		http.Error(w, "Unable to load setlist-reorder.html", http.StatusInternalServerError)
 		return
 	}
@@ -749,14 +748,14 @@ func (h Handler) HandlerSetlistReorderSave(w http.ResponseWriter, r *http.Reques
 
 	err = json.Unmarshal([]byte(orderJSON), &order)
 	if err != nil {
-		log.Println("   Unable to decode reorder response body: ", err)
+		slog.Warn("invalid setlist reorder data", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "error", err)
 		http.Error(w, "Invalid reorder data", http.StatusBadRequest)
 		return
 	}
 
 	err = database.SetlistItemsUpdateOrder(setlistID, order, auth.CurrentBand.BandID, auth.User.UserID)
 	if err != nil {
-		log.Println("   Unable to save new order to db: ", err)
+		slog.Error("unable to update setlist order", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "error", err)
 		http.Error(w, "Unable to save new order to database", http.StatusInternalServerError)
 		return
 	}
@@ -782,12 +781,12 @@ func (h Handler) HandlerSetlistDeleteSong(w http.ResponseWriter, r *http.Request
 	songID := r.FormValue("song-id")
 	position, err := strconv.Atoi(r.FormValue("position"))
 	if err != nil {
-		log.Println("   Unable to get song position: ", err)
+		slog.Warn("invalid song position", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "song_id", songID, "error", err)
 		return
 	}
 
 	if setlistID == "" || songID == "" {
-		log.Print("   Invalid setlistID or SongID: ")
+		slog.Warn("missing setlist or song ID", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "song_id", songID)
 		return
 	}
 
@@ -799,7 +798,7 @@ func (h Handler) HandlerSetlistDeleteSong(w http.ResponseWriter, r *http.Request
 		auth.User.UserID,
 	)
 	if err != nil {
-		log.Println("   Unable to delete song to setlist: ", err)
+		slog.Error("unable to remove song from setlist", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "song_id", songID, "error", err)
 		http.Error(w, "Unable to delete song to setlist", http.StatusInternalServerError)
 		return
 	}
@@ -827,12 +826,12 @@ func (h Handler) HandlerSetlistDeleteTransition(w http.ResponseWriter, r *http.R
 
 	position, err := strconv.Atoi(r.FormValue("position"))
 	if err != nil {
-		log.Println("   Unable to get transition position: ", err)
+		slog.Warn("invalid transition position", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "transition_id", transitionID, "error", err)
 		return
 	}
 
 	if setlistID == "" || transitionID == "" {
-		log.Print("   Invalid setlistID or transitionID: ")
+		slog.Warn("missing setlist or transition ID", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "transition_id", transitionID)
 		return
 	}
 
@@ -844,7 +843,7 @@ func (h Handler) HandlerSetlistDeleteTransition(w http.ResponseWriter, r *http.R
 		auth.User.UserID,
 	)
 	if err != nil {
-		log.Println("   Unable to delete transition from setlist: ", err)
+		slog.Error("unable to remove transition from setlist", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "transition_id", transitionID, "error", err)
 		http.Error(w, "Unable to delete transition from setlist", http.StatusInternalServerError)
 		return
 	}
@@ -920,19 +919,19 @@ func (h Handler) HandlerSetlistsSearch(w http.ResponseWriter, r *http.Request) {
 
 	_, err = database.SetlistsTableSearchSetlistByBandIDAndUserID(band.BandID, user.UserID, query)
 	if err != nil {
-		log.Println("   Error searching songs by Band ID: ", band.BandID)
+		slog.Error("unable to search setlists", "request_id", requestlog.GetRequestID(r.Context()), "band_id", band.BandID, "user_id", user.UserID, "error", err)
 		http.Error(w, "Could not search songs", http.StatusInternalServerError)
 		return
 	}
 }
 
 func (h Handler) HandlerSetlistDuplicate(w http.ResponseWriter, r *http.Request) {
-	log.Println("- HandlerSetlistDuplicate")
+	slog.Debug("HandlerSetlistDuplicate", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
 
 }
 
 func (h Handler) HandlerSetlistShare(w http.ResponseWriter, r *http.Request) {
-	log.Println("- HandlerSetlistShare")
+	slog.Debug("HandlerSetlistShare", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
 
 }
 
@@ -1028,7 +1027,7 @@ func (h Handler) HandlerSetlistAddSongs(w http.ResponseWriter, r *http.Request) 
 
 	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, user.UserID, band.BandID)
 	if err != nil {
-		log.Println("   Unable to get setlist: ", err)
+		slog.Error("unable to load setlist for adding songs", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "error", err)
 		return
 	}
 
@@ -1045,7 +1044,7 @@ func (h Handler) HandlerSetlistAddSongs(w http.ResponseWriter, r *http.Request) 
 
 	err = h.Tmpl.ExecuteTemplate(w, "setlist-add-songs.html", data)
 	if err != nil {
-		log.Println("   Unable to render setlist-add-songs.html: ", err)
+		slog.Error("unable to render setlist-add-songs.html", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "error", err)
 		http.Error(w, "Unable to load setlist add songs page", http.StatusInternalServerError)
 		return
 	}

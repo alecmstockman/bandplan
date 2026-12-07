@@ -7,14 +7,13 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"log"
 	"log/slog"
 	"net/http"
 	"strings"
 )
 
 func (h Handler) HandlerChatPage(w http.ResponseWriter, r *http.Request) {
-	log.Printf("- HandlerChatPage")
+	slog.Debug("HandlerChatPage", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
 
 	auth, err := HelperGetAuthContext(r)
 	if err != nil {
@@ -30,7 +29,6 @@ func (h Handler) HandlerChatPage(w http.ResponseWriter, r *http.Request) {
 	user := auth.User
 	band := auth.CurrentBand
 	returnTo := r.URL.Query().Get("return")
-	fmt.Println("returnTo: ", returnTo)
 
 	chatID := r.URL.Query().Get("chat-id")
 	if chatID == "" {
@@ -40,7 +38,7 @@ func (h Handler) HandlerChatPage(w http.ResponseWriter, r *http.Request) {
 
 	chat, err := database.ChatsTableGetChatByChatIDForMember(chatID, band.BandID, user.UserID)
 	if err != nil {
-		log.Println("   Unable to get chat: ", err)
+		slog.Error("unable to load chat", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "band_id", band.BandID, "user_id", user.UserID, "error", err)
 		if errors.Is(err, sql.ErrNoRows) {
 			http.Error(w, "Chat not found", http.StatusNotFound)
 			return
@@ -51,7 +49,7 @@ func (h Handler) HandlerChatPage(w http.ResponseWriter, r *http.Request) {
 
 	messages, err := database.MessagesTableGetAllMessagesByChatID(chatID, band.BandID, user.UserID)
 	if err != nil {
-		log.Println("    HandlerChatPage: messages err: ", err)
+		slog.Error("unable to load chat messages", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "error", err)
 		http.Error(w, "Unable to get messages", http.StatusInternalServerError)
 		return
 	}
@@ -63,7 +61,7 @@ func (h Handler) HandlerChatPage(w http.ResponseWriter, r *http.Request) {
 
 	members, err := database.ChatMembersTableGetMembersByChatID(chatID)
 	if err != nil {
-		log.Println("    HandlerChatPage: unable to load chat members: ", err)
+		slog.Error("unable to load chat members", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "error", err)
 		http.Error(w, "Unable to get messages", http.StatusInternalServerError)
 		return
 	}
@@ -85,7 +83,7 @@ func (h Handler) HandlerChatPage(w http.ResponseWriter, r *http.Request) {
 
 	err = h.Tmpl.ExecuteTemplate(w, templateName, pageData)
 	if err != nil {
-		log.Println("   template err:", err)
+		slog.Error("unable to render chat page", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "template", templateName, "error", err)
 		return
 	}
 }
@@ -126,14 +124,14 @@ func (h Handler) HandlerChatMessageReaction(w http.ResponseWriter, r *http.Reque
 			http.NotFound(w, r)
 			return
 		}
-		log.Println("Unable to add reaction to message_reactions table: ", err)
+		slog.Error("unable to add message reaction", "request_id", requestlog.GetRequestID(r.Context()), "message_id", messageID, "error", err)
 		http.Error(w, "Unable to save reaction", http.StatusInternalServerError)
 		return
 	}
 
 	reactions, err := database.MessageReactionsTableGetReactionsByMessageID(messageID, user.UserID, band.BandID)
 	if err != nil {
-		log.Println("   Unable to get message reactions from database: ", err)
+		slog.Error("unable to load message reactions", "request_id", requestlog.GetRequestID(r.Context()), "message_id", messageID, "error", err)
 		http.Error(w, "Unable to get load message reactions", http.StatusNotFound)
 		return
 	}
@@ -183,14 +181,12 @@ func (h Handler) HandlerChatMessageReaction(w http.ResponseWriter, r *http.Reque
 }
 
 func (h Handler) HandlerChatMessageEdit(w http.ResponseWriter, r *http.Request) {
-	fmt.Println("--------------------------")
-	log.Println("- HandlerChatMessageEdit")
+	slog.Debug("HandlerChatMessageEdit", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
 
 }
 
 func (h Handler) HandlerChatMessagePinAdd(w http.ResponseWriter, r *http.Request) {
-	fmt.Println("--------------------------")
-	log.Println("- HandlerChatMessagePinAdd")
+	slog.Debug("HandlerChatMessagePinAdd", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
 
 	auth, err := HelperGetAuthContext(r)
 	if err != nil {
@@ -215,7 +211,7 @@ func (h Handler) HandlerChatMessagePinAdd(w http.ResponseWriter, r *http.Request
 
 	updated, err := database.MessagesTablePinMessage(messageID, chatID, band.BandID, user.UserID)
 	if err != nil {
-		log.Println("   Unable to pin message: ", err)
+		slog.Error("unable to pin message", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "message_id", messageID, "error", err)
 		http.Error(w, "Unable to pin message", http.StatusInternalServerError)
 		return
 	}
@@ -228,8 +224,6 @@ func (h Handler) HandlerChatMessagePinAdd(w http.ResponseWriter, r *http.Request
 }
 
 func (h Handler) HandlerChatMessagePinRemove(w http.ResponseWriter, r *http.Request) {
-	fmt.Println("--------------------------")
-	log.Println("- HandlerChatMessagePinRemove")
 
 	auth, err := HelperGetAuthContext(r)
 	if err != nil {
@@ -256,7 +250,7 @@ func (h Handler) HandlerChatMessagePinRemove(w http.ResponseWriter, r *http.Requ
 		auth.User.UserID,
 	)
 	if err != nil {
-		log.Println("   Unable to unpin message: ", err)
+		slog.Error("unable to unpin message", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "message_id", messageID, "error", err)
 		http.Error(w, "Unable to unpin message", http.StatusInternalServerError)
 		return
 	}
@@ -271,7 +265,7 @@ func (h Handler) HandlerChatMessagePinRemove(w http.ResponseWriter, r *http.Requ
 		auth.User.UserID,
 	)
 	if err != nil {
-		log.Println("   Unable to get pinned messages: ", err)
+		slog.Error("unable to load pinned messages", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "error", err)
 		http.Error(w, "Unable to get pinned messages", http.StatusInternalServerError)
 		return
 	}
@@ -285,18 +279,17 @@ func (h Handler) HandlerChatMessagePinRemove(w http.ResponseWriter, r *http.Requ
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := h.Tmpl.ExecuteTemplate(w, "chat_pinned_messages", data); err != nil {
-		log.Println("   Template error: ", err)
+		slog.Error("unable to render chat_pinned_messages", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "error", err)
 		http.Error(w, "Unable to load pinned messages", http.StatusInternalServerError)
 	}
 }
 
 func (h Handler) HandlerChatMessageDelete(w http.ResponseWriter, r *http.Request) {
-	fmt.Println("--------------------------")
-	log.Println("- HandlerChatMessageDelete")
+	slog.Debug("HandlerChatMessageDelete", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
 }
 
 func (h Handler) HandlerPinnedChats(w http.ResponseWriter, r *http.Request) {
-	log.Println("- HandlerPinnedChats")
+	slog.Debug("HandlerPinnedChats", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
 
 	auth, err := HelperGetAuthContext(r)
 	if err != nil {
@@ -322,14 +315,14 @@ func (h Handler) HandlerPinnedChats(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 			return
 		}
-		log.Println("   Unable to authorize pinned messages: ", err)
+		slog.Error("unable to authorize pinned messages", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "band_id", band.BandID, "user_id", user.UserID, "error", err)
 		http.Error(w, "Unable to get pinned messages", http.StatusInternalServerError)
 		return
 	}
 
 	messages, err := database.MessagesTableGetPinnedMessagesByChatID(chatID, band.BandID, user.UserID)
 	if err != nil {
-		log.Println("   Unable to get pinned messages: ", err)
+		slog.Error("unable to load pinned messages", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "error", err)
 		http.Error(w, "Unable to get pinned messages", http.StatusInternalServerError)
 		return
 	}
@@ -343,7 +336,7 @@ func (h Handler) HandlerPinnedChats(w http.ResponseWriter, r *http.Request) {
 
 	err = h.Tmpl.ExecuteTemplate(w, "chat_pinned_messages", data)
 	if err != nil {
-		log.Println("   template err:", err)
+		slog.Error("unable to render chat_pinned_messages", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "error", err)
 		return
 	}
 }

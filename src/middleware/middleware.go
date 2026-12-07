@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"runtime/debug"
 	"time"
 
 	"github.com/google/uuid"
@@ -29,7 +30,7 @@ func RequireAuth(next http.Handler) http.Handler {
 			}
 			slog.Error(
 				"Unable to authorize user",
-				"requets_id", requestlog.GetRequestID(r.Context()),
+				"request_id", requestlog.GetRequestID(r.Context()),
 				"path", r.URL.Path,
 				"hx_header", r.Header.Get("HX-Request"),
 				"err", err,
@@ -60,6 +61,12 @@ func RequireUser(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		user, err := handlers.HelperGetAuthenticatedUser(r)
 		if err != nil {
+			slog.Error(
+				"middleware - RequireUser",
+				"request_id", requestlog.GetRequestID(r.Context()),
+				"path", r.URL.Path,
+				"error", err,
+			)
 			if r.Header.Get("HX-Request") == "true" {
 				w.Header().Set("HX-Redirect", "/login")
 				w.WriteHeader(http.StatusUnauthorized)
@@ -78,12 +85,25 @@ func RequireUser(next http.Handler) http.Handler {
 func MiddlewareRecover(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() {
-			if err := recover(); err != nil {
-				slog.Error("panic recovered", "error", err)
+			if recovered := recover(); recovered != nil {
+				// Preserve net/http's intentional connection-abort behavior.
+				if recovered == http.ErrAbortHandler {
+					panic(recovered)
+				}
+
+				slog.ErrorContext(r.Context(),
+					"panic recovered",
+					"request_id", requestlog.GetRequestID(r.Context()),
+					"method", r.Method,
+					"path", r.URL.Path,
+					"panic", recovered,
+					"stack", string(debug.Stack()),
+				)
 
 				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			}
 		}()
+
 		next.ServeHTTP(w, r)
 	})
 }
@@ -91,6 +111,8 @@ func MiddlewareRecover(next http.Handler) http.Handler {
 func RequestID(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requestID := uuid.NewString()
+
+		w.Header().Set("X-Request-ID", requestID)
 
 		ctx := context.WithValue(
 			r.Context(),
@@ -131,11 +153,9 @@ func RequestLogging(next http.Handler) http.Handler {
 
 		if ok {
 			attributes := []any{
-				"request_id", requestID[:13],
+				"request_id", requestID,
 				"user_id", auth.User.UserID,
-			}
-			if len(auth.CurrentBand.BandID) >= 8 {
-				attributes = append(attributes, "band_id", auth.CurrentBand.BandID[:8])
+				"band_id", auth.CurrentBand.BandID,
 			}
 			slog.Info(r.Method+" "+r.URL.Path+"  started - ", attributes...)
 		}
@@ -146,7 +166,7 @@ func RequestLogging(next http.Handler) http.Handler {
 
 		slog.Info(
 			r.Method+" "+r.URL.Path+"  completed - ",
-			"request_id", requestID[:13],
+			"request_id", requestID,
 			"duration", duration,
 		)
 	})

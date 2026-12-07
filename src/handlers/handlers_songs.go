@@ -8,7 +8,6 @@ import (
 	"bandplan/src/services"
 	"database/sql"
 	"errors"
-	"fmt"
 	"log"
 	"log/slog"
 	"mime/multipart"
@@ -1287,7 +1286,6 @@ func (h *Handler) HandlerSongsSearch(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) HandlerSongChartUpload(w http.ResponseWriter, r *http.Request) {
-	fmt.Println("- HandlerSongChartUpload")
 
 	auth, err := HelperGetAuthContext(r)
 	if err != nil {

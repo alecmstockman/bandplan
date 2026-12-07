@@ -580,7 +580,6 @@ func TodoListsTableGetListsByUserID(userID, bandID string) ([]models.ToDoList, e
 }
 
 func TodoListsTableGetListByID(listID, userID, bandID string) (models.ToDoList, error) {
-	fmt.Println("- TodoListsTableGetListByID")
 
 	query := `
 			SELECT
@@ -739,8 +738,6 @@ func TodoListsTableGetPrimaryUserListByUserID(userID string) (models.ToDoList, e
 }
 
 func TodoListsTableGetPrimaryBandListByBandID(bandID string) (models.ToDoList, error) {
-
-	fmt.Println("bandID: ", bandID)
 
 	query := `
 			SELECT

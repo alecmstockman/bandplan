@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"errors"
-	"log"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -39,12 +38,6 @@ func HelperGetAuthContext(r *http.Request) (AuthContext, error) {
 func HelperGetAuthenticatedUser(r *http.Request) (models.User, error) {
 	cookie, err := r.Cookie("session_token")
 	if err != nil {
-		log.Println("   ERROR: HelperGetAuthenticatedUser, SessionsTableGetUserByToken: ", err)
-		// slog.Error(
-		// 	"unable to get session token",
-		// 	"request_id", requestlog.GetRequestID(r.Context()),
-		// 	"error", err,
-		// )
 		return models.User{}, err
 	}
 

@@ -163,7 +163,6 @@ func (h Handler) HandlerChecklistCreatePage(w http.ResponseWriter, r *http.Reque
 }
 
 func (h Handler) HandlerChecklistAdd(w http.ResponseWriter, r *http.Request) {
-	fmt.Println("- HandlerChecklistAdd")
 	auth, err := HelperGetAuthContext(r)
 	if err != nil {
 		slog.Error(
@@ -268,14 +267,6 @@ func (h Handler) HandlerChecklistAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fmt.Println("newchecklist.assignedTo: ", newChecklist.AssignedTo)
-	if newChecklist.UserID != nil {
-		fmt.Println("newchecklist.UserID: ", *newChecklist.UserID)
-	}
-	if newChecklist.BandID != nil {
-		fmt.Println("newChecklist.BandID: ", *newChecklist.BandID)
-	}
-
 	if newChecklist.UserID != nil {
 		http.Redirect(w, r, "/checklists", http.StatusSeeOther)
 		return
@@ -289,8 +280,6 @@ func (h Handler) HandlerChecklistAdd(w http.ResponseWriter, r *http.Request) {
 		Body:      models.NotifBodyChecklistCreated,
 		CreatedBy: user.UserID,
 	}
-
-	fmt.Println("Notification: ", notification)
 
 	recipientIDs, err := h.Services.CreateBandNotification(r.Context(), notification)
 	if err != nil {
