@@ -74,6 +74,33 @@ func TestHandlerSongsAdd_MissingAuthContext(t *testing.T) {
 	}
 }
 
+func TestHandlerSongsAdd_CreatePermissionRequired(t *testing.T) {
+	for _, isAdmin := range []bool{false, true} {
+		name := "member"
+		if isAdmin {
+			name = "admin"
+		}
+		t.Run(name, func(t *testing.T) {
+			request := httptest.NewRequest(http.MethodPost, "/song/save", nil)
+			request = request.WithContext(context.WithValue(
+				request.Context(),
+				AuthContextKey,
+				AuthContext{User: models.User{IsAdmin: isAdmin}},
+			))
+			recorder := httptest.NewRecorder()
+
+			Handler{}.HandlerSongSave(recorder, request)
+
+			if recorder.Code != http.StatusForbidden {
+				t.Fatalf("status code = %d; want %d", recorder.Code, http.StatusForbidden)
+			}
+			if location := recorder.Header().Get("Location"); location != "" {
+				t.Errorf("unexpected redirect: %q", location)
+			}
+		})
+	}
+}
+
 func TestHandlerSongsAdd_MissingSongTitle(t *testing.T) {
 
 	var body bytes.Buffer
@@ -95,7 +122,11 @@ func TestHandlerSongsAdd_MissingSongTitle(t *testing.T) {
 	ctx := context.WithValue(
 		request.Context(),
 		AuthContextKey,
-		AuthContext{},
+		AuthContext{
+			User: models.User{
+				Permissions: models.Permissions{CreateSongs: true},
+			},
+		},
 	)
 
 	request = request.WithContext(ctx)
@@ -166,7 +197,11 @@ func TestHandlerSongsAdd_InvalidReleaseDate(t *testing.T) {
 	ctx := context.WithValue(
 		request.Context(),
 		AuthContextKey,
-		AuthContext{},
+		AuthContext{
+			User: models.User{
+				Permissions: models.Permissions{CreateSongs: true},
+			},
+		},
 	)
 
 	request = request.WithContext(ctx)
