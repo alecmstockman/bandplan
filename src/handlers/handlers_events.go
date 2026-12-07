@@ -73,6 +73,11 @@ func (h Handler) HandlerEventCreate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
+	if !auth.User.Permissions.CreateEvents {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	user := auth.User
 	band := auth.CurrentBand
 
@@ -172,6 +177,11 @@ func (h Handler) HandlerEventSave(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
+	if !auth.User.Permissions.CreateEvents {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	user := auth.User
 	band := auth.CurrentBand
 
@@ -388,6 +398,11 @@ func (h Handler) HandlerEventDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !auth.User.Permissions.DeleteEvents {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	user := auth.User
 	band := auth.CurrentBand
 
@@ -420,6 +435,11 @@ func (h Handler) HandlerEventDeleteSeriesFuture(w http.ResponseWriter, r *http.R
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !auth.User.Permissions.DeleteEvents {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -462,6 +482,11 @@ func (h Handler) HandlerEventDeleteSeriesAll(w http.ResponseWriter, r *http.Requ
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !auth.User.Permissions.DeleteEvents {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -716,6 +741,11 @@ func (h Handler) HandlerEventEdit(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
+	if !auth.User.Permissions.EditEvents {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	user := auth.User
 	band := auth.CurrentBand
 
@@ -761,6 +791,11 @@ func (h Handler) HandlerEventUpdate(w http.ResponseWriter, r *http.Request) {
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !auth.User.Permissions.EditEvents {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -1023,6 +1058,11 @@ func (h Handler) HandlerEventTempArt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !auth.User.Permissions.CreateEvents && !auth.User.Permissions.EditEvents {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	band := auth.CurrentBand
 
 	r.Body = http.MaxBytesReader(w, r.Body, 12<<20)
@@ -1111,6 +1151,11 @@ func (h Handler) HandlerEventTempArtDelete(w http.ResponseWriter, r *http.Reques
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
+	if !auth.User.Permissions.CreateEvents && !auth.User.Permissions.EditEvents {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	user := auth.User
 	band := auth.CurrentBand
 

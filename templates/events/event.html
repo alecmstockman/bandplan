@@ -18,11 +18,15 @@
         <div class="song-header-title">{{ capitalizeEventHeader .Event.EventType }}</div>
 
         <div class="song-header-right">
+          {{ if .User.Permissions.EditEvents }}
           <a 
             class="song-header-right-button"
             href="/event/edit?event-id={{ .Event.EventID }}&return={{ .BackURL }}">
             {{ template "svg_edit" . }}
           </a>
+          {{ else }}
+          <button class="song-header-right-button" type="button" disabled>{{ template "svg_edit" . }}</button>
+          {{ end }}
           <button
             id="open-options"
             class="song-header-right-button">
@@ -504,7 +508,7 @@
       <input type="hidden" name="event-id" value="{{ .Event.EventID }}">
       <form action="/event/delete?event-id={{ .Event.EventID }}" method="post">
         <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
-        <button class="setlist-popup-item danger" type="submit">
+        <button class="setlist-popup-item danger" type="submit" {{ if not .User.Permissions.DeleteEvents }}disabled{{ end }}>
           Delete Event
         </button>
       </form>

@@ -261,12 +261,16 @@
         <span id="event-options-title">Event Options</span>
       </div>
 
+      {{ if .User.Permissions.EditEvents }}
       <a
         id="event-options-edit"
         class="setlists-popup-item"
         href="#">
         Edit Event
       </a>
+      {{ else }}
+      <button id="event-options-edit" class="setlists-popup-item" type="button" disabled>Edit Event</button>
+      {{ end }}
 
       <div class="popup-menu-divider"></div>
 
@@ -276,7 +280,7 @@
         action="/event/delete"
         onsubmit="return confirm('Delete this event?')">
         <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
-        <button class="setlists-popup-item danger" type="submit">
+        <button class="setlists-popup-item danger" type="submit" {{ if not .User.Permissions.DeleteEvents }}disabled{{ end }}>
           Delete Event
         </button>
       </form>
@@ -288,7 +292,7 @@
         onsubmit="return confirm('Delete this and all future events in this series?')">
         <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
         <input type="hidden" name="event-id" value="">
-        <button class="setlists-popup-item danger" type="submit">
+        <button class="setlists-popup-item danger" type="submit" {{ if not .User.Permissions.DeleteEvents }}disabled{{ end }}>
           Delete Series (Future)
         </button>
       </form>
@@ -300,7 +304,7 @@
         onsubmit="return confirm('Delete all recurring events in this series?')">
         <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
         <input type="hidden" name="event-id" value="">
-        <button class="setlists-popup-item danger" type="submit">
+        <button class="setlists-popup-item danger" type="submit" {{ if not .User.Permissions.DeleteEvents }}disabled{{ end }}>
           Delete Series (All)
         </button>
       </form>

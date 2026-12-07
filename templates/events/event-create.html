@@ -31,6 +31,7 @@
           <button
             class="setlist-add-header-right"
             type="submit"
+            {{ if not .User.Permissions.CreateEvents }}disabled{{ end }}
             aria-label="create event">
             {{ template "svg_add" . }}
           </button>
@@ -47,6 +48,7 @@
                 id="artwork-path"
                 class="field-row-input-artwork"
                 type="file"
+                {{ if not .User.Permissions.CreateEvents }}disabled{{ end }}
                 name="image-path"
                 accept="image/jpeg,image/png,image/webp"
                 hx-post="/event/temp-art/add"

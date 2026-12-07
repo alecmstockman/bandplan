@@ -38,6 +38,7 @@
             <button
               class="setlist-add-header-right"
               type="submit"
+              {{ if not .User.Permissions.EditEvents }}disabled{{ end }}
               aria-label="save event">
               {{ template "svg_add" . }}
             </button>
@@ -60,6 +61,7 @@
                       id="artwork-path"
                       class="field-row-input-artwork"
                       type="file"
+                      {{ if not .User.Permissions.EditEvents }}disabled{{ end }}
                       name="image-path"
                       accept="image/jpeg,image/png,image/webp"
                       hx-post="/event/temp-art/add"
@@ -76,6 +78,7 @@
                       class="artwork-remove-button"
                       type="button"
                       hx-delete="/event/temp-art/delete"
+                      {{ if not .User.Permissions.EditEvents }}disabled{{ end }}
                       hx-target="#event-image-section"
                       hx-swap="outerHTML">
                       Remove
@@ -88,6 +91,7 @@
                     id="artwork-path"
                     class="field-row-input-artwork"
                     type="file"
+                    {{ if not .User.Permissions.EditEvents }}disabled{{ end }}
                     name="image-path"
                     accept="image/jpeg,image/png,image/webp"
                     hx-post="/event/temp-art/add"
