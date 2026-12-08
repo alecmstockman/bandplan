@@ -361,13 +361,7 @@
       </form>
     </dialog>
 
-    <dialog id="setlist-email-sent-dialog"
-      class="setlists-popup-menu email-sent-dialog"
-      aria-labelledby="setlist-email-sent-title">
-      <div class="setlists-popup-header">
-        <span id="setlist-email-sent-title">Email Sent!</span>
-      </div>
-    </dialog>
+    {{ template "setlist_email_sent_feedback" . }}
 
     {{ template "backdrop" . }}
 
@@ -527,10 +521,7 @@
       const setlistShareMenu = document.getElementById("setlist-share-menu");
       const setlistShareButton = document.getElementById("setlist-button-share");
       const setlistShareMenuContent = document.getElementById("setlist-share-menu-content");
-      const setlistEmailSentDialog = document.getElementById("setlist-email-sent-dialog");
       const initialSetlistShareMenuContent = setlistShareMenuContent?.innerHTML;
-
-      let setlistEmailSentTimeout;
 
       function resetSetlistShareMenu() {
         if (!setlistShareMenuContent || initialSetlistShareMenuContent == null) return;
@@ -545,21 +536,6 @@
       });
 
       setlistShareMenu?.addEventListener("close", resetSetlistShareMenu);
-
-      setlistEmailSentDialog?.addEventListener("click", (event) => {
-        const bounds = setlistEmailSentDialog.getBoundingClientRect();
-        const clickedOnBackdrop =
-          event.clientX < bounds.left ||
-          event.clientX > bounds.right ||
-          event.clientY < bounds.top ||
-          event.clientY > bounds.bottom;
-
-        if (clickedOnBackdrop) setlistEmailSentDialog.close();
-      });
-
-      setlistEmailSentDialog?.addEventListener("close", () => {
-        window.clearTimeout(setlistEmailSentTimeout);
-      });
 
       setlistShareMenu?.addEventListener("click", (event) => {
         const copyLinkButton = event.target.closest("#page-link");
@@ -579,25 +555,6 @@
 
         if (clickedOnBackdrop) {
           setlistShareMenu.close();
-        }
-      });
-
-      document.addEventListener("htmx:afterRequest", (event) => {
-        const requestElement = event.detail.elt;
-        const isSetlistEmailRequest = requestElement?.matches(
-          'form[hx-post="/setlist/share/email"]'
-        );
-
-        if (!isSetlistEmailRequest || !event.detail.successful) return;
-
-        setlistShareMenu?.close();
-
-        if (setlistEmailSentDialog) {
-          window.clearTimeout(setlistEmailSentTimeout);
-          setlistEmailSentDialog.showModal();
-          setlistEmailSentTimeout = window.setTimeout(() => {
-            setlistEmailSentDialog.close();
-          }, 5000);
         }
       });
 
