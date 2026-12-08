@@ -318,10 +318,6 @@
       class="setlists-popup-menu share-options-dialog"
       tabindex="-1"
       aria-labelledby="setlist-share-title">
-      <input
-        id="selected-share-setlist-id"
-        type="hidden"
-        name="id">
       <div id="setlist-share-menu-content"></div>
     </dialog>
 
@@ -342,10 +338,7 @@
       <button
         type="button"
         class="setlists-popup-item"
-        hx-get="/setlist/share/email"
-        hx-include="#selected-share-setlist-id"
-        hx-target="#setlist-share-menu-content"
-        hx-swap="innerHTML">
+        disabled>
         Email
       </button>
 
@@ -695,7 +688,6 @@
       const setlistShareMenu = document.getElementById("setlist-share-menu");
       const setlistShareMenuContent = document.getElementById("setlist-share-menu-content");
       const setlistShareMenuOptions = document.getElementById("setlist-share-menu-options");
-      const selectedShareSetlistID = document.getElementById("selected-share-setlist-id");
 
       const selectedSetlistArtworkID = document.getElementById("selected-setlist-artwork-id");
       const selectedSetlistSlug = document.getElementById("selected-setlist-slug");
@@ -735,7 +727,6 @@
         }
 
         activeShareButton = button;
-        selectedShareSetlistID.value = button.dataset.setlistId || "";
         button.setAttribute("aria-expanded", "true");
         resetShareMenu();
         setlistShareMenu.showModal();
