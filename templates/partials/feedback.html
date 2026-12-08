@@ -2,15 +2,16 @@
   <dialog
     id="profile-feedback-dialog"
     class="settings-feedback-dialog"
-    aria-labelledby="profile-feedback-title">
+    aria-labelledby="profile-feedback-title"
+    aria-describedby="profile-feedback-description">
     <form
       class="settings-feedback-form"
       action="/profile/feedback"
       method="post">
       <input type="hidden" name="gorilla.csrf.Token" value="">
 
-      <h2 id="profile-feedback-title">Send Feedback</h2>
-      <p>Tell us what is working, what is not, or what you would like to see next.</p>
+      <h2 id="profile-feedback-title" tabindex="-1" autofocus>Send Feedback</h2>
+      <p id="profile-feedback-description">Tell us what is working, what is not, or what you would like to see next.</p>
 
       <label for="profile-feedback-message">Feedback</label>
       <textarea
@@ -39,13 +40,11 @@
   <script>
     const feedbackDialog = document.getElementById("profile-feedback-dialog");
     const closeFeedbackButton = document.getElementById("close-profile-feedback-dialog");
-    const feedbackMessage = document.getElementById("profile-feedback-message");
     const feedbackForm = feedbackDialog.querySelector("form");
 
     document.querySelectorAll("[data-feedback-dialog-trigger]").forEach((button) => {
       button.addEventListener("click", () => {
         feedbackDialog.showModal();
-        feedbackMessage.focus();
       });
     });
 
