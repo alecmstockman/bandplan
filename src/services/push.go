@@ -32,6 +32,12 @@ func (s Service) SendPushToUser(ctx context.Context, userID string, pushType mod
 		return fmt.Errorf("list push subscriptions: %w", err)
 	}
 
+	slog.Info("push attempt",
+		"user_id", userID,
+		"type", pushType,
+		"subscriptions", len(subscriptions),
+	)
+
 	body, notificationURL := helpers.PushNotificationsGetNotifBodyAndURL(pushType, itemID)
 
 	var sendErr error
@@ -41,8 +47,17 @@ func (s Service) SendPushToUser(ctx context.Context, userID string, pushType mod
 		}
 
 		if s.PushPresence != nil && s.PushPresence.IsActive(userID, sub.Endpoint) {
+			slog.Info("push skipped: app active",
+				"user_id", userID,
+				"subscription_index", i,
+			)
 			continue
 		}
+
+		slog.Info("sending push",
+			"user_id", userID,
+			"subscription_index", i,
+		)
 
 		if err := sendPush(ctx, sub.Endpoint, sub.P256DH, sub.Auth, body, notificationURL); err != nil {
 			sendErr = errors.Join(
