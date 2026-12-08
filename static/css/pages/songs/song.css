@@ -246,7 +246,7 @@
     grid-template-columns: 1fr 1fr 1fr;
     width: 100%;
 
-    min-height: 36px;
+    min-height: 44px;
     gap: clamp(8px, 2vw, 16px);
     
     background: transparent;
@@ -254,14 +254,19 @@
 
 }
 
-.song-setlists-card-options {
-     display: flex;
+.song-setlists-card-options,
+.song-display-action-button {
+    display: flex;
     justify-content: center;
     align-items: center;
 
+    height: 44px;
+}
+
+.song-setlists-card-options {
     gap: 8px;
 
-    height: 36px;
+    height: 44px;
     border-radius: 12px;
     background: var(--border-light);
 
@@ -270,14 +275,9 @@
 }
 
 .song-display-action-button {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
     width: auto;
     gap: 8px;
-
-    height: 36px;
+    
     border-radius: 8px;
     background: #1c1c1e;
     border: 1px solid rgba(255, 255, 255, 0.06);
@@ -304,7 +304,7 @@
     width: 100%;
     gap: 8px;
 
-    height: 36px;
+    height: 44px;
     border-radius: 12px;
     border: none;
     background: var(--color-primary);
