@@ -264,7 +264,7 @@
         <button
           id="page-link"
           class="setlists-popup-item"
-          method="get">
+          type="button">
           Copy Link
         </button>
 
@@ -369,15 +369,9 @@
     </dialog>
 
     {{ template "backdrop" . }}
+    {{ template "toast_container" . }}
 
     <script>
-      const pageLink = window.location.href;
-      const pageLinkButton = document.getElementById('page-link');
-
-      pageLinkButton?.addEventListener("click", (event) => {
-        copyToClipboard(pageLink, this);
-      });
-
       const exportPDFPopup = document.getElementById("setlists-export-pdf-menu");
       const exportPDFForm = document.getElementById("setlist-export-pdf-form");
       const closeExportPDFPopup = document.getElementById("close-setlists-export-pdf-menu");
@@ -567,7 +561,26 @@
         window.clearTimeout(setlistEmailSentTimeout);
       });
 
-      setlistShareMenu?.addEventListener("click", (event) => {
+      setlistShareMenu?.addEventListener("click", async (event) => {
+        const copyLinkButton = event.target.closest("#page-link");
+        if (copyLinkButton) {
+          try {
+            await navigator.clipboard.writeText(window.location.href);
+          } catch (error) {
+            console.error("Unable to copy setlist link", error);
+            copyLinkButton.textContent = "Copy failed. Try again";
+            return;
+          }
+
+          if (copyLinkButton.isConnected && setlistShareMenu.open) {
+            setlistShareMenu.close();
+            showToast("Link copied");
+          }
+          return;
+        }
+
+        if (event.target !== setlistShareMenu) return;
+
         const bounds = setlistShareMenu.getBoundingClientRect();
         const clickedOnBackdrop =
           event.clientX < bounds.left ||
