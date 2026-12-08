@@ -1,7 +1,40 @@
+
 let notificationReconnectAttempts = 0;
 let notificationReconnectTimer = null;
 let notificationShouldReconnect = true;
 
+async function getExistingPushEndpoint() {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+        return null;
+    }
+
+    const registration = await navigator.serviceWorker.ready;
+    const subscription = await registration.pushManager.getSubscription();
+
+    return subscription?.endpoint ?? null;
+}
+
+async function reportPushPresence(socket) {
+    try {
+        if (!socket || socket.readyState !== WebSocket.OPEN) {
+            return;
+        }
+
+        const endpoint = await getExistingPushEndpoint();
+
+        if (!endpoint || socket.readyState !== WebSocket.OPEN) {
+            return;
+        }
+
+        socket.send(JSON.stringify({
+            type: "push_presence",
+            endpoint,
+            visible: document.visibilityState === "visible",
+        }));
+    } catch (error) {
+        console.error("Unable to report push presence: ", error);
+    }
+}
 function displayNotification(notificationElement) {
     let icon = document.getElementById("notification-icon");
 
@@ -58,14 +91,18 @@ function connectNotificationWebSocket() {
     const socketURL = `${protocol}//${window.location.host}/ws/notifications`;
     const socket = new WebSocket(socketURL);
 
-    socket.addEventListener("open", () => {
+    socket.addEventListener("open", async () => {
         notificationReconnectAttempts = 0;
 
         if (notificationReconnectTimer) {
             window.clearTimeout(notificationReconnectTimer);
             notificationReconnectTimer = null;
         }
+
+        await reportPushPresence(socket);
     });
+
+    
 
     socket.addEventListener("message", handleIncomingNotification);
 
@@ -89,6 +126,8 @@ if (document.getElementById("notification-box")) {
 window.addEventListener("beforeunload", () => {
     notificationShouldReconnect = false;
 
+    window.clearInterval(pushPresenceHeartbeat);
+
     if (notificationReconnectTimer) {
         window.clearTimeout(notificationReconnectTimer);
         notificationReconnectTimer = null;
@@ -98,3 +137,13 @@ window.addEventListener("beforeunload", () => {
         window.notificationSocket.close(1000, "Page unloading");
     }
 });
+
+document.addEventListener("visibilitychange", () => {
+    void reportPushPresence(window.notificationSocket);
+});
+
+const pushPresenceHeartbeat = window.setInterval(() => {
+    if (document.visibilityState === "visible") {
+        void reportPushPresence(window.notificationSocket);
+    }
+}, 10_000);

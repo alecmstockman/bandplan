@@ -122,6 +122,7 @@ func main() {
 			DB:                database.DB,
 			Storage:           r2Storage,
 			LoginEmailLimiter: loginEmailLimiter,
+			PushPresence:      hub.PushPresence,
 		},
 	}
 

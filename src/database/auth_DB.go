@@ -64,6 +64,10 @@ func RegisterInitialUserBandAndChat(ctx context.Context, user models.User, band 
 		return fmt.Errorf("RegisterInitialUserBandAndChat - create user:  %w", err)
 	}
 
+	if err := UserNotificationsCreateRows(ctx, tx, user.UserID); err != nil {
+		return fmt.Errorf("RegisterInitialUserBandAndChat - create notification preferences: %w", err)
+	}
+
 	bandQuery := `
 		INSERT INTO bands(
 			band_id,
@@ -292,6 +296,10 @@ func RegisterNewBandUser(ctx context.Context, user models.User, bandID, chatID, 
 
 	if err != nil {
 		return "", fmt.Errorf("RegisterNewBandUser - create user:  %w", err)
+	}
+
+	if err := UserNotificationsCreateRows(ctx, tx, user.UserID); err != nil {
+		return "", fmt.Errorf("RegisterNewBandUser - create notification preferences: %w", err)
 	}
 
 	registrationCodeQuery := `

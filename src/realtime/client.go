@@ -6,7 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"log"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -62,6 +62,7 @@ type Client struct {
 	userName         string
 	profileImagePath string
 	chatIDs          map[string]bool
+	pushEndpoint     string
 	sendPush         func(context.Context, string, models.PushNotifType, string) error
 }
 
@@ -90,17 +91,21 @@ func NewClient(
 
 func (c *Client) ReadPump(ctx context.Context) {
 	defer func() {
+		c.hub.PushPresence.remove(c)
 		c.hub.unregister <- c
 		c.conn.Close()
 	}()
-
-	// log.Println("- ReadPump")
 
 	c.conn.SetReadLimit(maxMessageSize)
 
 	err := c.conn.SetReadDeadline(time.Now().Add(pongWait))
 	if err != nil {
-		log.Printf("Unable to set WebSocket read deadline: %v", err)
+		slog.Error(
+			"unable to set WebSocket read deadline",
+			"user_id", c.userID,
+			"band_id", c.bandID,
+			"error", err,
+		)
 	}
 
 	c.conn.SetPongHandler(func(string) error {
@@ -115,7 +120,12 @@ func (c *Client) ReadPump(ctx context.Context) {
 				websocket.CloseGoingAway,
 				websocket.CloseNormalClosure,
 			) {
-				log.Printf("WebSocket read error: %v", err)
+				slog.Error(
+					"WebSocket read error",
+					"user_id", c.userID,
+					"band_id", c.bandID,
+					"error", err,
+				)
 			}
 			break
 		}
@@ -123,6 +133,11 @@ func (c *Client) ReadPump(ctx context.Context) {
 		if messageType != websocket.TextMessage {
 			continue
 		}
+		if c.clientType == notificationClient {
+			c.handlePushPresence(ctx, message)
+			continue
+		}
+
 		if c.clientType != chatClient {
 			continue
 		}
@@ -137,14 +152,24 @@ func (c *Client) ReadPump(ctx context.Context) {
 
 		err = json.Unmarshal(message, &incoming)
 		if err != nil {
-			log.Printf("Unable to decode WebSocket message: %v", err)
+			slog.Warn(
+				"unable to decode WebSocket message",
+				"user_id", c.userID,
+				"band_id", c.bandID,
+				"error", err,
+			)
 			continue
 		}
 
 		incoming.Body = strings.TrimSpace(incoming.Body)
 
 		if incoming.Type != "chat_message" {
-			log.Printf("   Incoming type (%s) != 'chat_message'\n", incoming.Type)
+			slog.Warn(
+				"unsupported WebSocket message type",
+				"user_id", c.userID,
+				"band_id", c.bandID,
+				"message_type", incoming.Type,
+			)
 			continue
 		}
 
@@ -154,7 +179,13 @@ func (c *Client) ReadPump(ctx context.Context) {
 
 		_, err = time.LoadLocation(incoming.TimeZone)
 		if err != nil {
-			log.Println("   Invalid timezone")
+			slog.Warn(
+				"invalid WebSocket message timezone",
+				"user_id", c.userID,
+				"band_id", c.bandID,
+				"time_zone", incoming.TimeZone,
+				"error", err,
+			)
 			continue
 		}
 
@@ -164,12 +195,23 @@ func (c *Client) ReadPump(ctx context.Context) {
 			c.bandID,
 		)
 		if err != nil {
-			log.Printf("   Unable to verify user %v is member of chat %v: %v", c.userID, incoming.ChatID, err)
+			slog.Error(
+				"unable to verify chat membership",
+				"user_id", c.userID,
+				"band_id", c.bandID,
+				"chat_id", incoming.ChatID,
+				"error", err,
+			)
 			continue
 		}
 
 		if !isMember {
-			log.Printf("   Rejecting chat message from user %v for chat %v outside band %v", c.userID, incoming.ChatID, c.bandID)
+			slog.Warn(
+				"rejecting unauthorized chat message",
+				"user_id", c.userID,
+				"band_id", c.bandID,
+				"chat_id", incoming.ChatID,
+			)
 			continue
 		}
 
@@ -186,7 +228,13 @@ func (c *Client) ReadPump(ctx context.Context) {
 			incoming.TimeZone,
 		)
 		if err != nil {
-			log.Printf("Unable to save WebSocket chat messages: %v", err)
+			slog.Error(
+				"unable to save WebSocket chat message",
+				"user_id", c.userID,
+				"band_id", c.bandID,
+				"chat_id", incoming.ChatID,
+				"error", err,
+			)
 			continue
 		}
 
@@ -211,7 +259,13 @@ func (c *Client) ReadPump(ctx context.Context) {
 
 		encodedMessage, err := json.Marshal(outgoing)
 		if err != nil {
-			log.Printf("   Unable to encode WebSocket message %v", err)
+			slog.Error(
+				"unable to encode WebSocket message",
+				"user_id", c.userID,
+				"band_id", c.bandID,
+				"chat_id", incoming.ChatID,
+				"error", err,
+			)
 			continue
 		}
 
@@ -232,7 +286,13 @@ func (c *Client) createMentionNotifications(ctx context.Context, incoming Incomi
 
 	members, err := database.ChatMembersTableGetMembersByChatID(incoming.ChatID)
 	if err != nil {
-		log.Printf("Unable to load chat members for mention notifications: %v", err)
+		slog.Error(
+			"unable to load chat members for mention notifications",
+			"user_id", c.userID,
+			"band_id", c.bandID,
+			"chat_id", incoming.ChatID,
+			"error", err,
+		)
 		return
 	}
 
@@ -260,7 +320,14 @@ func (c *Client) createMentionNotifications(ctx context.Context, incoming Incomi
 
 		createdFor, err := database.NotifTableCreateUserNotification(ctx, notification)
 		if err != nil {
-			log.Printf("Unable to create chat mention notification for user %v: %v", recipientID, err)
+			slog.Error(
+				"unable to create chat mention notification",
+				"user_id", c.userID,
+				"band_id", c.bandID,
+				"chat_id", incoming.ChatID,
+				"recipient_id", recipientID,
+				"error", err,
+			)
 			continue
 		}
 
@@ -273,7 +340,14 @@ func (c *Client) createMentionNotifications(ctx context.Context, incoming Incomi
 				defer cancel()
 
 				if err := c.sendPush(pushCtx, userID, models.PushChatMention, incoming.ChatID); err != nil {
-					log.Printf("Unable to send chat mention push to user %v: %v", userID, err)
+					slog.Error(
+						"unable to send chat mention push",
+						"user_id", c.userID,
+						"band_id", c.bandID,
+						"chat_id", incoming.ChatID,
+						"recipient_id", userID,
+						"error", err,
+					)
 				}
 			}(createdFor)
 		}
@@ -281,7 +355,6 @@ func (c *Client) createMentionNotifications(ctx context.Context, incoming Incomi
 }
 
 func (c *Client) WritePump() {
-	// log.Println("- WritePump")
 	ticker := time.NewTicker(pingPeriod)
 
 	defer func() {
@@ -310,7 +383,12 @@ func (c *Client) WritePump() {
 				message,
 			)
 			if err != nil {
-				log.Printf("WebSocket write error: %v", err)
+				slog.Error(
+					"WebSocket write error",
+					"user_id", c.userID,
+					"band_id", c.bandID,
+					"error", err,
+				)
 				return
 			}
 
@@ -329,4 +407,38 @@ func (c *Client) WritePump() {
 			}
 		}
 	}
+}
+
+func (c *Client) handlePushPresence(ctx context.Context, message []byte) {
+	var incoming struct {
+		Type     string `json:"type"`
+		Endpoint string `json:"endpoint"`
+		Visible  bool   `json:"visible"`
+	}
+
+	if err := json.Unmarshal(message, &incoming); err != nil {
+		return
+	}
+
+	if incoming.Type != "push_presence" || incoming.Endpoint == "" {
+		return
+	}
+
+	if incoming.Endpoint != c.pushEndpoint {
+		owned, err := database.PushSubscriptionsTableBelongsToUser(ctx, c.userID, incoming.Endpoint)
+		if err != nil {
+			slog.Error(
+				"unable to verify push subscription",
+				"error", err,
+			)
+			return
+		}
+		if !owned {
+			return
+		}
+
+		c.pushEndpoint = incoming.Endpoint
+	}
+
+	c.hub.PushPresence.update(c, incoming.Endpoint, incoming.Visible)
 }

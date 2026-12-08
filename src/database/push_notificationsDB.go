@@ -82,3 +82,21 @@ func PushSubscriptionsTableListPushSubscriptions(ctx context.Context, userID str
 	}
 	return subscriptions, nil
 }
+
+func PushSubscriptionsTableBelongsToUser(ctx context.Context, userID, endpoint string) (bool, error) {
+
+	query := `
+		SELECT EXISTS(
+			SELECT 1
+			FROM push_subscriptions
+			WHERE user_id = $1 AND endpoint = $2
+		)
+	`
+	var belongsToUser bool
+	err := DB.QueryRowContext(ctx, query, userID, endpoint).Scan(&belongsToUser)
+	if err != nil {
+		return false, fmt.Errorf("PushSubscriptionsTableBelongsToUser - query: %w", err)
+	}
+
+	return belongsToUser, nil
+}

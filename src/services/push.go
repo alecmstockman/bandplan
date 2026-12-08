@@ -40,8 +40,15 @@ func (s Service) SendPushToUser(ctx context.Context, userID string, pushType mod
 			return errors.Join(sendErr, err)
 		}
 
+		if s.PushPresence != nil && s.PushPresence.IsActive(userID, sub.Endpoint) {
+			continue
+		}
+
 		if err := sendPush(ctx, sub.Endpoint, sub.P256DH, sub.Auth, body, notificationURL); err != nil {
-			sendErr = errors.Join(sendErr, fmt.Errorf("send to subscription %d: %w", i+1, err))
+			sendErr = errors.Join(
+				sendErr,
+				fmt.Errorf("send to subscription %d: %w", i+1, err),
+			)
 		}
 	}
 
