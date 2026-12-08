@@ -655,8 +655,8 @@
         <button
           id="page-link"
           class="setlists-popup-item"
-          method="get">
-          Copy Link
+          type="button">
+          <span aria-live="polite">Copy Link</span>
         </button>
 
         <button
@@ -749,17 +749,19 @@
       });
     </script>
 
+    <script src="/static/js/copy-link-feedback.js" defer></script>
     <script>
-      const pageLink = window.location.href;
-      const pageLinkButton = document.getElementById('page-link');
-
-      pageLinkButton?.addEventListener("click", (event) => {
-        copyToClipboard(pageLink, this);
-      });
-
-
       const songShareDialog = document.getElementById("share-dialog");
       const openSongShareDialog = document.getElementById("open-song-share-dialog");
+      const pageLinkButton = document.getElementById("page-link");
+
+      pageLinkButton?.addEventListener("click", (event) => {
+        copyLinkWithFeedback(window.location.href, event.currentTarget);
+      });
+
+      songShareDialog?.addEventListener("close", () => {
+        if (pageLinkButton) resetCopyLinkFeedback(pageLinkButton);
+      });
 
       openSongShareDialog?.addEventListener("click", () => {
         songShareDialog?.showModal();
@@ -767,6 +769,8 @@
       });
 
       songShareDialog?.addEventListener("click", (event) => {
+        if (event.target !== songShareDialog) return;
+
         const bounds = songShareDialog.getBoundingClientRect();
         const clickedOnBackdrop =
           event.clientX < bounds.left ||
