@@ -1,7 +1,8 @@
 
 let notificationReconnectAttempts = 0;
 let notificationReconnectTimer = null;
-let notificationShouldReconnect = true;
+let notificationPageActive = true;
+const reportedPushEndpoints = new WeakMap();
 
 async function getExistingPushEndpoint() {
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
@@ -14,27 +15,52 @@ async function getExistingPushEndpoint() {
     return subscription?.endpoint ?? null;
 }
 
-async function reportPushPresence(socket) {
-    try {
-        if (!socket || socket.readyState !== WebSocket.OPEN) {
-            return;
-        }
+function sendPushPresence(socket, endpoint, visible) {
+    if (socket?.readyState !== WebSocket.OPEN) {
+        return;
+    }
 
+    socket.send(JSON.stringify({ type: "push_presence", endpoint, visible }));
+    if (visible) {
+        reportedPushEndpoints.set(socket, endpoint);
+    } else {
+        reportedPushEndpoints.delete(socket);
+    }
+}
+
+function clearPushPresence(socket) {
+    const endpoint = reportedPushEndpoints.get(socket);
+    if (endpoint) {
+        sendPushPresence(socket, endpoint, false);
+    }
+}
+
+async function reportPushPresence(socket) {
+    if (
+        !notificationPageActive ||
+        document.visibilityState !== "visible" ||
+        socket?.readyState !== WebSocket.OPEN
+    ) {
+        return;
+    }
+
+    try {
         const endpoint = await getExistingPushEndpoint();
 
-        if (!endpoint || socket.readyState !== WebSocket.OPEN) {
+        if (!notificationPageActive || document.visibilityState !== "visible") {
             return;
         }
 
-        socket.send(JSON.stringify({
-            type: "push_presence",
-            endpoint,
-            visible: document.visibilityState === "visible",
-        }));
+        if (endpoint) {
+            sendPushPresence(socket, endpoint, true);
+        } else {
+            clearPushPresence(socket);
+        }
     } catch (error) {
         console.error("Unable to report push presence: ", error);
     }
 }
+
 function displayNotification(notificationElement) {
     let icon = document.getElementById("notification-icon");
 
@@ -102,12 +128,10 @@ function connectNotificationWebSocket() {
         await reportPushPresence(socket);
     });
 
-    
-
     socket.addEventListener("message", handleIncomingNotification);
 
     socket.addEventListener("close", () => {
-        if (notificationShouldReconnect) {
+        if (notificationPageActive && window.notificationSocket === socket) {
             scheduleNotificationReconnect();
         }
     });
@@ -123,27 +147,36 @@ if (document.getElementById("notification-box")) {
     window.notificationSocket = connectNotificationWebSocket();
 }
 
-window.addEventListener("beforeunload", () => {
-    notificationShouldReconnect = false;
-
-    window.clearInterval(pushPresenceHeartbeat);
+window.addEventListener("pagehide", () => {
+    notificationPageActive = false;
 
     if (notificationReconnectTimer) {
         window.clearTimeout(notificationReconnectTimer);
         notificationReconnectTimer = null;
     }
 
-    if (window.notificationSocket) {
-        window.notificationSocket.close(1000, "Page unloading");
+    const socket = window.notificationSocket;
+    clearPushPresence(socket);
+    socket?.close(1000, "Page hidden");
+});
+
+window.addEventListener("pageshow", (event) => {
+    notificationPageActive = true;
+
+    if (event.persisted && document.getElementById("notification-box")) {
+        window.notificationSocket = connectNotificationWebSocket();
     }
 });
 
 document.addEventListener("visibilitychange", () => {
-    void reportPushPresence(window.notificationSocket);
+    const socket = window.notificationSocket;
+    if (document.visibilityState === "visible") {
+        void reportPushPresence(socket);
+    } else {
+        clearPushPresence(socket);
+    }
 });
 
-const pushPresenceHeartbeat = window.setInterval(() => {
-    if (document.visibilityState === "visible") {
-        void reportPushPresence(window.notificationSocket);
-    }
+window.setInterval(() => {
+    void reportPushPresence(window.notificationSocket);
 }, 10_000);
