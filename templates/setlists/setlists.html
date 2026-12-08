@@ -152,6 +152,7 @@
                       class="setlist-card-bottom-one"
                       type="button"
                       data-setlist-id="{{ .PrimarySetlist.SetlistID }}"
+                      data-setlist-name="{{ .PrimarySetlist.Name }}"
                       data-export-url="/setlist/{{ .PrimarySetlist.SetlistID }}/export/pdf">
                       {{ template "svg_pdf" . }}
                       Export PDF
@@ -265,6 +266,7 @@
                       class="setlist-card-bottom-one"
                       type="button"
                       data-setlist-id="{{ .SetlistID }}"
+                      data-setlist-name="{{ .Name }}"
                       data-export-url="/setlist/{{ .SetlistID }}/export/pdf">
                       {{ template "svg_pdf" . }}
                       Export PDF
@@ -435,103 +437,12 @@
 
     </dialog>
 
-    <dialog
-      id="setlists-export-pdf-menu"
-      class="share-options-dialog"
-      aria-labelledby="setlist-export-pdf-title"
-      autofocus>
-      <header
-        id="setlist-export-pdf-title"
-        class="share-options-title">
-        Export PDF
-      </header>
-        <form
-          id="setlist-export-pdf-form"
-          class="share-options-form"
-          method="get">
-
-          <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
-
-          <label class="calendar-filter-label">
-              <input type="checkbox" name="numbered" value="true" checked>
-              Numbered
-          </label>
-
-          <label class="calendar-filter-label">
-              <input type="checkbox" name="songs" value="true" checked>
-              Songs
-          </label>
-
-          <label class="calendar-filter-label">
-              <input type="checkbox" name="transitions" value="true">
-              Transitions
-          </label>
-
-          <label class="calendar-filter-label">
-              <input type="checkbox" name="breaks" value="true">
-              Breaks
-          </label>
-<!-- 
-          <label class="calendar-filter-label">
-              <input type="checkbox" name="length" value="true">
-              Length
-          </label> -->
-
-          <!-- <label class="calendar-filter-label">
-              <input type="checkbox" name="tempo" value="true">
-              Tempo
-          </label> -->
-
-          <!-- <label class="calendar-filter-label">
-              <input type="checkbox" name="key" value="true">
-              Key
-          </label> -->
-
-          <!-- <label class="calendar-filter-label">
-              <input type="checkbox" name="tuning" value="true">
-              Tuning
-          </label> -->
-<!-- 
-          <label class="calendar-filter-label">
-              <input type="checkbox" name="capo" value="true">
-              Capo
-          </label> -->
-
-          <div class="setlist-item-card-actions">
-            <button
-              
-              type="button"
-              id="close-setlists-export-pdf-menu"
-              class="setlist-item-card-button edit">
-              Close
-            </button>
-            <button
-              id="prepare-export-pdf"
-              type="submit"
-              class="setlist-item-card-button save">
-              Export
-            </button>
-
-            <button
-              id="share-export-pdf"
-              type="button"
-              class="setlist-item-card-button save"
-              hidden>
-              Save to Device
-            </button>
-
-            <p id="export-pdf-status" role="status" aria-live="polite"></p>
-
-
-
-          </div>
-
-        </form>
-    </dialog>
+    {{ template "setlist_export_pdf_dialog" (dict "CSRFToken" .CSRFToken "Setlist" false) }}
 
     <script>
       const exportPDFPopup = document.getElementById("setlists-export-pdf-menu");
       const exportPDFForm = document.getElementById("setlist-export-pdf-form");
+      const exportPDFName = document.getElementById("setlist-export-pdf-name");
       const closeExportPDFPopup = document.getElementById("close-setlists-export-pdf-menu");
 
       const selectedSetlistID = document.getElementById("selected-setlist-id");
@@ -539,6 +450,7 @@
       document.querySelectorAll(".setlist-card-bottom-one").forEach((button) => {
         button.addEventListener("click", () => {
           exportPDFForm.action = button.dataset.exportUrl;
+          exportPDFName.textContent = button.dataset.setlistName;
           exportPDFPopup.showModal();
         });
       });

@@ -222,6 +222,96 @@
 {{ end }}
 
 
+{{ define "setlist_export_pdf_dialog" }}
+    <dialog id="setlists-export-pdf-menu"
+      class="setlists-popup-menu share-options-dialog"
+      aria-labelledby="setlist-export-pdf-title"
+      autofocus>
+      <div>
+        <header
+          id="setlist-export-pdf-title"
+          class="share-options-title">
+          <div>Export PDF</div>
+          <div id="setlist-export-pdf-name">{{ with .Setlist }}{{ .Name }}{{ end }}</div>
+        </header>
+        <form
+          id="setlist-export-pdf-form"
+          class="share-options-form"
+          method="get"
+          {{ with .Setlist }}action="/setlist/{{ .SetlistID }}/export/pdf"{{ end }}>
+          <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
+
+          {{ template "setlist_share_bulk_actions" . }}
+
+          <label class="calendar-filter-label">
+            <input type="checkbox" name="numbered" value="true" checked>
+            Numbered
+          </label>
+
+          <label class="calendar-filter-label">
+            <input type="checkbox" name="songs" value="true" checked>
+            Songs
+          </label>
+
+          <label class="calendar-filter-label">
+            <input type="checkbox" name="transitions" value="true">
+            Transitions
+          </label>
+
+          <label class="calendar-filter-label">
+            <input type="checkbox" name="breaks" value="true">
+            Breaks
+          </label>
+
+          <div class="setlist-item-card-actions">
+            <button
+              type="button"
+              id="close-setlists-export-pdf-menu"
+              class="setlist-item-card-button edit">
+              Close
+            </button>
+
+            <button
+              id="prepare-export-pdf"
+              type="submit"
+              class="setlist-item-card-button save">
+              Export
+            </button>
+
+            <button
+              id="share-export-pdf"
+              type="button"
+              class="setlist-item-card-button save"
+              hidden>
+              Save to Device
+            </button>
+
+            <p id="export-pdf-status" role="status" aria-live="polite"></p>
+          </div>
+        </form>
+      </div>
+    </dialog>
+{{ end }}
+
+
+{{ define "setlist_share_bulk_actions" }}
+      <div class="share-options-bulk-actions">
+        <button
+          type="button"
+          class="calendar-filter-bulk-button share-options-select-all"
+          onclick="this.closest('form').querySelectorAll('input[type=checkbox]:not(:disabled)').forEach((checkbox) => checkbox.checked = true)">
+          Select All
+        </button>
+        <button
+          type="button"
+          class="calendar-filter-bulk-button"
+          onclick="this.closest('form').querySelectorAll('input[type=checkbox]:not(:disabled)').forEach((checkbox) => checkbox.checked = false)">
+          Deselect All
+        </button>
+      </div>
+{{ end }}
+
+
 {{ define "setlist_share_email_options" }}
   <!-- #region share email options  -->
     <header
@@ -245,20 +335,7 @@
         name="setlist-id"
         value="{{ .Setlist.SetlistID }}">
 
-      <div class="share-options-bulk-actions">
-        <button
-          type="button"
-          class="calendar-filter-bulk-button share-options-select-all"
-          onclick="this.closest('form').querySelectorAll('input[type=checkbox]:not(:disabled)').forEach((checkbox) => checkbox.checked = true)">
-          Select All
-        </button>
-        <button
-          type="button"
-          class="calendar-filter-bulk-button"
-          onclick="this.closest('form').querySelectorAll('input[type=checkbox]:not(:disabled)').forEach((checkbox) => checkbox.checked = false)">
-          Deselect All
-        </button>
-      </div>
+      {{ template "setlist_share_bulk_actions" . }}
 
       {{ if .Band.EmailAddress }}
         <label class="calendar-filter-label">
