@@ -131,6 +131,11 @@ func sendPush(ctx context.Context, endpoint, p256dh, auth string, body models.Pu
 	}
 	defer resp.Body.Close()
 
+	slog.Info("push provider response",
+		"provider_host", host,
+		"status", resp.StatusCode,
+	)
+
 	responseBody, readErr := io.ReadAll(io.LimitReader(resp.Body, 4<<10))
 	if readErr != nil {
 		return fmt.Errorf(
