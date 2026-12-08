@@ -861,6 +861,18 @@ func (h Handler) HandlerSetlistShareEmailOptions(w http.ResponseWriter, r *http.
 		return
 	}
 
+	band, err := database.BandsTableGetBandByBandID(auth.CurrentBand.BandID)
+	if err != nil {
+		slog.Error(
+			"unable to load band for setlist email options",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"band_id", auth.CurrentBand.BandID,
+			"error", err,
+		)
+		http.Error(w, "Unable to load band", http.StatusInternalServerError)
+		return
+	}
+
 	members, err := database.BandMembersGetMemberNameAndID(
 		auth.User.UserID,
 		auth.CurrentBand.BandID,
@@ -874,7 +886,7 @@ func (h Handler) HandlerSetlistShareEmailOptions(w http.ResponseWriter, r *http.
 	data := models.SetlistPage{
 		CSRFToken: csrf.Token(r),
 		User:      auth.User,
-		Band:      auth.CurrentBand,
+		Band:      band,
 		Members:   members,
 		Setlist:   setlist,
 	}
