@@ -3,7 +3,7 @@
 
   <head>
     {{ template "head_common" }}
-    <script src="/static/js/setlist-copy-link.js?v=2" defer></script>
+    <script src="/static/js/copy-link-feedback.js" defer></script>
 
     <link rel="stylesheet" href="/static/css/pages/setlists/setlists.css">
     <link rel="stylesheet" href="/static/css/pages/setlists/setlist-add.css">
@@ -564,7 +564,7 @@
       setlistShareMenu?.addEventListener("click", (event) => {
         const copyLinkButton = event.target.closest("#page-link");
         if (copyLinkButton) {
-          copySetlistLinkWithFeedback(window.location.href, copyLinkButton);
+          copyLinkWithFeedback(window.location.href, copyLinkButton);
           return;
         }
 
