@@ -250,7 +250,7 @@
     min-width: 110px;
     margin-right: 10px;
     margin-left: auto;
-    background-color: #c22d22;
+    background-color: var(--color-primary);
 }
 
 .message-own {
@@ -400,7 +400,7 @@
 .message-user-tag {
     font-size: 1.1em;
     font-weight: 800;
-    color: rgb(2, 42, 179);
+    color: var(--text-user-tag);
 }
 
 .button-row {
