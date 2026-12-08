@@ -26,7 +26,7 @@
     {{ template "right-sidebar" . }}
     {{ template "sidebar_scripts" . }}
 
-    <script src="/static/js/chat-websocket.js?v=2.15"></script>
+    <script src="/static/js/chat-websocket.js?v=2.16"></script>
 
     <script id="chat-load-previous-messages">
       const chatContainer = document.getElementById("messages");
@@ -74,16 +74,6 @@
       }
     </script>
 
-    <script id="message-input-resize">
-      function resizeMessageInput(input) {
-          input.style.height = "42px";
-
-          const borders = input.offsetHeight - input.clientHeight;
-          const height = Math.max(42, input.scrollHeight + borders);
-
-          input.style.height = `${Math.min(height, 114)}px`;
-      }
-    </script>
     
   </body>
 </html>

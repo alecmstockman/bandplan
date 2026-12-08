@@ -330,9 +330,8 @@
     background-color: #1e1e1e;
     outline: none;
 
-    height: 42px;
     min-height: 42px;
-    max-height: 128px;
+    max-height: 186px;
 
     color: var(--text-primary);
     font-size: 18px;
