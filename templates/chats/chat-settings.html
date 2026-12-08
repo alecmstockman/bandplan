@@ -25,6 +25,15 @@
       <h3 id="chat-settings-info">Chat</h3>
       <div class="chat-settings-list">
 
+        <button
+          class="chat-settings-item"
+          type="button"
+          data-chat-link="/chat?chat-id={{ .Chat.ChatID }}"
+          onclick="copyLinkWithFeedback(new URL(this.dataset.chatLink, window.location.origin).href, this)">
+          <span class="chat-settings-icon" aria-hidden="true">{{ template "svg_link" . }}</span>
+          <span class="chat-settings-label" aria-live="polite">Copy Link</span>
+        </button>
+
         {{ if eq .Chat.IsPrimary false }}
           <button
             class="chat-settings-item"
@@ -37,15 +46,6 @@
             <span class="chat-settings-chevron" aria-hidden="true">&gt;</span>
           </button>
         {{ end }}
-
-        <button
-          class="chat-settings-item"
-          type="button"
-          data-chat-link="/chat?chat-id={{ .Chat.ChatID }}"
-          onclick="copyLinkWithFeedback(new URL(this.dataset.chatLink, window.location.origin).href, this)">
-          <span class="chat-settings-icon" aria-hidden="true">{{ template "svg_link" . }}</span>
-          <span class="chat-settings-label" aria-live="polite">Copy Link</span>
-        </button>
 
         <button 
           class="chat-settings-item" 
