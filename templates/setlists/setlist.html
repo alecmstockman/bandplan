@@ -3,6 +3,7 @@
 
   <head>
     {{ template "head_common" }}
+    <script src="/static/js/setlist-copy-link.js" defer></script>
 
     <link rel="stylesheet" href="/static/css/pages/setlists/setlists.css">
     <link rel="stylesheet" href="/static/css/pages/setlists/setlist-add.css">
@@ -265,7 +266,7 @@
           id="page-link"
           class="setlists-popup-item"
           type="button">
-          Copy Link
+          <span aria-live="polite">Copy Link</span>
         </button>
 
         <button
@@ -369,7 +370,6 @@
     </dialog>
 
     {{ template "backdrop" . }}
-    {{ template "toast_container" . }}
 
     <script>
       const exportPDFPopup = document.getElementById("setlists-export-pdf-menu");
@@ -561,21 +561,10 @@
         window.clearTimeout(setlistEmailSentTimeout);
       });
 
-      setlistShareMenu?.addEventListener("click", async (event) => {
+      setlistShareMenu?.addEventListener("click", (event) => {
         const copyLinkButton = event.target.closest("#page-link");
         if (copyLinkButton) {
-          try {
-            await navigator.clipboard.writeText(window.location.href);
-          } catch (error) {
-            console.error("Unable to copy setlist link", error);
-            copyLinkButton.textContent = "Copy failed. Try again";
-            return;
-          }
-
-          if (copyLinkButton.isConnected && setlistShareMenu.open) {
-            setlistShareMenu.close();
-            showToast("Link copied");
-          }
+          copySetlistLinkWithFeedback(window.location.href, copyLinkButton);
           return;
         }
 
