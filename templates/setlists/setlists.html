@@ -383,11 +383,19 @@
         name="setlist-slug">
 
       <button
+        id="selected-setlist-copy-link"
         type="button"
         class="setlists-popup-item"
-        disabled>
-        Info
+        onclick="copySetlistLink(this)">
+        Copy Link
       </button>
+
+      <a
+        id="selected-setlist-info"
+        class="setlists-popup-item"
+        href="#">
+        Info
+      </a>
   
       <div class="popup-menu-divider"></div>
 
@@ -690,6 +698,8 @@
       const selectedSetlistArtworkID = document.getElementById("selected-setlist-artwork-id");
       const selectedSetlistSlug = document.getElementById("selected-setlist-slug");
       
+      const selectedSetlistCopyLink = document.getElementById("selected-setlist-copy-link");
+      const selectedSetlistInfo = document.getElementById("selected-setlist-info");
       const selectedSetlistEdit = document.getElementById("selected-setlist-edit");
       const selectedSetlistOptionsName = document.getElementById("selected-setlist-options-name");
 
@@ -704,21 +714,30 @@
       }
 
       async function copySetlistLink(button) {
-        const link = activeShareButton?.closest(".setlist-card")?.querySelector(".setlist-card-main");
+        const menu = button.closest("dialog");
+        const trigger = menu === setlistShareMenu ? activeShareButton : activeSetlistButton;
+        const link = trigger?.closest(".setlist-card")?.querySelector(".setlist-card-main");
         if (!link) return;
 
+        let copied = false;
         try {
           await navigator.clipboard.writeText(link.href);
+          copied = true;
         } catch (error) {
           console.error("Unable to copy setlist link", error);
+        }
+
+        if (!button.isConnected || !menu.open || trigger.getAttribute("aria-expanded") !== "true") {
+          return;
+        }
+
+        if (!copied) {
           button.textContent = "Copy failed. Try again";
           return;
         }
 
-        if (button.isConnected && setlistShareMenu.open) {
-          setlistShareMenu.close();
-          showToast("Link copied");
-        }
+        menu.close();
+        showToast("Link copied");
       }
 
       function openShareMenu(event, button) {
@@ -754,6 +773,9 @@
         selectedSetlistArtworkID.value = button.dataset.artworkId || "";
 
         selectedSetlistSlug.value = button.dataset.slug || "";
+        selectedSetlistCopyLink.textContent = "Copy Link";
+        const infoParams = new URLSearchParams({ "setlist-id": selectedSetlistID.value });
+        selectedSetlistInfo.href = "/setlist/info?" + infoParams;
         selectedSetlistEdit.href = button.dataset.editUrl || "#";
         selectedSetlistOptionsName.textContent = button.dataset.setlistName || "Setlist Options";
 
