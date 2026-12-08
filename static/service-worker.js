@@ -50,9 +50,40 @@ self.addEventListener("push", (event) => {
 });
 
 self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
+    event.notification.close();
 
-  const url = event.notification.data?.url ?? "/notifications";
+    event.waitUntil((async () => {
+        const target = new URL(
+            event.notification.data?.url ?? "/notifications",
+            self.location.origin
+        );
 
-  event.waitUntil(self.clients.openWindow(url));
+        if (target.origin !== self.location.origin) {
+            return;
+        }
+
+        const windows = await self.clients.matchAll({
+            type: "window",
+            includeUncontrolled: true,
+        });
+
+        for (const client of windows) {
+            if (new URL(client.url).origin !== target.origin) {
+                continue;
+            }
+
+            try {
+                const navigated = await client.navigate(target.href);
+                if (navigated) {
+                    await navigated.focus();
+                    return;
+                }
+            } catch {
+               // Try another window, then fall back to opening one.
+            }
+        }
+
+        await self.clients.openWindow(target.href);
+    })());
 });
+
