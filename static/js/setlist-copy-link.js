@@ -33,7 +33,7 @@ async function copySetlistLinkWithFeedback(url, button) {
         return;
     }
 
-    label.textContent = "Copied";
+    label.textContent = "Copied!";
     label.classList.add("color-primary");
     feedback.timeout = setTimeout(() => resetSetlistCopyLinkFeedback(button), 3000);
 }
