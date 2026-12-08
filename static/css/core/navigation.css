@@ -65,7 +65,7 @@
     z-index: 1000;
 
     background-color: #1e1e1e;
-    border: 2px solid #333;
+    border-right: 2px solid #333;
 
     transform: translateX(-100%);
     transition: transform 0.2s ease;
@@ -595,7 +595,7 @@
     z-index: 1000;
 
     background-color: #1e1e1e;
-    border: 2px solid #333;
+    border-left: 2px solid #333;
 
     transform: translateX(100%);
     transition: transform 0.2s ease;

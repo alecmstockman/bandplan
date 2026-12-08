@@ -1310,8 +1310,8 @@ func (h *Handler) HandlerSongChartUpload(w http.ResponseWriter, r *http.Request)
 
 	band := auth.CurrentBand
 
-	r.Body = http.MaxBytesReader(w, r.Body, 12<<20)
-	if err = r.ParseMultipartForm(10 << 20); err != nil {
+	r.Body = http.MaxBytesReader(w, r.Body, 22<<20)
+	if err = r.ParseMultipartForm(20 << 20); err != nil {
 		var sizeErr *http.MaxBytesError
 		if errors.As(err, &sizeErr) {
 			http.Error(w, "Upload too large", http.StatusRequestEntityTooLarge)
@@ -1354,7 +1354,7 @@ func (h *Handler) HandlerSongChartUpload(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	defer chartFile.Close()
-	if fileHeader.Size > 10<<20 {
+	if fileHeader.Size > 20<<20 {
 		http.Error(w, "Upload too large", http.StatusRequestEntityTooLarge)
 		return
 	}

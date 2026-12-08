@@ -388,6 +388,9 @@ func main() {
 
 	handleAuth(mux, "GET /promotion", h.HandlerPromotion)
 	handleAuth(mux, "GET /files", h.HandlerFiles)
+	handleAuth(mux, "GET /files/view", h.HandlerBandFilePage)
+	handleAuth(mux, "POST /files/upload", h.HandlerBandFileUpload)
+	handleAuth(mux, "POST /files/delete", h.HandlerBandFileDelete)
 
 	handleAuth(mux, "GET /ws/notifications", h.HandlerNotificationsWebSocket)
 	handleAuth(mux, "GET /notifications", h.HandlerNotificationsPage)

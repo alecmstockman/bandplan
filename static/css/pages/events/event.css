@@ -241,7 +241,7 @@
     grid-template-columns: 1fr 1fr 1fr;
     width: 100%;
 
-    min-height: 36px;
+    min-height: 44px;
     gap: 16px;
     
     background: transparent;
@@ -254,7 +254,7 @@
     align-items: center;
 
     width: auto;
-    height: 36px;
+    height: 44px;
     padding-left: 8px;
     padding-right: 8px;
 

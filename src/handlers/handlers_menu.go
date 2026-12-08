@@ -6,6 +6,8 @@ import (
 	"bandplan/src/models"
 	"log/slog"
 	"net/http"
+
+	"github.com/gorilla/csrf"
 )
 
 func (h Handler) HandlerPromotion(w http.ResponseWriter, r *http.Request) {
@@ -71,11 +73,29 @@ func (h Handler) HandlerFiles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := models.MenuPageData{
-		User:          user,
-		Band:          band,
-		Notifications: notifications,
+	files, err := database.BandFilesTableGetFiles(r.Context(), band.BandID)
+	if err != nil {
+		slog.Error("unable to load band files", "error", err)
+		http.Error(w, "Unable to load files", http.StatusInternalServerError)
+		return
 	}
-
-	err = h.Tmpl.ExecuteTemplate(w, "files.html", data)
+	slots := models.BandFileSlots()
+	for i := range slots {
+		for _, file := range files {
+			if slots[i].FileType == file.FileType {
+				slots[i].FileURL = file.FileURL
+			}
+		}
+	}
+	data := models.FilesPageData{
+		MenuPageData: models.MenuPageData{
+			User: user, Band: band, Notifications: notifications,
+			CSRFToken: csrf.Token(r), CurrentPage: "files",
+		},
+		Files: slots,
+	}
+	if err := h.Tmpl.ExecuteTemplate(w, "files.html", data); err != nil {
+		slog.Error("unable to render files page", "error", err)
+		http.Error(w, "Unable to load files", http.StatusInternalServerError)
+	}
 }

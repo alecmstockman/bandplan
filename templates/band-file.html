@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+  {{ template "head" . }}
+  <body>
+    <div class="content-box">
+      <header class="page-header page-header--centered">
+        <a class="page-header-button bp-button" href="/files" aria-label="Back to files">
+          {{ template "svg_back" . }}
+        </a>
+        <h1 class="page-header-title">{{ .Label }}</h1>
+        <div class="page-header-actions">
+          <a class="page-header-button bp-button" href="{{ .File.FileURL }}"
+            target="_blank" rel="noopener noreferrer" aria-label="Open file">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+          </a>
+        </div>
+      </header>
+      <main class="song-chart-page">
+        <header class="song-chart-title">
+          <div class="song-chart-title-copy">
+            <h1>{{ .Label }}</h1>
+            <span>{{ capitalizeBandName .Band.Name }}</span>
+          </div>
+          <button class="song-chart-update-button" type="button" data-file-dialog="band-file-management"
+            aria-haspopup="dialog" aria-controls="band-file-management">
+            {{ template "svg_edit" . }} Update
+          </button>
+        </header>
+        <div class="song-chart-frame">
+          <iframe src="{{ .File.FileURL }}" title="{{ .Label }} for {{ .Band.Name }}"></iframe>
+        </div>
+      </main>
+      <dialog id="band-file-management" class="band-file-dialog" aria-labelledby="band-file-management-title">
+        <header class="chart-options-header">
+          <span aria-hidden="true"></span>
+          <h2 id="band-file-management-title">Update {{ .Label }}</h2>
+          <button class="chart-options-close" type="button" data-file-close aria-label="Close file management">×</button>
+        </header>
+        <div class="chart-options-content">
+          <a class="chart-options-upload chart-options-view" href="{{ .File.FileURL }}"
+            target="_blank" rel="noopener noreferrer">Open {{ .Label }}</a>
+          <form method="post" enctype="multipart/form-data" action="/files/upload" data-file-upload>
+            <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
+            <input type="hidden" name="file-type" value="{{ .File.FileType }}">
+            <p class="chart-file-name" data-file-name data-empty-text="No replacement selected">No replacement selected</p>
+            <p class="band-file-help">PDF, PNG, or JPG/JPEG · Maximum 20 MB</p>
+            <input id="band-file-replacement" type="file" name="file" accept=".pdf,.png,.jpg,.jpeg" hidden>
+            <label for="band-file-replacement" class="chart-options-upload">Replace {{ .Label }}</label>
+            <button class="chart-options-upload" type="submit" disabled>Save Replacement</button>
+          </form>
+          <form method="post" action="/files/delete" data-file-delete="{{ .Label }}">
+            <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
+            <input type="hidden" name="file-type" value="{{ .File.FileType }}">
+            <button class="chart-options-upload chart-options-danger" type="submit">Delete {{ .Label }}</button>
+          </form>
+          <button class="chart-options-upload chart-options-secondary" type="button" data-file-close>Close</button>
+        </div>
+      </dialog>
+    </div>
+    <script src="/static/js/band-files.js" defer></script>
+  </body>
+</html>

@@ -8,14 +8,43 @@
 
       {{ template "bandplan_header" . }}
 
-      <div class="files">
-        Files
-      </div>
+      <main class="files">
+        <h1>Files</h1>
+        {{ range .Files }}
+          {{ if .FileURL }}
+            <a class="files-button" href="/files/view?type={{ .FileType }}">{{ .Label }}</a>
+          {{ else }}
+            <button class="files-button" type="button"
+              data-file-dialog="file-dialog-{{ .FileType }}"
+              aria-haspopup="dialog" aria-controls="file-dialog-{{ .FileType }}">{{ .Label }}</button>
+            <dialog id="file-dialog-{{ .FileType }}" class="band-file-dialog" aria-labelledby="file-title-{{ .FileType }}">
+              <header class="chart-options-header">
+                <span aria-hidden="true"></span>
+                <h2 id="file-title-{{ .FileType }}">{{ .Label }}</h2>
+                <button class="chart-options-close" type="button" data-file-close aria-label="Close upload dialog">×</button>
+              </header>
+              <div class="chart-options-content">
+                <form method="post" enctype="multipart/form-data" action="/files/upload" data-file-upload>
+                  <input type="hidden" name="gorilla.csrf.Token" value="{{ $.CSRFToken }}">
+                  <input type="hidden" name="file-type" value="{{ .FileType }}">
+                  <p class="chart-file-name" data-file-name data-empty-text="No file selected">No file selected</p>
+                  <p class="band-file-help">PDF, PNG, or JPG/JPEG · Maximum 20 MB</p>
+                  <input id="file-upload-{{ .FileType }}" type="file" name="file" accept=".pdf,.png,.jpg,.jpeg" hidden>
+                  <label for="file-upload-{{ .FileType }}" class="chart-options-upload">Add {{ .Label }}</label>
+                  <button class="chart-options-upload" type="submit" disabled>Save</button>
+                </form>
+                <button class="chart-options-upload chart-options-secondary" type="button" data-file-close>Close</button>
+              </div>
+            </dialog>
+          {{ end }}
+        {{ end }}
+      </main>
     </div> 
     
     {{ template "left_sidebar_menu" .}}
     {{ template "right-sidebar" . }}
     {{ template "backdrop" . }}
     {{ template "sidebar_scripts" . }}
+    <script src="/static/js/band-files.js" defer></script>
   </body>
 </html>
