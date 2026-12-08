@@ -5,7 +5,7 @@ function resetCopyLinkFeedback(button) {
     clearTimeout(feedback?.timeout);
     copyLinkFeedback.delete(button);
 
-    const label = button.firstElementChild;
+    const label = button.querySelector("[aria-live]") ?? button.firstElementChild;
     label.textContent = "Copy Link";
     label.classList.remove("color-primary");
 }
@@ -28,7 +28,7 @@ async function copyLinkWithFeedback(url, button) {
         return;
     }
 
-    const label = button.firstElementChild;
+    const label = button.querySelector("[aria-live]") ?? button.firstElementChild;
     if (!copied) {
         label.textContent = "Copy failed. Try again";
         return;
