@@ -37,7 +37,7 @@
               <h2 id="upcoming-events-heading">Upcoming</h2>
               <span
                 id="upcoming-events-count"
-                class="events-section-count">({{ len .UpcomingEvents }} Events)</span>
+                class="events-section-count">{{ template "events_list_default_count" .UpcomingEvents }}</span>
             </div>
 
             <div class="events-list">
@@ -46,7 +46,7 @@
                 <article
                   class="event-card"
                   data-event-type="{{ .EventType }}"
-                  data-event-status="{{ .EventStatus }}">
+                  data-event-status="{{ .EventStatus }}"{{ if eq .EventType "unavailable" }} hidden{{ end }}>
             
                   <a 
                     class="event-card-button"
@@ -117,7 +117,7 @@
               <h2 id="past-events-heading">Past Events</h2>
               <span
                 id="past-events-count"
-                class="events-section-count">({{ len .PastEvents }} events)</span>
+                class="events-section-count">{{ template "events_list_default_count" .PastEvents }}</span>
             </div>
 
             {{ range .PastEvents }}
@@ -125,7 +125,7 @@
               <article
                 class="event-card event-card-past"
                 data-event-type="{{ .EventType }}"
-                data-event-status="{{ .EventStatus }}">
+                data-event-status="{{ .EventStatus }}"{{ if eq .EventType "unavailable" }} hidden{{ end }}>
           
                 <a 
                   class="event-card-button"
@@ -585,6 +585,16 @@
   </body>
 
 </html>
+
+{{ define "events_list_default_count" -}}
+  {{- $count := 0 -}}
+  {{- range . -}}
+    {{- if ne .EventType "unavailable" -}}
+      {{- $count = add $count 1 -}}
+    {{- end -}}
+  {{- end -}}
+  ({{ $count }} {{ if eq $count 1 }}Event{{ else }}Events{{ end }})
+{{- end }}
 
 {{ define "event_card_heading" }}
   <div class="event-card-heading">
