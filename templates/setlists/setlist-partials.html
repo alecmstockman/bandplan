@@ -307,6 +307,46 @@
 {{ end }}
 
 
+{{ define "setlist_email_sent_feedback" }}
+    <dialog id="setlist-email-sent-dialog"
+      class="setlists-popup-menu email-sent-dialog"
+      aria-labelledby="setlist-email-sent-title">
+      <div class="setlists-popup-header">
+        <span id="setlist-email-sent-title">Email Sent!</span>
+      </div>
+    </dialog>
+    <script>
+      (() => {
+        const shareMenu = document.getElementById("setlist-share-menu");
+        const sentDialog = document.getElementById("setlist-email-sent-dialog");
+        let closeTimeout;
+
+        sentDialog.addEventListener("click", (event) => {
+          if (event.target !== sentDialog) return;
+
+          const { left, right, top, bottom } = sentDialog.getBoundingClientRect();
+          if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+            sentDialog.close();
+          }
+        });
+
+        sentDialog.addEventListener("close", () => window.clearTimeout(closeTimeout));
+
+        shareMenu.addEventListener("htmx:afterRequest", (event) => {
+          const { elt, successful } = event.detail;
+          if (!successful || !shareMenu.open || !shareMenu.contains(elt)) return;
+          if (!elt?.matches('form[hx-post="/setlist/share/email"]')) return;
+
+          shareMenu.close();
+          window.clearTimeout(closeTimeout);
+          sentDialog.showModal();
+          closeTimeout = window.setTimeout(() => sentDialog.close(), 5000);
+        });
+      })();
+    </script>
+{{ end }}
+
+
 {{ define "setlist_transitions" }}
   <!-- #region Transition Cards -->
     {{ $count := 1 }}

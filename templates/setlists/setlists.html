@@ -318,8 +318,9 @@
       class="setlists-popup-menu share-options-dialog"
       tabindex="-1"
       aria-labelledby="setlist-share-title">
-      <div id="setlist-share-menu-content"></div>
     </dialog>
+
+    {{ template "setlist_email_sent_feedback" . }}
 
     <template id="setlist-share-menu-options">
       <div class="setlists-popup-header">
@@ -338,7 +339,9 @@
       <button
         type="button"
         class="setlists-popup-item"
-        disabled>
+        data-setlist-share-email
+        hx-target="#setlist-share-menu-content"
+        hx-swap="innerHTML">
         Email
       </button>
 
@@ -686,7 +689,6 @@
 
       const setlistsPopupMenu = document.getElementById("setlists-popup-menu");
       const setlistShareMenu = document.getElementById("setlist-share-menu");
-      const setlistShareMenuContent = document.getElementById("setlist-share-menu-content");
       const setlistShareMenuOptions = document.getElementById("setlist-share-menu-options");
 
       const selectedSetlistArtworkID = document.getElementById("selected-setlist-artwork-id");
@@ -700,11 +702,16 @@
       let activeSetlistButton = null;
       let activeShareButton = null;
 
-      function resetShareMenu() {
-        setlistShareMenuContent.replaceChildren(
-          setlistShareMenuOptions.content.cloneNode(true),
-        );
-        htmx.process(setlistShareMenuContent);
+      function renderShareMenu(setlistID) {
+        const content = document.createElement("div");
+        content.id = "setlist-share-menu-content";
+        content.append(setlistShareMenuOptions.content.cloneNode(true));
+
+        const emailButton = content.querySelector("[data-setlist-share-email]");
+        emailButton.setAttribute("hx-get", "/setlist/share/email?setlist-id=" + encodeURIComponent(setlistID));
+
+        setlistShareMenu.replaceChildren(content);
+        htmx.process(content);
       }
 
       function copySetlistLink(button) {
@@ -728,7 +735,7 @@
 
         activeShareButton = button;
         button.setAttribute("aria-expanded", "true");
-        resetShareMenu();
+        renderShareMenu(button.dataset.setlistId);
         setlistShareMenu.showModal();
         setlistShareMenu.focus({ preventScroll: true });
       }
@@ -803,8 +810,6 @@
         activeShareButton?.setAttribute("aria-expanded", "false");
         activeShareButton = null;
       });
-
-      resetShareMenu();
     </script>
 
   </body>
