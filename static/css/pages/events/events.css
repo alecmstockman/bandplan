@@ -280,7 +280,8 @@
 
 .event-type-show,
 .event-type-gig, 
-.event-type-festival {
+.event-type-festival,
+.events-page .event-type-unavailable {
     background-color: rgba(186, 35, 34, 0.2);
     color: #ffaaa8;
 }
