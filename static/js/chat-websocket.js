@@ -398,7 +398,6 @@ function handleMessageFormSubmit(event) {
 	form.reset();
 	input.textContent = "";
 	clearReplyComposer();
-	resizeMessageInput(input);
 	input.focus();
 }
 
