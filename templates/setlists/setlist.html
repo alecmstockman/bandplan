@@ -297,69 +297,7 @@
       </div>
     </dialog>
 
-    <dialog id="setlists-export-pdf-menu"
-      class="share-options-dialog"
-      aria-labelledby="setlist-export-pdf-title"
-      autofocus>
-      <header
-        id="setlist-export-pdf-title"
-        class="share-options-title">
-        Export PDF
-      </header>
-      <form
-        id="setlist-export-pdf-form"
-        class="share-options-form"
-        method="get"
-        action="/setlist/{{ .Setlist.SetlistID }}/export/pdf">
-        <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
-
-        <label class="calendar-filter-label">
-          <input type="checkbox" name="numbered" value="true" checked>
-          Numbered
-        </label>
-
-        <label class="calendar-filter-label">
-          <input type="checkbox" name="songs" value="true" checked>
-          Songs
-        </label>
-
-        <label class="calendar-filter-label">
-          <input type="checkbox" name="transitions" value="true">
-          Transitions
-        </label>
-
-        <label class="calendar-filter-label">
-          <input type="checkbox" name="breaks" value="true">
-          Breaks
-        </label>
-
-        <div class="setlist-item-card-actions">
-          <button
-            type="button"
-            id="close-setlists-export-pdf-menu"
-            class="setlist-item-card-button edit">
-            Close
-          </button>
-
-          <button
-            id="prepare-export-pdf"
-            type="submit"
-            class="setlist-item-card-button save">
-            Export
-          </button>
-
-          <button
-            id="share-export-pdf"
-            type="button"
-            class="setlist-item-card-button save"
-            hidden>
-            Save to Device
-          </button>
-
-          <p id="export-pdf-status" role="status" aria-live="polite"></p>
-        </div>
-      </form>
-    </dialog>
+    {{ template "setlist_export_pdf_dialog" . }}
 
     {{ template "setlist_email_sent_feedback" . }}
 
