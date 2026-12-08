@@ -78,8 +78,9 @@
               type="button"
               class="song-popup-item"
               data-song-id="{{ .SongID }}"
+              data-copy-link
               onclick="copySongLink(event)">
-              Copy Link
+              <span aria-live="polite">Copy Link</span>
             </button>
 
             <div class="popup-menu-divider"></div>

@@ -170,8 +170,9 @@
                         type="button"
                         class="song-popup-item bp-button"
                         data-song-id="{{ .SongID }}"
+                        data-copy-link
                         onclick="copySongLink(event)">
-                        Copy Link
+                        <span aria-live="polite">Copy Link</span>
                       </button>
 
                       <div class="popup-menu-divider"></div>
@@ -300,6 +301,7 @@
     {{ template "toast_container" . }}
 
 
+    <script src="/static/js/copy-link-feedback.js" defer></script>
     <script>
       const songsBackdrop = document.getElementById("songs-backdrop");
       const songsList = document.getElementById("songs-list");
@@ -317,26 +319,21 @@
               .querySelectorAll(".song-card-options.open")
               .forEach((options) => {
                   options.classList.remove("open");
+                  const copyLinkButton = options.querySelector("[data-copy-link]");
+                  if (copyLinkButton) resetCopyLinkFeedback(copyLinkButton);
               });
 
           syncSongsBackdrop();
       }
 
-      async function copySongLink(event) {
+      function copySongLink(event) {
         event.preventDefault();
         event.stopPropagation();
 
+        const button = event.currentTarget;
         const songLink = new URL("/song", window.location.origin);
-        songLink.searchParams.set("song-id", event.currentTarget.dataset.songId);
-
-        try {
-          await navigator.clipboard.writeText(songLink.href);
-          closeSongMenu();
-          showToast("Link copied");
-        } catch (error) {
-          console.error("Unable to copy song link", error);
-          showToast("Unable to copy link. Please try again.");
-        }
+        songLink.searchParams.set("song-id", button.dataset.songId);
+        copyLinkWithFeedback(songLink.href, button);
       }
 
       function positionSongMenu() {

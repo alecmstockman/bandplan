@@ -3,7 +3,7 @@
 
   <head>
     {{ template "head_common" }}
-    <script src="/static/js/setlist-copy-link.js" defer></script>
+    <script src="/static/js/copy-link-feedback.js" defer></script>
 
     <link rel="stylesheet" href="/static/css/pages/setlists/setlists.css">
     <link rel="stylesheet" href="/static/css/pages/setlists/setlist.css">
@@ -399,6 +399,8 @@
         Info
       </a>
 
+      <div class="popup-menu-divider"></div>
+
       {{ if .User.Permissions.EditSetlists }}
       <a
         id="selected-setlist-edit"
@@ -719,7 +721,7 @@
         const link = trigger?.closest(".setlist-card")?.querySelector(".setlist-card-main");
         if (!link) return;
 
-        copySetlistLinkWithFeedback(link.href, button);
+        copyLinkWithFeedback(link.href, button);
       }
 
       function openShareMenu(event, button) {
@@ -755,7 +757,7 @@
         selectedSetlistArtworkID.value = button.dataset.artworkId || "";
 
         selectedSetlistSlug.value = button.dataset.slug || "";
-        resetSetlistCopyLinkFeedback(selectedSetlistCopyLink);
+        resetCopyLinkFeedback(selectedSetlistCopyLink);
         const infoParams = new URLSearchParams({ "setlist-id": selectedSetlistID.value });
         selectedSetlistInfo.href = "/setlist/info?" + infoParams;
         selectedSetlistEdit.href = button.dataset.editUrl || "#";
