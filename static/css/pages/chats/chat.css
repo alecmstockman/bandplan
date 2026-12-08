@@ -399,7 +399,7 @@
 
 .message-user-tag {
     font-size: 1.1em;
-    font-weight: 800;
+    font-weight: 500;
     color: var(--text-user-tag);
 }
 
