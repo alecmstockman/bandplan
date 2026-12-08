@@ -158,6 +158,11 @@ func (h Handler) HandlerChatDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if r.PostFormValue("confirmation") != "DELETE" {
+		http.Error(w, "Type DELETE to confirm chat deletion", http.StatusBadRequest)
+		return
+	}
+
 	chat, err := database.ChatsTableGetChatByChatIDForMember(
 		chatID,
 		auth.CurrentBand.BandID,
