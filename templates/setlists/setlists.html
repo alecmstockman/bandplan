@@ -311,6 +311,7 @@
     {{ template "right-sidebar" . }}
     {{ template "backdrop" . }}
     {{ template "sidebar_scripts" . }}
+    {{ template "toast_container" . }}
 
     <dialog
       id="setlist-share-menu"
@@ -334,6 +335,13 @@
       <button
         type="button"
         class="setlists-popup-item"
+        onclick="copySetlistLink(this)">
+        Copy Link
+      </button>
+
+      <button
+        type="button"
+        class="setlists-popup-item"
         hx-get="/setlist/share/email"
         hx-include="#selected-share-setlist-id"
         hx-target="#setlist-share-menu-content"
@@ -346,13 +354,6 @@
         class="setlists-popup-item"
         disabled>
         Share to Chat
-      </button>
-
-      <button
-        type="button"
-        class="setlists-popup-item"
-        disabled>
-        Copy to Clipboard
       </button>
     </template>
 
@@ -700,6 +701,24 @@
           setlistShareMenuOptions.content.cloneNode(true),
         );
         htmx.process(setlistShareMenuContent);
+      }
+
+      async function copySetlistLink(button) {
+        const link = activeShareButton?.closest(".setlist-card")?.querySelector(".setlist-card-main");
+        if (!link) return;
+
+        try {
+          await navigator.clipboard.writeText(link.href);
+        } catch (error) {
+          console.error("Unable to copy setlist link", error);
+          button.textContent = "Copy failed. Try again";
+          return;
+        }
+
+        if (button.isConnected && setlistShareMenu.open) {
+          setlistShareMenu.close();
+          showToast("Link copied");
+        }
       }
 
       function openShareMenu(event, button) {
