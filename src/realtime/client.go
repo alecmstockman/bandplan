@@ -63,7 +63,7 @@ type Client struct {
 	profileImagePath string
 	chatIDs          map[string]bool
 	pushEndpoint     string
-	sendPush         func(context.Context, string, models.PushNotifType, string) error
+	sendPush         func(context.Context, string, models.PushNotifType, string, string) error
 }
 
 func NewClient(
@@ -238,7 +238,7 @@ func (c *Client) ReadPump(ctx context.Context) {
 			continue
 		}
 
-		c.createMentionNotifications(ctx, incoming)
+		c.createChatNotifications(ctx, incoming)
 
 		outgoing := OutgoingMessage{
 			Type:             "chat_message",
@@ -279,15 +279,15 @@ func (c *Client) ReadPump(ctx context.Context) {
 	}
 }
 
-func (c *Client) createMentionNotifications(ctx context.Context, incoming IncomingMessage) {
-	if len(incoming.MentionedUserIDs) == 0 {
+func (c *Client) createChatNotifications(ctx context.Context, incoming IncomingMessage) {
+	if len(incoming.MentionedUserIDs) == 0 && c.sendPush == nil {
 		return
 	}
 
 	members, err := database.ChatMembersTableGetMembersByChatID(incoming.ChatID)
 	if err != nil {
 		slog.Error(
-			"unable to load chat members for mention notifications",
+			"unable to load chat members for notifications",
 			"user_id", c.userID,
 			"band_id", c.bandID,
 			"chat_id", incoming.ChatID,
@@ -298,7 +298,27 @@ func (c *Client) createMentionNotifications(ctx context.Context, incoming Incomi
 
 	memberIDs := make(map[string]bool, len(members))
 	for _, member := range members {
+		if member.UserID == "" || memberIDs[member.UserID] {
+			continue
+		}
 		memberIDs[member.UserID] = true
+		if member.UserID != c.userID && c.sendPush != nil {
+			go func(userID string) {
+				pushCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+				defer cancel()
+
+				if err := c.sendPush(pushCtx, userID, models.PushChatMessage, incoming.ChatID, incoming.Body); err != nil {
+					slog.Error(
+						"unable to send chat message push",
+						"user_id", c.userID,
+						"band_id", c.bandID,
+						"chat_id", incoming.ChatID,
+						"recipient_id", userID,
+						"error", err,
+					)
+				}
+			}(member.UserID)
+		}
 	}
 
 	notified := make(map[string]bool, len(incoming.MentionedUserIDs))
@@ -333,24 +353,6 @@ func (c *Client) createMentionNotifications(ctx context.Context, incoming Incomi
 
 		notified[recipientID] = true
 		c.hub.PublishNotification(c.bandID, createdFor)
-
-		if c.sendPush != nil {
-			go func(userID string) {
-				pushCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-				defer cancel()
-
-				if err := c.sendPush(pushCtx, userID, models.PushChatMention, incoming.ChatID); err != nil {
-					slog.Error(
-						"unable to send chat mention push",
-						"user_id", c.userID,
-						"band_id", c.bandID,
-						"chat_id", incoming.ChatID,
-						"recipient_id", userID,
-						"error", err,
-					)
-				}
-			}(createdFor)
-		}
 	}
 }
 

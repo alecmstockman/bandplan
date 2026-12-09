@@ -86,6 +86,11 @@ type Notification struct {
 	Type               NotificationType
 	ItemID             string
 	Body               NotificationBody
+	Message            *string
+	ParentID           *string
+	ParentType         *string
+	ParentName         string
+	DueDate            *time.Time
 	CreatedAt          time.Time
 	CreatedBy          string
 	CreatedByName      string

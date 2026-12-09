@@ -11,7 +11,7 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 )
 
-func TestCreateMentionNotificationsDispatchesPush(t *testing.T) {
+func TestCreateChatNotificationsDispatchesPush(t *testing.T) {
 	db, mock, err := sqlmock.New()
 	if err != nil {
 		t.Fatal(err)
@@ -43,21 +43,25 @@ func TestCreateMentionNotificationsDispatchesPush(t *testing.T) {
 		hub:    hub,
 		bandID: "band",
 		userID: "sender",
-		sendPush: func(_ context.Context, userID string, pushType models.PushNotifType, itemID string) error {
-			body, notificationURL := helpers.PushNotificationsGetNotifBodyAndURL(pushType, itemID)
-			pushes <- push{userID, body, notificationURL}
+		sendPush: func(_ context.Context, userID string, pushType models.PushNotifType, itemID, message string) error {
+			if pushType != models.PushChatMessage {
+				t.Errorf("push type = %q, want %q", pushType, models.PushChatMessage)
+			}
+			_, notificationURL := helpers.PushNotificationsGetNotifBodyAndURL(pushType, itemID)
+			pushes <- push{userID, models.PushNotifBody(message), notificationURL}
 			return nil
 		},
 	}
 
-	client.createMentionNotifications(context.Background(), IncomingMessage{
+	client.createChatNotifications(context.Background(), IncomingMessage{
 		ChatID:           "chat",
+		Body:             "Can you send the updated setlist?",
 		MentionedUserIDs: []string{"sender", "outsider", "recipient", "recipient"},
 	})
 
 	select {
 	case got := <-pushes:
-		want := push{"recipient", models.PushChatMentionBody, "/chat?chat-id=chat"}
+		want := push{"recipient", models.PushNotifBody("Can you send the updated setlist?"), "/chat?chat-id=chat"}
 		if got != want {
 			t.Fatalf("push = %+v, want %+v", got, want)
 		}
@@ -69,6 +73,79 @@ func TestCreateMentionNotificationsDispatchesPush(t *testing.T) {
 		t.Fatalf("got %d in-app notifications, want 1", len(hub.broadcast))
 	}
 
+	select {
+	case extra := <-pushes:
+		t.Fatalf("unexpected duplicate push: %+v", extra)
+	case <-time.After(20 * time.Millisecond):
+	}
+
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCreateChatNotificationsWithoutMentions(t *testing.T) {
+	db, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	previousDB := database.DB
+	database.DB = db
+	t.Cleanup(func() {
+		database.DB = previousDB
+		db.Close()
+	})
+
+	mock.ExpectQuery("FROM chat_members").
+		WithArgs("chat").
+		WillReturnRows(sqlmock.NewRows([]string{"user_id", "display_name", "profile_image_path"}).
+			AddRow("sender", "Sender", "").
+			AddRow("recipient", "Recipient", "").
+			AddRow("other", "Other", "").
+			AddRow("recipient", "Recipient", ""))
+
+	pushes := make(chan string, 8)
+	hub := &Hub{broadcast: make(chan BroadcastMessage, 4)}
+	client := &Client{
+		hub:    hub,
+		bandID: "band",
+		userID: "sender",
+		sendPush: func(_ context.Context, userID string, pushType models.PushNotifType, itemID, message string) error {
+			if pushType != models.PushChatMessage || itemID != "chat" || message != "Rehearsal is at 7!" {
+				t.Errorf("unexpected push: type=%q item=%q body=%q", pushType, itemID, message)
+			}
+			pushes <- userID
+			return nil
+		},
+	}
+
+	client.createChatNotifications(context.Background(), IncomingMessage{
+		ChatID: "chat",
+		Body:   "Rehearsal is at 7!",
+	})
+
+	want := map[string]bool{"recipient": true, "other": true}
+	for range 2 {
+		select {
+		case userID := <-pushes:
+			if !want[userID] {
+				t.Fatalf("unexpected or duplicate recipient %q", userID)
+			}
+			delete(want, userID)
+		case <-time.After(time.Second):
+			t.Fatal("missing chat message push")
+		}
+	}
+
+	select {
+	case userID := <-pushes:
+		t.Fatalf("unexpected extra push to %q", userID)
+	case <-time.After(20 * time.Millisecond):
+	}
+
+	if len(hub.broadcast) != 0 {
+		t.Fatal("ordinary chat messages should not create in-app notifications")
+	}
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Fatal(err)
 	}

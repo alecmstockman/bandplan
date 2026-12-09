@@ -42,6 +42,7 @@ const (
 
 	PushChatCreated PushNotifType = PushNotifType(NotificationChatCreated)
 	PushChatMention PushNotifType = PushNotifType(NotificationChatMention)
+	PushChatMessage PushNotifType = "chat_message"
 
 	PushNewMember PushNotifType = PushNotifType(NotificationNewMember)
 )
@@ -82,6 +83,7 @@ const (
 
 	PushChatCreatedBody PushNotifBody = "You have been added to a chat!"
 	PushChatMentionBody PushNotifBody = "You were mentioned in a chat!"
+	PushChatMessageBody PushNotifBody = "You have a new chat message!"
 
 	PushNewMemberBody PushNotifBody = "A new member has joined the band!"
 

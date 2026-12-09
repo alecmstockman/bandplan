@@ -20,6 +20,10 @@ import (
 )
 
 func (s Service) SendPushToUser(ctx context.Context, userID string, pushType models.PushNotifType, itemID string) error {
+	return s.SendPushToUserWithBody(ctx, userID, pushType, itemID, "")
+}
+
+func (s Service) SendPushToUserWithBody(ctx context.Context, userID string, pushType models.PushNotifType, itemID, message string) error {
 
 	subscriptions, err := database.PushSubscriptionsTableListPushSubscriptions(ctx, userID)
 	if err != nil {
@@ -33,6 +37,9 @@ func (s Service) SendPushToUser(ctx context.Context, userID string, pushType mod
 	}
 
 	body, notificationURL := helpers.PushNotificationsGetNotifBodyAndURL(pushType, itemID)
+	if strings.TrimSpace(message) != "" {
+		body = models.PushNotifBody(message)
+	}
 
 	var sendErr error
 	for i, sub := range subscriptions {

@@ -345,6 +345,8 @@ func (h Handler) HandlerEventSave(w http.ResponseWriter, r *http.Request) {
 		Type:      models.NotificationEventCreated,
 		ItemID:    createdEvent.EventID,
 		Body:      models.NotifBodyEventCreated,
+		Message:   &createdEvent.Name,
+		DueDate:   &createdEvent.EventDate,
 		CreatedBy: user.UserID,
 	}
 

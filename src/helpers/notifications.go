@@ -62,6 +62,8 @@ func PushNotificationsGetNotifBodyAndURL(notifType models.PushNotifType, itemID 
 		return models.PushChatCreatedBody, "/chat?chat-id=" + itemID
 	case string(models.PushChatMention):
 		return models.PushChatMentionBody, "/chat?chat-id=" + itemID
+	case string(models.PushChatMessage):
+		return models.PushChatMessageBody, "/chat?chat-id=" + itemID
 
 	case string(models.PushNewMember):
 		return models.PushNewMemberBody, "/band?band-id=" + itemID

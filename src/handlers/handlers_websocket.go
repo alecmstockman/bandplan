@@ -45,9 +45,9 @@ func (h Handler) HandlerChatWebSocket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var sendPush func(context.Context, string, models.PushNotifType, string) error
+	var sendPush func(context.Context, string, models.PushNotifType, string, string) error
 	if h.Services != nil {
-		sendPush = h.Services.SendPushToUser
+		sendPush = h.Services.SendPushToUserWithBody
 	}
 
 	realtime.ServeChatWebSocket(
