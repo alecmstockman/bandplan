@@ -75,7 +75,7 @@
 
 .todo-list-item-card {
     display: grid;
-    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-columns: 48px minmax(0, 1fr) 44px;
     align-items: center;
 
     width: 100%;
@@ -100,11 +100,13 @@
 }
 
 .todo-item-delete-link:active,
+.todo-item-options-button:active,
 .todo-item-popup-trigger:active {
     opacity: 0.8;
 }
 
 .todo-item-delete-link:focus-visible,
+.todo-item-options-button:focus-visible,
 .todo-item-popup-trigger:focus-visible {
     position: relative;
     z-index: 1;
@@ -129,6 +131,19 @@
 
 .todo-item-delete-link:hover {
     color: var(--color-primary-hover);
+}
+
+.todo-item-options-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 64px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--color-primary);
+    cursor: pointer;
 }
 
 .todo-item-popup-trigger {

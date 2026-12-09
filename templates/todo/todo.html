@@ -131,6 +131,7 @@
 
                   {{ template "todo-item-card-content" . }}
                 </button>
+                {{ template "todo-item-options-button" . }}
               </li>
             {{ end }}
           {{ end }}
@@ -171,6 +172,7 @@
 
                   {{ template "todo-item-card-content" . }}
                 </button>
+                {{ template "todo-item-options-button" . }}
               </li>
             {{ end }}
           {{ end }}
@@ -201,6 +203,25 @@
           </button>
         </form>
       {{ end }}
+    </dialog>
+
+    <dialog id="todo-item-options-menu" aria-label="Task options">
+      <form
+        id="todo-item-delete-form"
+        action="/todo/item/delete"
+        method="post"
+        hx-post="/todo/item/delete"
+        hx-swap="delete"
+        hx-confirm="Permanently delete this task? This cannot be undone.">
+        <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
+        <input id="todo-item-delete-id" type="hidden" name="item-id">
+        <input type="hidden" name="list-id" value="{{ .List.ToDoListID }}">
+        <input type="hidden" name="return" value="list-row">
+        <button class="setlist-popup-item danger" type="submit" {{ if and .List.BandID (not .User.Permissions.DeleteTodos) }}disabled{{ end }}>
+          Delete
+        </button>
+        <p id="todo-item-delete-error" role="alert" hidden>Unable to delete task. Please try again.</p>
+      </form>
     </dialog>
 
     <dialog id="todo-item-box-popup"
@@ -471,8 +492,40 @@
       const todoCreateButton = document.getElementById("todo-create-item-button")
       const todoItemPopup = document.getElementById("todo-item-box-popup")
       const todoListItems = document.getElementById("todo-list-items")
+      const todoItemOptions = document.getElementById("todo-item-options-menu")
+      const todoItemDeleteForm = document.getElementById("todo-item-delete-form")
+      const todoItemDeleteError = document.getElementById("todo-item-delete-error")
       const todoItemPopupDefaultHTML = todoItemPopup.innerHTML
       let activeTodoItemID = ""
+
+      todoListItems.addEventListener("click", (event) => {
+        const button = event.target.closest(".todo-item-options-button")
+        if (!button || !todoListItems.contains(button)) return
+
+        document.getElementById("todo-item-delete-id").value = button.dataset.itemId
+        todoItemDeleteForm.setAttribute("hx-target", `#todo-item-${CSS.escape(button.dataset.itemId)}`)
+        todoItemDeleteError.hidden = true
+        todoItemOptions.showModal()
+      })
+
+      todoItemOptions.addEventListener("click", (event) => {
+        const bounds = todoItemOptions.getBoundingClientRect()
+        if (
+          event.clientX < bounds.left ||
+          event.clientX > bounds.right ||
+          event.clientY < bounds.top ||
+          event.clientY > bounds.bottom
+        ) todoItemOptions.close()
+      })
+
+      todoItemDeleteForm.addEventListener("htmx:afterRequest", (event) => {
+        if (event.detail.successful) {
+          todoItemOptions.close()
+          todoCreateButton.focus({ preventScroll: true })
+        } else {
+          todoItemDeleteError.hidden = false
+        }
+      })
 
       if (options && optionsButton) {
         options.addEventListener("click", (event) => {

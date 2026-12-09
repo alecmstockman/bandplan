@@ -427,115 +427,119 @@
 
               <div class="card-divider-horizontal"></div>
 
-              <div class="event-add-field-row-label">
-                {{ template "svg_write" . }}
-                <span class="setlist-add-card-label">Tickets:</span>
-              </div>
+              <div id="event-create-tickets-section">
+                <div class="event-add-field-row-label">
+                  {{ template "svg_write" . }}
+                  <span class="setlist-add-card-label">Tickets:</span>
+                </div>
 
-              <input
-                id="event-ticket-link"
-                class="setlist-field-row-input"
-                type="text"
-                name="event-ticket-link"
-                value="{{ .Event.TicketLink }}"
-                placeholder="Ticket Link"
-                maxlength="250">
-
-              <div class="event-create-time-row">
-                <label class="event-create-time-label" for="event-presale-ticket-price">Presale Ticket Price: </label>
                 <input
-                  id="event-presale-ticket-price"
+                  id="event-ticket-link"
                   class="setlist-field-row-input"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  name="event-presale-ticket-price"
-                  value="{{ .Event.PresaleTicketPrice }}">
-              </div>
+                  type="text"
+                  name="event-ticket-link"
+                  value="{{ .Event.TicketLink }}"
+                  placeholder="Ticket Link"
+                  maxlength="250">
 
-              <div class="event-create-time-row">
-                <label class="event-create-time-label" for="event-ticket-price">Ticket Price: </label>
-                <input
-                  id="event-ticket-price"
-                  class="setlist-field-row-input"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  name="event-ticket-price"
-                  value="{{ .Event.TicketPrice }}">
-              </div>
-
-              <div class="card-divider-horizontal"></div>
-
-              <div class="event-add-field-row-label">
-                {{ template "svg_write" . }}
-                <span class="setlist-add-card-label">Schedule:</span>
-              </div>
-
-              <input
-                id="event-set-location"
-                class="setlist-field-row-input"
-                type="text"
-                name="event-set-location"
-                value="{{ .Event.SetLocation }}"
-                placeholder="Set Location"
-                maxlength="120">
-
-              <div class="event-create-time-row">
-                <label class="event-create-time-label" for="event-load-in-time">Load-in Time: </label>
-                <input
-                  id="event-load-in-time"
-                  class="setlist-field-row-input"
-                  type="time"
-                  name="event-load-in-time"
-                  value="{{ if .Event.LoadInTime }}{{ formatTimeValue .Event.LoadInTime .Event.Timezone }}{{ end }}">
-              </div>
-
-              <div class="event-create-time-row">
-                <label class="event-create-time-label" for="event-sound-check-time">Sound Check Time: </label>
-                <input
-                  id="event-sound-check-time"
-                  class="setlist-field-row-input"
-                  type="time"
-                  name="event-sound-check-time"
-                  value="{{ if .Event.SoundCheckTime }}{{ formatTimeValue .Event.SoundCheckTime .Event.Timezone }}{{ end }}">
-              </div>
-
-              <div class="event-create-time-row">
-                <label class="event-create-time-label" for="event-set-time">Set Time: </label>
-                <input
-                  id="event-set-time"
-                  class="setlist-field-row-input"
-                  type="time"
-                  name="event-set-time"
-                  value="{{ if .Event.SetTime }}{{ formatTimeValue .Event.SetTime .Event.Timezone }}{{ end }}">
-              </div>
-
-              <div class="event-create-time-row">
-                <label class="event-create-time-label" for="event-set-length">Set Length: </label>
-                <div class="event-create-number-input">
+                <div class="event-create-time-row">
+                  <label class="event-create-time-label" for="event-presale-ticket-price">Presale Ticket Price: </label>
                   <input
-                    id="event-set-length"
+                    id="event-presale-ticket-price"
                     class="setlist-field-row-input"
-                    name="event-set-length"
                     type="number"
                     min="0"
-                    max="1440"
-                    step="1"
-                    value="{{ formatMinutes .Event.SetLengthSeconds }}"
-                    placeholder="0">
-                  <span id="event-set-length-unit">min</span>
+                    step="0.01"
+                    name="event-presale-ticket-price"
+                    value="{{ .Event.PresaleTicketPrice }}">
                 </div>
+
+                <div class="event-create-time-row">
+                  <label class="event-create-time-label" for="event-ticket-price">Ticket Price: </label>
+                  <input
+                    id="event-ticket-price"
+                    class="setlist-field-row-input"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    name="event-ticket-price"
+                    value="{{ .Event.TicketPrice }}">
+                </div>
+
+                <div class="card-divider-horizontal"></div>
               </div>
 
-              <textarea
-                id="load-in-instructions"
-                class="event-create-notes-input notes-input"
-                name="load-in-instructions"
-                placeholder="Load In Instructions"
-                maxlength="500">{{ .Event.LoadInInstructions }}</textarea>
+              <div id="event-create-schedule-section">
+                <div class="event-add-field-row-label">
+                  {{ template "svg_write" . }}
+                  <span class="setlist-add-card-label">Schedule:</span>
+                </div>
 
-              <div class="card-divider-horizontal"></div>
+                <input
+                  id="event-set-location"
+                  class="setlist-field-row-input"
+                  type="text"
+                  name="event-set-location"
+                  value="{{ .Event.SetLocation }}"
+                  placeholder="Set Location"
+                  maxlength="120">
+
+                <div class="event-create-time-row">
+                  <label class="event-create-time-label" for="event-load-in-time">Load-in Time: </label>
+                  <input
+                    id="event-load-in-time"
+                    class="setlist-field-row-input"
+                    type="time"
+                    name="event-load-in-time"
+                    value="{{ if .Event.LoadInTime }}{{ formatTimeValue .Event.LoadInTime .Event.Timezone }}{{ end }}">
+                </div>
+
+                <div class="event-create-time-row">
+                  <label class="event-create-time-label" for="event-sound-check-time">Sound Check Time: </label>
+                  <input
+                    id="event-sound-check-time"
+                    class="setlist-field-row-input"
+                    type="time"
+                    name="event-sound-check-time"
+                    value="{{ if .Event.SoundCheckTime }}{{ formatTimeValue .Event.SoundCheckTime .Event.Timezone }}{{ end }}">
+                </div>
+
+                <div class="event-create-time-row">
+                  <label class="event-create-time-label" for="event-set-time">Set Time: </label>
+                  <input
+                    id="event-set-time"
+                    class="setlist-field-row-input"
+                    type="time"
+                    name="event-set-time"
+                    value="{{ if .Event.SetTime }}{{ formatTimeValue .Event.SetTime .Event.Timezone }}{{ end }}">
+                </div>
+
+                <div class="event-create-time-row">
+                  <label class="event-create-time-label" for="event-set-length">Set Length: </label>
+                  <div class="event-create-number-input">
+                    <input
+                      id="event-set-length"
+                      class="setlist-field-row-input"
+                      name="event-set-length"
+                      type="number"
+                      min="0"
+                      max="1440"
+                      step="1"
+                      value="{{ formatMinutes .Event.SetLengthSeconds }}"
+                      placeholder="0">
+                    <span id="event-set-length-unit">min</span>
+                  </div>
+                </div>
+
+                <textarea
+                  id="load-in-instructions"
+                  class="event-create-notes-input notes-input"
+                  name="load-in-instructions"
+                  placeholder="Load In Instructions"
+                  maxlength="500">{{ .Event.LoadInInstructions }}</textarea>
+
+                <div class="card-divider-horizontal"></div>
+              </div>
 
               <div class="event-add-field-row-label">
                 {{ template "svg_write" . }}
@@ -608,5 +612,25 @@
         textarea.style.height = textarea.scrollHeight + "px";
       });
     </script>
+
+    <script>
+      const eventType = document.getElementById("event-type-entry")
+      const ticketsBox = document.getElementById("event-create-tickets-section")
+      const scheduleBox = document.getElementById("event-create-schedule-section")
+      const closeSchedule = ["photos", "writing", "recording", "meeting", "press", "unavailable"]
+      const closeTickets = ["photos", "writing", "recording", "meeting", "press", "unavailable"]
+
+      function updateScheduleVisibility() {
+        if (eventType && scheduleBox) {
+          scheduleBox.hidden = closeSchedule.includes(eventType.value);
+          ticketsBox.hidden = closeTickets.includes(eventType.value);
+        }
+      }
+      
+      eventType?.addEventListener("change", updateScheduleVisibility);
+      updateScheduleVisibility();
+
+    </script>
+    
   </body>
 </html>

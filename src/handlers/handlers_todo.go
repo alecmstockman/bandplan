@@ -2119,6 +2119,11 @@ func (h Handler) HandlerToDoItemDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if r.Header.Get("HX-Request") == "true" && r.FormValue("return") == "list-row" {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
 	redirectURL := "/todo?todo-id=" + url.QueryEscape(todoListID)
 	if r.FormValue("return") == "calendar" {
 		redirectURL = "/calendar"

@@ -458,7 +458,20 @@
 
       {{ template "todo-item-card-content" .Item }}
     </button>
+    {{ template "todo-item-options-button" .Item }}
   </li>
+{{ end }}
+
+{{ define "todo-item-options-button" }}
+  <button
+    class="todo-item-options-button bp-button"
+    type="button"
+    data-item-id="{{ .ItemID }}"
+    aria-label="Options for {{ .Name }}"
+    aria-haspopup="dialog"
+    aria-controls="todo-item-options-menu">
+    {{ template "svg_options" }}
+  </button>
 {{ end }}
 
 {{ define "todo-item-completion-button" }}

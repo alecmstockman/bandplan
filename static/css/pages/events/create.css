@@ -222,3 +222,14 @@
 .event-invite-band {
     font-weight: 600;
 }
+
+
+#event-create-schedule-section,
+#event-create-tickets-section {
+    display: contents;
+}
+
+#event-create-schedule-section[hidden],
+#event-create-tickets-section[hidden] {
+    display: none;
+}

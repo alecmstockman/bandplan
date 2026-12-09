@@ -3,573 +3,601 @@
 
   {{ template "head" . }}
 
-<body>
-  <div class="content-box">
-    
-    <!-- {{ template "bandplan_header" . }} -->
+  <body>
+    <div class="content-box">
+      
+      <!-- {{ template "bandplan_header" . }} -->
 
-    <div class="event-create-content-box">
+      <div class="event-create-content-box">
 
-      <form
-        data-artwork-form
-        class="setlist-add-form"
-        method="post"
-        enctype="multipart/form-data"
-        action="/events/save">
+        <form
+          data-artwork-form
+          class="setlist-add-form"
+          method="post"
+          enctype="multipart/form-data"
+          action="/events/save">
 
-        <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
+          <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
 
-        <div class="setlist-add-header">
+          <div class="setlist-add-header">
 
-          <a 
-            class="setlist-add-header-left"
-            href="{{ .BackURL }}">
-            <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-left-icon lucide-chevron-left"><path d="m15 18-6-6 6-6"/></svg>
-          </a>
+            <a 
+              class="setlist-add-header-left"
+              href="{{ .BackURL }}">
+              <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-left-icon lucide-chevron-left"><path d="m15 18-6-6 6-6"/></svg>
+            </a>
 
-          <div class="setlist-add-header-center">Create Event</div>
-          <button
-            class="setlist-add-header-right"
-            type="submit"
-            {{ if not .User.Permissions.CreateEvents }}disabled{{ end }}
-            aria-label="create event">
-            {{ template "svg_add" . }}
-          </button>
-        </div>
-
-        <div class="setlist-add-card-box">
-          <div class="setlist-add-card">
-
-            <div
-              id="event-image-section"
-              class="setlists-artwork-upload">
-
-              <input
-                id="artwork-path"
-                class="field-row-input-artwork"
-                type="file"
-                {{ if not .User.Permissions.CreateEvents }}disabled{{ end }}
-                name="image-path"
-                accept="image/jpeg,image/png,image/webp"
-                hx-post="/event/temp-art/add"
-                hx-trigger="change"
-                hx-encoding="multipart/form-data"
-                hx-target="#event-image-section"
-                hx-swap="outerHTML">
-
-              <div class="setlist-add-cloud">
-                {{ template "svg_cloud" . }}
-              </div>
-
-              <span class="setlist-add-artwork">
-                Event Image
-              </span>
-
-              <span 
-                class="setlist-add-file">
-                JPG, PNG, or WebP - Max 5MB
-              </span>
-
-              <label 
-                for="artwork-path" 
-                class="artwork-upload-button">
-                Choose Image
-              </label>
-            </div>
-
-            <div class="event-add-field-row-label">
-              {{ template "svg_write" . }}
-
-              <span class="setlist-add-card-label">
-                Event:
-              </span>
-            </div>
-
-            <input
-              id="event-name"
-              class="setlist-field-row-input"
-              type="text"
-              name="event-name"
-              placeholder="Event Name"
-              maxlength="120"
-              required
-              autofocus>
-
-            <div class="event-create-time-row">
-              <label class="event-create-time-label" for="event-type-entry">Event Type: </label>
-              <select id="event-type-entry" class="event-field-row-input" name="event-type">
-                  <option value="none">None</option>
-                  <option value="show">Show</option>
-                  <option value="gig">Gig</option>
-                  <option value="festival">Festival</option>
-                  <option value="rehearsal">Rehearsal</option>
-                  <option value="practice">Practice</option>
-                  <option value="writing">Writing Session</option>
-                  <option value="recording">Recording Session</option>
-                  <option value="meeting">Meeting</option>
-                  <option value="photos">Photo Shoot</option>
-                  <option value="press">Press</option>
-                  <option value="unavailable">unavailable</option>
-                  <option value="other">Other</option>
-              </select>
-            </div>
-
-            <div class="event-create-time-row">
-              <label class="event-create-time-label" for="event-date">Start Date: </label>
-              <input
-                id="event-date"
-                class="setlist-field-row-input"
-                type="date"
-                name="event-date"
-                required>
-            </div>
-
-            <script>
-              const tomorrow = new Date();
-              tomorrow.setDate(tomorrow.getDate() + 1);
-              document.getElementById("event-date").value = tomorrow.toLocaleDateString("en-CA");
-            </script>
-
-            <div class="event-create-time-row">
-              <label class="event-create-time-label" for="event-start-time">Start Time: </label>
-              <input
-                id="event-start-time"
-                class="event-field-row-input"
-                type="time"
-                name="event-start-time">
-            </div>
-
-            <div class="event-create-time-row">
-              <label class="event-create-time-label" for="event-end-date">End Date: </label>
-              <input
-                id="event-end-date"
-                class="setlist-field-row-input"
-                type="date"
-                name="event-end-date"
-                placeholder="End Date">
-            </div>
-
-            <div class="event-create-time-row">
-              <label class="event-create-time-label" for="event-end-time">End Time: </label>
-              <input
-                id="event-end-time"
-                class="setlist-field-row-input"
-                type="time"
-                name="event-end-time">
-            </div>
-
-            <div class="event-create-time-row">
-              <label class="event-create-time-label" for="event-timezone">Time Zone: </label>
-              <select
-                id="event-timezone"
-                class="event-field-row-input event-create-timezone-select"
-                name="event-timezone">
-                <option value="UTC" {{ if eq .User.TimeZone "UTC" }}selected{{ end }}>UTC</option>
-                <option value="America/New_York" {{ if eq .User.TimeZone "America/New_York" }}selected{{ end }}>Eastern Time</option>
-                <option value="America/Chicago" {{ if eq .User.TimeZone "America/Chicago" }}selected{{ end }}>Central Time</option>
-                <option value="America/Denver" {{ if eq .User.TimeZone "America/Denver" }}selected{{ end }}>Mountain Time</option>
-                <option value="America/Los_Angeles" {{ if eq .User.TimeZone "America/Los_Angeles" }}selected{{ end }}>Pacific Time</option>
-                <option value="America/Anchorage" {{ if eq .User.TimeZone "America/Anchorage" }}selected{{ end }}>Alaska Time</option>
-                <option value="Pacific/Honolulu" {{ if eq .User.TimeZone "Pacific/Honolulu" }}selected{{ end }}>Hawaii Time</option>
-                <option value="Europe/London" {{ if eq .User.TimeZone "Europe/London" }}selected{{ end }}>United Kingdom</option>
-                <option value="Europe/Dublin" {{ if eq .User.TimeZone "Europe/Dublin" }}selected{{ end }}>Ireland</option>
-                <option value="Europe/Lisbon" {{ if eq .User.TimeZone "Europe/Lisbon" }}selected{{ end }}>Portugal</option>
-                <option value="Europe/Berlin" {{ if eq .User.TimeZone "Europe/Berlin" }}selected{{ end }}>Central Europe</option>
-                <option value="Europe/Helsinki" {{ if eq .User.TimeZone "Europe/Helsinki" }}selected{{ end }}>Eastern Europe</option>
-              </select>
-            </div>
-
-            <div class="event-create-time-row">
-              <label class="event-create-time-label" for="event-recurrence">Recurring: </label>
-              <select
-                id="event-recurrence"
-                class="event-field-row-input event-create-timezone-select"
-                name="event-recurrence">
-                <option value="none">Does not repeat</option>
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-                <option value="biweekly">Every 2 weeks</option>
-                <option value="monthly">Monthly</option>
-                <option value="yearly">Yearly</option>
-              </select>
-            </div>
-
-            <div id="event-recurrence-count-row" class="event-create-time-row" hidden>
-              <label class="event-create-time-label" for="event-recurrence-count">Repeat count: </label>
-              <select
-                id="event-recurrence-count"
-                class="event-field-row-input event-create-timezone-select"
-                name="event-recurrence-count"
-                disabled>
-                <!-- <option value="0">Indefinite</option> -->
-                <option value="1">1</option>
-                <option value="2">2</option>
-                <option value="3">3</option>
-                <option value="4">4</option>
-                <option value="5">5</option>
-                <option value="6">6</option>
-                <option value="7">7</option>
-                <option value="8">8</option>
-                <option value="9">9</option>
-                <option value="10">10</option>
-                <option value="11">11</option>
-                <option value="12">12</option>
-                <option value="13">13</option>
-                <option value="14">14</option>
-                <option value="15">15</option>
-                <option value="16">16</option>
-                <option value="17">17</option>
-                <option value="18">18</option>
-                <option value="19">19</option>
-                <option value="20">20</option>
-                <option value="21">21</option>
-                <option value="22">22</option>
-                <option value="23">23</option>
-                <option value="24">24</option>
-                <option value="25">25</option>
-                <option value="26">26</option>
-                <option value="27">27</option>
-                <option value="28">28</option>
-                <option value="29">29</option>
-                <option value="30">30</option>
-                <option value="31">31</option>
-                <option value="32">32</option>
-              </select>
-            </div>
-
-            <div class="event-create-time-row">
-              <label class="event-create-time-label" for="event-ages">Ages: </label>
-              <select id="event-ages" class="event-field-row-input" name="event-ages">
-                <option value="N/A">N/A</option>
-                <option value="allages">All Ages</option>
-                <option value="18plus">18+</option>
-                <option value="21plus">21+</option>
-              </select>
-            </div>
-
-            <div class="card-divider-horizontal"></div>
-
-            <div class="event-create-time-row">
-              <label class="event-create-time-label" for="event-setlist">Setlist: </label>
-              <select
-                id="event-setlist"
-                class="event-field-row-input event-create-timezone-select"
-                name="event-setlist">
-
-                {{ if .Setlists }}
-                  <option value="">None</option>
-                  {{ range .Setlists }}
-                    <option value="{{ .SetlistID }}">{{ .Name }}</option>
-                  {{ end }}
-                {{ else }}
-                  <option value="">None</option>
-                {{ end }}
-              </select>
-            </div>
-
-            <div class="event-create-time-row">
-              <label class="event-create-time-label" for="event-todo-list">Todo List: </label>
-              <select
-                id="event-todo-list"
-                class="event-field-row-input event-create-timezone-select"
-                name="event-todo-list">
-                <option value="">None</option>
-                {{ range .TodoLists }}
-                  <option value="{{ .ToDoListID }}">{{ .Name }}</option>
-                {{ end }}
-              </select>
-            </div>
-
-            <div class="event-create-time-row">
-              <label class="event-create-time-label" for="event-checklist">Checklist: </label>
-              <select
-                id="event-checklist"
-                class="event-field-row-input event-create-timezone-select"
-                name="event-checklist">
-                <option value="">None</option>
-                {{ range .Checklists }}
-                  <option value="{{ .ChecklistID }}">{{ .Name }}</option>
-                {{ end }}
-              </select>
-            </div>
-
-            <div class="card-divider-horizontal"></div>
-
-            {{ template "event-invite-fields" .Invitees }}
-
-            <div class="card-divider-horizontal"></div>
-
-            <div class="event-add-field-row-label">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-pin-pen preview-icon"><path d="M17.97 9.304A8 8 0 0 0 2 10c0 4.69 4.887 9.562 7.022 11.468"/><path d="M21.378 16.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/><circle cx="10" cy="10" r="3"/></svg>
-              <span class="setlist-add-card-label">
-                Location:
-              </span>
-            </div>
-
-            <input
-              id="event-venue-name"
-              class="setlist-field-row-input"
-              type="text"
-              name="venue-name"
-              placeholder="Venue Name"
-              maxlength="120"
-            >
-
-            <!-- <input
-              id="event-location"
-              class="setlist-field-row-input"
-              type="text"
-              name="event-location"
-              placeholder="Event Address"
-              maxlength="120"
-            > -->
-
-            <div class="event-create-time-row">
-              <label class="event-create-time-label" for="event-address-one">Address 1: </label>
-              <input
-                id="event-address-one"
-                class="setlist-field-row-input"
-                type="text"
-                name="event-address-one"
-                placeholder="Event Address 1"
-                maxlength="150">
-            </div>
-
-            <div class="event-create-time-row">
-              <label class="event-create-time-label" for="event-address-two">Address 2: </label>
-              <input
-                id="event-address-two"
-                class="setlist-field-row-input"
-                type="text"
-                name="event-address-two"
-                placeholder="Event Address 2"
-                maxlength="150">
-            </div>
-
-            <div class="event-create-time-row">
-              <label class="event-create-time-label" for="event-city">City: </label>
-              <input
-                id="event-city"
-                class="setlist-field-row-input"
-                type="text"
-                name="event-city"
-                placeholder="City"
-                maxlength="150">
-            </div>
-
-            <div class="event-create-time-row">
-              <label class="event-create-time-label" for="event-state">State: </label>
-              <input
-                id="event-state"
-                class="setlist-field-row-input"
-                type="text"
-                name="event-state"
-                placeholder="State"
-                maxlength="150">
-            </div>
-
-            <div class="event-create-time-row">
-              <label class="event-create-time-label" for="event-zip">Zip: </label>
-              <input
-                id="event-zip"
-                class="setlist-field-row-input"
-                type="text"
-                name="event-zip"
-                placeholder="Zip"
-                maxlength="30">
-            </div>
-
-            <div class="card-divider-horizontal"></div>
-
-            <div class="event-add-field-row-label">
-              {{ template "svg_write" . }}
-              <span class="setlist-add-card-label">
-                Tickets:
-              </span>
-            </div>
-
-            <input
-              id="event-ticket-link"
-              class="setlist-field-row-input"
-              type="text"
-              name="event-ticket-link"
-              placeholder="Ticket Link"
-              maxlength="250"
-            >
-
-            <div class="event-create-time-row">
-              <span class="event-create-time-label">Presale Ticket Price: </span>
-              <input
-                id="event-presale-ticket-price"
-                class="setlist-field-row-input"
-                type="number"
-                min="0"
-                step="0.01"
-                name="event-presale-ticket-price"
-              >
-            </div>
-
-            <div class="event-create-time-row">
-              <span class="event-create-time-label">Ticket Price: </span>
-              <input
-                id="event-ticket-price"
-                class="setlist-field-row-input"
-                type="number"
-                min="0"
-                step="0.01"
-                name="event-ticket-price"
-              >
-            </div>
-
-            <div class="card-divider-horizontal"></div>
-
-            <div class="event-add-field-row-label">
-              {{ template "svg_write" . }}
-              <span class="setlist-add-card-label">
-                Schedule:
-              </span>
-            </div>
-
-            <input
-              id="event-set-location"
-              class="setlist-field-row-input"
-              type="text"
-              name="event-set-location"
-              placeholder="Set Location"
-              maxlength="120"
-            >
-
-            <div class="event-create-time-row">
-              <span class="event-create-time-label">Load-in Time: </span>
-              <input
-                id="event-load-in-time"
-                class="setlist-field-row-input"
-                type="time"
-                name="event-load-in-time"
-                placeholder="Load In Time">
-            </div>
-
-            <div class="event-create-time-row">
-              <span class="event-create-time-label">Sound Check Time: </span>
-              <input
-                id="event-sound-check-time"
-                class="setlist-field-row-input"
-                type="time"
-                name="event-sound-check-time"
-                placeholder="Sound Check Time">
-            </div>
-
-            <div class="event-create-time-row">
-              <span class="event-create-time-label">Set Time: </span>
-              <input
-                id="event-set-time"
-                class="setlist-field-row-input"
-                type="time"
-                name="event-set-time"
-                placeholder="Set Time">
-            </div>
-
-            <div class="event-create-time-row">
-              <span class="event-create-time-label">Set Length: </span>
-              <div class="event-create-number-input">
-                <input
-                  id="event-set-length"
-                  class="setlist-field-row-input"
-                  name="event-set-length"
-                  type="number"
-                  min="0"
-                  max="1440"
-                  step="1"
-                  placeholder="0">
-                <span id="event-set-length-unit">min</span>
-              </div>
-            </div>
-
-            <textarea
-              id="load-in-instructions"
-              class="event-create-notes-input"
-              name="load-in-instructions"
-              placeholder="Load In Instructions"
-              maxlength="500"
-              oninput="this.style.height='0px'; this.style.height=this.scrollHeight+'px';"></textarea>
-
-            <div class="card-divider-horizontal"></div>
-
-            <div class="event-add-field-row-label">
-              {{ template "svg_write" . }}
-              <span class="setlist-add-card-label">
-                Links:
-              </span>
-            </div>
-
-            <input
-              id="link-one-name"
-              class="setlist-field-row-input"
-              type="text"
-              name="link-one-name"
-              placeholder="Link One Name"
-              maxlength="120"
-            >
-
-            <input
-              id="link-one"
-              class="setlist-field-row-input"
-              type="text"
-              name="link-one"
-              placeholder="Link One"
-              maxlength="120"
-            >
-            
-            <input
-              id="link-two-name"
-              class="setlist-field-row-input"
-              type="text"
-              name="link-two-name"
-              placeholder="Link Two Name"
-              maxlength="120"
-            >
-
-            <input
-              id="link-one"
-              class="setlist-field-row-input"
-              type="text"
-              name="link-two"
-              placeholder="Link Two"
-              maxlength="120"
-            >
-
-            <textarea
-              id="event-notes"
-              class="event-create-notes-input"
-              name="event-notes"
-              maxlength="5000"
-              placeholder="Event Notes"></textarea>
+            <div class="setlist-add-header-center">Create Event</div>
+            <button
+              class="setlist-add-header-right"
+              type="submit"
+              {{ if not .User.Permissions.CreateEvents }}disabled{{ end }}
+              aria-label="create event">
+              {{ template "svg_add" . }}
+            </button>
           </div>
-          
-          <div class="add-setlist-card"></div>
-        </div>
-          
-      </form>
+
+          <div class="setlist-add-card-box">
+            <div class="setlist-add-card">
+
+              <div
+                id="event-image-section"
+                class="setlists-artwork-upload">
+
+                <input
+                  id="artwork-path"
+                  class="field-row-input-artwork"
+                  type="file"
+                  {{ if not .User.Permissions.CreateEvents }}disabled{{ end }}
+                  name="image-path"
+                  accept="image/jpeg,image/png,image/webp"
+                  hx-post="/event/temp-art/add"
+                  hx-trigger="change"
+                  hx-encoding="multipart/form-data"
+                  hx-target="#event-image-section"
+                  hx-swap="outerHTML">
+
+                <div class="setlist-add-cloud">
+                  {{ template "svg_cloud" . }}
+                </div>
+
+                <span class="setlist-add-artwork">
+                  Event Image
+                </span>
+
+                <span 
+                  class="setlist-add-file">
+                  JPG, PNG, or WebP - Max 5MB
+                </span>
+
+                <label 
+                  for="artwork-path" 
+                  class="artwork-upload-button">
+                  Choose Image
+                </label>
+              </div>
+
+              <div class="event-add-field-row-label">
+                {{ template "svg_write" . }}
+
+                <span class="setlist-add-card-label">
+                  Event:
+                </span>
+              </div>
+
+              <input
+                id="event-name"
+                class="setlist-field-row-input"
+                type="text"
+                name="event-name"
+                placeholder="Event Name"
+                maxlength="120"
+                required
+                autofocus>
+
+              <div class="event-create-time-row">
+                <label class="event-create-time-label" for="event-type-entry">Event Type: </label>
+                <select id="event-type-entry" class="event-field-row-input" name="event-type">
+                    <option value="none">None</option>
+                    <option value="show">Show</option>
+                    <option value="gig">Gig</option>
+                    <option value="festival">Festival</option>
+                    <option value="rehearsal">Rehearsal</option>
+                    <option value="practice">Practice</option>
+                    <option value="writing">Writing Session</option>
+                    <option value="recording">Recording Session</option>
+                    <option value="meeting">Meeting</option>
+                    <option value="photos">Photo Shoot</option>
+                    <option value="press">Press</option>
+                    <option value="unavailable">unavailable</option>
+                    <option value="other">Other</option>
+                </select>
+              </div>
+
+              <div class="event-create-time-row">
+                <label class="event-create-time-label" for="event-date">Start Date: </label>
+                <input
+                  id="event-date"
+                  class="setlist-field-row-input"
+                  type="date"
+                  name="event-date"
+                  required>
+              </div>
+
+              <script>
+                const tomorrow = new Date();
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                document.getElementById("event-date").value = tomorrow.toLocaleDateString("en-CA");
+              </script>
+
+              <div class="event-create-time-row">
+                <label class="event-create-time-label" for="event-start-time">Start Time: </label>
+                <input
+                  id="event-start-time"
+                  class="event-field-row-input"
+                  type="time"
+                  name="event-start-time">
+              </div>
+
+              <div class="event-create-time-row">
+                <label class="event-create-time-label" for="event-end-date">End Date: </label>
+                <input
+                  id="event-end-date"
+                  class="setlist-field-row-input"
+                  type="date"
+                  name="event-end-date"
+                  placeholder="End Date">
+              </div>
+
+              <div class="event-create-time-row">
+                <label class="event-create-time-label" for="event-end-time">End Time: </label>
+                <input
+                  id="event-end-time"
+                  class="setlist-field-row-input"
+                  type="time"
+                  name="event-end-time">
+              </div>
+
+              <div class="event-create-time-row">
+                <label class="event-create-time-label" for="event-timezone">Time Zone: </label>
+                <select
+                  id="event-timezone"
+                  class="event-field-row-input event-create-timezone-select"
+                  name="event-timezone">
+                  <option value="UTC" {{ if eq .User.TimeZone "UTC" }}selected{{ end }}>UTC</option>
+                  <option value="America/New_York" {{ if eq .User.TimeZone "America/New_York" }}selected{{ end }}>Eastern Time</option>
+                  <option value="America/Chicago" {{ if eq .User.TimeZone "America/Chicago" }}selected{{ end }}>Central Time</option>
+                  <option value="America/Denver" {{ if eq .User.TimeZone "America/Denver" }}selected{{ end }}>Mountain Time</option>
+                  <option value="America/Los_Angeles" {{ if eq .User.TimeZone "America/Los_Angeles" }}selected{{ end }}>Pacific Time</option>
+                  <option value="America/Anchorage" {{ if eq .User.TimeZone "America/Anchorage" }}selected{{ end }}>Alaska Time</option>
+                  <option value="Pacific/Honolulu" {{ if eq .User.TimeZone "Pacific/Honolulu" }}selected{{ end }}>Hawaii Time</option>
+                  <option value="Europe/London" {{ if eq .User.TimeZone "Europe/London" }}selected{{ end }}>United Kingdom</option>
+                  <option value="Europe/Dublin" {{ if eq .User.TimeZone "Europe/Dublin" }}selected{{ end }}>Ireland</option>
+                  <option value="Europe/Lisbon" {{ if eq .User.TimeZone "Europe/Lisbon" }}selected{{ end }}>Portugal</option>
+                  <option value="Europe/Berlin" {{ if eq .User.TimeZone "Europe/Berlin" }}selected{{ end }}>Central Europe</option>
+                  <option value="Europe/Helsinki" {{ if eq .User.TimeZone "Europe/Helsinki" }}selected{{ end }}>Eastern Europe</option>
+                </select>
+              </div>
+
+              <div class="event-create-time-row">
+                <label class="event-create-time-label" for="event-recurrence">Recurring: </label>
+                <select
+                  id="event-recurrence"
+                  class="event-field-row-input event-create-timezone-select"
+                  name="event-recurrence">
+                  <option value="none">Does not repeat</option>
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="biweekly">Every 2 weeks</option>
+                  <option value="monthly">Monthly</option>
+                  <option value="yearly">Yearly</option>
+                </select>
+              </div>
+
+              <div id="event-recurrence-count-row" class="event-create-time-row" hidden>
+                <label class="event-create-time-label" for="event-recurrence-count">Repeat count: </label>
+                <select
+                  id="event-recurrence-count"
+                  class="event-field-row-input event-create-timezone-select"
+                  name="event-recurrence-count"
+                  disabled>
+                  <!-- <option value="0">Indefinite</option> -->
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5">5</option>
+                  <option value="6">6</option>
+                  <option value="7">7</option>
+                  <option value="8">8</option>
+                  <option value="9">9</option>
+                  <option value="10">10</option>
+                  <option value="11">11</option>
+                  <option value="12">12</option>
+                  <option value="13">13</option>
+                  <option value="14">14</option>
+                  <option value="15">15</option>
+                  <option value="16">16</option>
+                  <option value="17">17</option>
+                  <option value="18">18</option>
+                  <option value="19">19</option>
+                  <option value="20">20</option>
+                  <option value="21">21</option>
+                  <option value="22">22</option>
+                  <option value="23">23</option>
+                  <option value="24">24</option>
+                  <option value="25">25</option>
+                  <option value="26">26</option>
+                  <option value="27">27</option>
+                  <option value="28">28</option>
+                  <option value="29">29</option>
+                  <option value="30">30</option>
+                  <option value="31">31</option>
+                  <option value="32">32</option>
+                </select>
+              </div>
+
+              <div class="event-create-time-row">
+                <label class="event-create-time-label" for="event-ages">Ages: </label>
+                <select id="event-ages" class="event-field-row-input" name="event-ages">
+                  <option value="N/A">N/A</option>
+                  <option value="allages">All Ages</option>
+                  <option value="18plus">18+</option>
+                  <option value="21plus">21+</option>
+                </select>
+              </div>
+
+              <div class="card-divider-horizontal"></div>
+
+              <div class="event-create-time-row">
+                <label class="event-create-time-label" for="event-setlist">Setlist: </label>
+                <select
+                  id="event-setlist"
+                  class="event-field-row-input event-create-timezone-select"
+                  name="event-setlist">
+
+                  {{ if .Setlists }}
+                    <option value="">None</option>
+                    {{ range .Setlists }}
+                      <option value="{{ .SetlistID }}">{{ .Name }}</option>
+                    {{ end }}
+                  {{ else }}
+                    <option value="">None</option>
+                  {{ end }}
+                </select>
+              </div>
+
+              <div class="event-create-time-row">
+                <label class="event-create-time-label" for="event-todo-list">Todo List: </label>
+                <select
+                  id="event-todo-list"
+                  class="event-field-row-input event-create-timezone-select"
+                  name="event-todo-list">
+                  <option value="">None</option>
+                  {{ range .TodoLists }}
+                    <option value="{{ .ToDoListID }}">{{ .Name }}</option>
+                  {{ end }}
+                </select>
+              </div>
+
+              <div class="event-create-time-row">
+                <label class="event-create-time-label" for="event-checklist">Checklist: </label>
+                <select
+                  id="event-checklist"
+                  class="event-field-row-input event-create-timezone-select"
+                  name="event-checklist">
+                  <option value="">None</option>
+                  {{ range .Checklists }}
+                    <option value="{{ .ChecklistID }}">{{ .Name }}</option>
+                  {{ end }}
+                </select>
+              </div>
+
+              <div class="card-divider-horizontal"></div>
+
+              {{ template "event-invite-fields" .Invitees }}
+
+              <div class="card-divider-horizontal"></div>
+
+              <div class="event-add-field-row-label">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-pin-pen preview-icon"><path d="M17.97 9.304A8 8 0 0 0 2 10c0 4.69 4.887 9.562 7.022 11.468"/><path d="M21.378 16.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/><circle cx="10" cy="10" r="3"/></svg>
+                <span class="setlist-add-card-label">
+                  Location:
+                </span>
+              </div>
+
+              <input
+                id="event-venue-name"
+                class="setlist-field-row-input"
+                type="text"
+                name="venue-name"
+                placeholder="Venue Name"
+                maxlength="120"
+              >
+
+              <!-- <input
+                id="event-location"
+                class="setlist-field-row-input"
+                type="text"
+                name="event-location"
+                placeholder="Event Address"
+                maxlength="120"
+              > -->
+
+              <div class="event-create-time-row">
+                <label class="event-create-time-label" for="event-address-one">Address 1: </label>
+                <input
+                  id="event-address-one"
+                  class="setlist-field-row-input"
+                  type="text"
+                  name="event-address-one"
+                  placeholder="Event Address 1"
+                  maxlength="150">
+              </div>
+
+              <div class="event-create-time-row">
+                <label class="event-create-time-label" for="event-address-two">Address 2: </label>
+                <input
+                  id="event-address-two"
+                  class="setlist-field-row-input"
+                  type="text"
+                  name="event-address-two"
+                  placeholder="Event Address 2"
+                  maxlength="150">
+              </div>
+
+              <div class="event-create-time-row">
+                <label class="event-create-time-label" for="event-city">City: </label>
+                <input
+                  id="event-city"
+                  class="setlist-field-row-input"
+                  type="text"
+                  name="event-city"
+                  placeholder="City"
+                  maxlength="150">
+              </div>
+
+              <div class="event-create-time-row">
+                <label class="event-create-time-label" for="event-state">State: </label>
+                <input
+                  id="event-state"
+                  class="setlist-field-row-input"
+                  type="text"
+                  name="event-state"
+                  placeholder="State"
+                  maxlength="150">
+              </div>
+
+              <div class="event-create-time-row">
+                <label class="event-create-time-label" for="event-zip">Zip: </label>
+                <input
+                  id="event-zip"
+                  class="setlist-field-row-input"
+                  type="text"
+                  name="event-zip"
+                  placeholder="Zip"
+                  maxlength="30">
+              </div>
+
+              <div class="card-divider-horizontal"></div>
+              
+              <div id="event-create-tickets-section">
+
+                <div class="event-add-field-row-label">
+                  {{ template "svg_write" . }}
+                  <span class="setlist-add-card-label">
+                    Tickets:
+                  </span>
+                </div>
+
+                <input
+                  id="event-ticket-link"
+                  class="setlist-field-row-input"
+                  type="text"
+                  name="event-ticket-link"
+                  placeholder="Ticket Link"
+                  maxlength="250"
+                >
+
+                <div class="event-create-time-row">
+                  <span class="event-create-time-label">Presale Ticket Price: </span>
+                  <input
+                    id="event-presale-ticket-price"
+                    class="setlist-field-row-input"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    name="event-presale-ticket-price"
+                  >
+                </div>
+
+                <div class="event-create-time-row">
+                  <span class="event-create-time-label">Ticket Price: </span>
+                  <input
+                    id="event-ticket-price"
+                    class="setlist-field-row-input"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    name="event-ticket-price"
+                  >
+                </div>
+
+                <div class="card-divider-horizontal"></div>
+
+              </div> 
+
+              <div id="event-create-schedule-section">
+
+                <div class="event-add-field-row-label">
+                  {{ template "svg_write" . }}
+                  <span class="setlist-add-card-label">
+                    Schedule:
+                  </span>
+                </div>
+
+                <input
+                  id="event-set-location"
+                  class="setlist-field-row-input"
+                  type="text"
+                  name="event-set-location"
+                  placeholder="Set Location"
+                  maxlength="120"
+                >
+
+                <div class="event-create-time-row">
+                  <span class="event-create-time-label">Load-in Time: </span>
+                  <input
+                    id="event-load-in-time"
+                    class="setlist-field-row-input"
+                    type="time"
+                    name="event-load-in-time"
+                    placeholder="Load In Time">
+                </div>
+
+                <div class="event-create-time-row">
+                  <span class="event-create-time-label">Sound Check Time: </span>
+                  <input
+                    id="event-sound-check-time"
+                    class="setlist-field-row-input"
+                    type="time"
+                    name="event-sound-check-time"
+                    placeholder="Sound Check Time">
+                </div>
+
+                <div class="event-create-time-row">
+                  <span class="event-create-time-label">Set Time: </span>
+                  <input
+                    id="event-set-time"
+                    class="setlist-field-row-input"
+                    type="time"
+                    name="event-set-time"
+                    placeholder="Set Time">
+                </div>
+
+                <div class="event-create-time-row">
+                  <span class="event-create-time-label">Set Length: </span>
+                  <div class="event-create-number-input">
+                    <input
+                      id="event-set-length"
+                      class="setlist-field-row-input"
+                      name="event-set-length"
+                      type="number"
+                      min="0"
+                      max="1440"
+                      step="1"
+                      placeholder="0">
+                    <span id="event-set-length-unit">min</span>
+                  </div>
+                </div>
+
+                <textarea
+                  id="load-in-instructions"
+                  class="event-create-notes-input"
+                  name="load-in-instructions"
+                  placeholder="Load In Instructions"
+                  maxlength="500"
+                  oninput="this.style.height='0px'; this.style.height=this.scrollHeight+'px';"></textarea>
+
+                <div class="card-divider-horizontal"></div>
+
+              </div>
+
+              <div class="event-add-field-row-label">
+                {{ template "svg_write" . }}
+                <span class="setlist-add-card-label">
+                  Links:
+                </span>
+              </div>
+
+              <input
+                id="link-one-name"
+                class="setlist-field-row-input"
+                type="text"
+                name="link-one-name"
+                placeholder="Link One Name"
+                maxlength="120"
+              >
+
+              <input
+                id="link-one"
+                class="setlist-field-row-input"
+                type="text"
+                name="link-one"
+                placeholder="Link One"
+                maxlength="120"
+              >
+              
+              <input
+                id="link-two-name"
+                class="setlist-field-row-input"
+                type="text"
+                name="link-two-name"
+                placeholder="Link Two Name"
+                maxlength="120"
+              >
+
+              <input
+                id="link-one"
+                class="setlist-field-row-input"
+                type="text"
+                name="link-two"
+                placeholder="Link Two"
+                maxlength="120"
+              >
+
+              <textarea
+                id="event-notes"
+                class="event-create-notes-input"
+                name="event-notes"
+                maxlength="5000"
+                placeholder="Event Notes"></textarea>
+            </div>
+            
+            <div class="add-setlist-card"></div>
+          </div>
+            
+        </form>
+      </div>
     </div>
-  </div>
 
-  {{ template "left_sidebar_menu" .}}
-  {{ template "right-sidebar" . }}
-  {{ template "backdrop" . }}
-  {{ template "sidebar_scripts" . }}
-  {{ template "event-invite-script" }}
-  {{ template "event-schedule-script" }}
+    {{ template "left_sidebar_menu" .}}
+    {{ template "right-sidebar" . }}
+    {{ template "backdrop" . }}
+    {{ template "sidebar_scripts" . }}
+    {{ template "event-invite-script" }}
+    {{ template "event-schedule-script" }}
 
-  <script>
-    document.addEventListener("input", function (event) {
-      if (!event.target.matches(".notes-input")) return;
+    <script>
+      document.addEventListener("input", function (event) {
+        if (!event.target.matches(".notes-input")) return;
 
-      const textarea = event.target;
+        const textarea = event.target;
 
-      textarea.style.height = "auto";
-      textarea.style.height = textarea.scrollHeight + "px";
-    });
-  </script>
-  
-</body>
+        textarea.style.height = "auto";
+        textarea.style.height = textarea.scrollHeight + "px";
+      });
+    </script>
+
+    <script>
+      const eventType = document.getElementById("event-type-entry")
+      const ticketsBox = document.getElementById("event-create-tickets-section")
+      const scheduleBox = document.getElementById("event-create-schedule-section")
+      
+      const closeSchedule = ["photos", "writing", "recording", "meeting", "press", "unavailable"]
+      const closeTickets = ["photos", "writing", "recording", "meeting", "press", "unavailable"]
+
+      function updateScheduleVisibility() {
+        if (eventType && scheduleBox) {
+          scheduleBox.hidden = closeSchedule.includes(eventType.value);
+          ticketsBox.hidden = closeTickets.includes(eventType.value);
+        }
+      }
+      
+      eventType?.addEventListener("change", updateScheduleVisibility);
+      updateScheduleVisibility();
+
+    </script>
+    
+  </body>
 </html>
