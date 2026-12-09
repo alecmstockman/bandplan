@@ -238,6 +238,12 @@ func (c *Client) ReadPump(ctx context.Context) {
 			continue
 		}
 
+		slog.Info("chat message saved",
+			"user_id", c.userID,
+			"band_id", c.bandID,
+			"chat_id", incoming.ChatID,
+			"message_id", savedMessage.MessageID,
+		)
 		c.createChatNotifications(ctx, incoming)
 
 		outgoing := OutgoingMessage{
@@ -280,6 +286,10 @@ func (c *Client) ReadPump(ctx context.Context) {
 }
 
 func (c *Client) createChatNotifications(ctx context.Context, incoming IncomingMessage) {
+	logger := slog.With("user_id", c.userID, "band_id", c.bandID, "chat_id", incoming.ChatID)
+	if c.sendPush == nil {
+		logger.Warn("chat push unavailable", "reason", "push_callback_not_configured")
+	}
 	if len(incoming.MentionedUserIDs) == 0 && c.sendPush == nil {
 		return
 	}
@@ -297,16 +307,19 @@ func (c *Client) createChatNotifications(ctx context.Context, incoming IncomingM
 	}
 
 	memberIDs := make(map[string]bool, len(members))
+	pushRecipients := 0
 	for _, member := range members {
 		if member.UserID == "" || memberIDs[member.UserID] {
 			continue
 		}
 		memberIDs[member.UserID] = true
 		if member.UserID != c.userID && c.sendPush != nil {
+			pushRecipients++
 			go func(userID string) {
 				pushCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 				defer cancel()
 
+				logger.Info("chat push dispatch started", "recipient_id", userID)
 				if err := c.sendPush(pushCtx, userID, models.PushChatMessage, incoming.ChatID, incoming.Body); err != nil {
 					slog.Error(
 						"unable to send chat message push",
@@ -320,6 +333,11 @@ func (c *Client) createChatNotifications(ctx context.Context, incoming IncomingM
 			}(member.UserID)
 		}
 	}
+	logger.Info("chat notification recipients resolved",
+		"member_count", len(memberIDs),
+		"push_recipient_count", pushRecipients,
+		"mention_count", len(incoming.MentionedUserIDs),
+	)
 
 	notified := make(map[string]bool, len(incoming.MentionedUserIDs))
 	bandID := c.bandID

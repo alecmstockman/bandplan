@@ -24,6 +24,7 @@ func (s Service) SendPushToUser(ctx context.Context, userID string, pushType mod
 }
 
 func (s Service) SendPushToUserWithBody(ctx context.Context, userID string, pushType models.PushNotifType, itemID, message string) error {
+	logger := slog.With("user_id", userID, "push_type", pushType, "item_id", itemID)
 
 	subscriptions, err := database.PushSubscriptionsTableListPushSubscriptions(ctx, userID)
 	if err != nil {
@@ -35,6 +36,11 @@ func (s Service) SendPushToUserWithBody(ctx context.Context, userID string, push
 		)
 		return fmt.Errorf("list push subscriptions: %w", err)
 	}
+	logger.Info("push subscriptions loaded", "subscription_count", len(subscriptions))
+	if len(subscriptions) == 0 {
+		logger.Info("push skipped", "reason", "no_subscriptions")
+		return nil
+	}
 
 	body, notificationURL := helpers.PushNotificationsGetNotifBodyAndURL(pushType, itemID)
 	if strings.TrimSpace(message) != "" {
@@ -42,20 +48,38 @@ func (s Service) SendPushToUserWithBody(ctx context.Context, userID string, push
 	}
 
 	var sendErr error
+	accepted, skipped, failed := 0, 0, 0
+	defer func() {
+		logger.Info("push dispatch completed",
+			"subscription_count", len(subscriptions),
+			"accepted_count", accepted,
+			"skipped_count", skipped,
+			"failed_count", failed,
+		)
+	}()
 	for i, sub := range subscriptions {
 		if err := ctx.Err(); err != nil {
+			logger.Warn("push dispatch canceled", "reason", err.Error())
 			return errors.Join(sendErr, err)
 		}
 
 		if s.PushPresence != nil && s.PushPresence.IsActive(userID, sub.Endpoint) {
+			skipped++
+			logger.Info("push skipped", "subscription_index", i+1, "reason", "device_active")
 			continue
 		}
 
+		logger.Info("push delivery attempted", "subscription_index", i+1)
 		if err := sendPush(ctx, sub.Endpoint, sub.P256DH, sub.Auth, body, notificationURL); err != nil {
+			failed++
+			logger.Warn("push delivery failed", "subscription_index", i+1)
 			sendErr = errors.Join(
 				sendErr,
 				fmt.Errorf("send to subscription %d: %w", i+1, err),
 			)
+		} else {
+			accepted++
+			logger.Info("push accepted by provider", "subscription_index", i+1)
 		}
 	}
 
@@ -122,6 +146,7 @@ func sendPush(ctx context.Context, endpoint, p256dh, auth string, body models.Pu
 		return err
 	}
 	defer resp.Body.Close()
+	slog.Info("push provider response", "provider_host", host, "status_code", resp.StatusCode)
 
 	responseBody, readErr := io.ReadAll(io.LimitReader(resp.Body, 4<<10))
 	if readErr != nil {
