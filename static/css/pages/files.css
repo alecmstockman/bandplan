@@ -10,6 +10,32 @@
     color: var(--text-primary);
 }
 
+.files-header-back {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 48px;
+    height: 100%;
+    color: var(--color-primary);
+    background: transparent;
+    border: none;
+    transition: transform 0.2s ease, opacity 120ms ease;
+}
+
+.files-header-back:hover {
+    transform: scale(1.01);
+}
+
+.files-header-back:active {
+    opacity: 0.7;
+    transform: scale(0.98);
+}
+
+.files-header-back:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: -3px;
+}
+
 .files-header h1 {
     grid-column: 2;
     min-width: 0;

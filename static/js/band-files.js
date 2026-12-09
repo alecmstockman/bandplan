@@ -1,3 +1,10 @@
+document.querySelector("[data-files-back]")?.addEventListener("click", (event) => {
+  if (window.history.length > 1) {
+    event.preventDefault();
+    window.history.back();
+  }
+});
+
 // Copied from the song chart dialog flow, kept separate for now.
 document.querySelectorAll("[data-file-dialog]").forEach((button) => {
   button.addEventListener("click", () => {
