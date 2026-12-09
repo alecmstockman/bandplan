@@ -8,8 +8,11 @@
 
       {{ template "bandplan_header" . }}
 
-      <main class="files">
+      <header class="files-header">
         <h1>Files</h1>
+      </header>
+
+      <main class="files">
         {{ range .Files }}
           {{ if .FileURL }}
             <a class="files-button" href="/files/view?type={{ .FileType }}">{{ .Label }}</a>

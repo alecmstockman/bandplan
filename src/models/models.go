@@ -67,6 +67,7 @@ type MenuPageData struct {
 }
 
 type AdminPageData struct {
+	CSRFToken     string
 	User          User
 	Band          Band
 	Users         []User

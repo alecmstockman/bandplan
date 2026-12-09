@@ -38,6 +38,14 @@
                 {{ isAdminToRole .IsAdmin }}
             </div>
             </a>
+            {{ if and (ne .UserID $.User.UserID) (or (not .IsAdmin) $.User.IsAdmin) }}
+              <form action="/band/member/remove" method="post">
+                <input type="hidden" name="gorilla.csrf.Token" value="{{ $.CSRFToken }}">
+                <input type="hidden" name="member-id" value="{{ .UserID }}">
+                <button class="setlist-popup-item danger" type="submit"
+                  onclick="return confirm('Remove this user from the band? They will also lose access to its chats.')">Remove Member</button>
+              </form>
+            {{ end }}
           {{ end }}
 
         </div>

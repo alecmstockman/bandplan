@@ -973,6 +973,11 @@ func (h Handler) HandlerCreateAccessCode(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	if !auth.User.Permissions.ManageMembers {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	user := auth.User
 	band := auth.CurrentBand
 

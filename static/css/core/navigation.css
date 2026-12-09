@@ -75,7 +75,7 @@
 .side-menu-header {
     height: 72px;
     background-color: #1e1e1e;
-    border: 1px solid #333;
+    border-bottom: 1px solid #333;
 }
 
 .side-menu-links {
@@ -612,7 +612,7 @@
 .right-menu-header {
     /* height: 72px; */
     background-color: #1e1e1e;
-    border: 1px solid #333;
+    border-bottom: 1px solid #333;
 }
 
 .right-menu-links {

@@ -6,6 +6,7 @@
     </div>
 
     <button
+      {{ if not .CanEdit }}disabled{{ end }}
       class="lyrics-page-edit-button bp-button"
       type="button"
       hx-get="/song/text/edit?song-id={{ .SongID }}&field={{ .Field }}"

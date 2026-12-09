@@ -210,6 +210,7 @@
               <button
                 class="user-permissions-action user-permissions-action-danger"
                 formaction="/band/member/remove"
+                {{ if not .User.Permissions.ManageMembers }}disabled{{ end }}
                 formmethod="post"
                 type="submit"
                 onclick="return confirm('Remove this user from the band? They will also lose access to its chats.')">

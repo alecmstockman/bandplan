@@ -399,7 +399,7 @@ func (h Handler) HandlerBandPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	canEdit, err := database.BandMembersGetAdminStatus(auth.User.UserID, band.BandID)
+	member, err := database.BandMembersTableGetMemberByID(auth.User.UserID, band.BandID)
 	if err != nil {
 		slog.Error(
 			"unable to load band admin status",
@@ -417,7 +417,7 @@ func (h Handler) HandlerBandPage(w http.ResponseWriter, r *http.Request) {
 		User:          auth.User,
 		Band:          auth.CurrentBand,
 		SelectedBand:  band,
-		CanEdit:       canEdit,
+		CanEdit:       member.EditBand,
 		Notifications: notifications,
 	}
 

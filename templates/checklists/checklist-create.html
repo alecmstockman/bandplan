@@ -62,7 +62,7 @@
               <label class="event-create-time-label" for="checklist-owner">Owner: </label>
               <select id="checklist-owner" class="event-field-row-input" name="checklist-owner" required>
                   <option value="Personal:{{ .User.UserID }}" {{ if eq (stringValue .Checklist.UserID) .User.UserID }}selected{{ end }}>Personal</option>
-                  <option value="Band:{{ .Band.BandID }}" {{ if eq (stringValue .Checklist.BandID) .Band.BandID }}selected{{ end }}>Band</option>
+                  <option value="Band:{{ .Band.BandID }}" {{ if eq (stringValue .Checklist.BandID) .Band.BandID }}selected{{ else if not .User.Permissions.CreateTodos }}disabled{{ end }}>Band</option>
               </select>
             </div>
 

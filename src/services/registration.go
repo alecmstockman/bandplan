@@ -163,8 +163,8 @@ func (s Service) RegistrationBandPageSubmit(ctx context.Context, registrationTok
 }
 
 func (s Service) RegistrationCreateAccessCode(ctx context.Context, user models.User, band models.Band) (string, error) {
-	if user.IsAdmin != true {
-		return "", registrationError(RegistrationForbidden, errors.New("user is not admin"))
+	if !user.Permissions.ManageMembers {
+		return "", registrationError(RegistrationForbidden, errors.New("user cannot manage members"))
 	}
 
 	code := helpers.GenerateAccessCode()

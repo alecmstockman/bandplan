@@ -7,6 +7,8 @@ import (
 	"log"
 	"log/slog"
 	"net/http"
+
+	"github.com/gorilla/csrf"
 )
 
 func (h Handler) HandlerMembers(w http.ResponseWriter, r *http.Request) {
@@ -25,7 +27,7 @@ func (h Handler) HandlerMembers(w http.ResponseWriter, r *http.Request) {
 	user := auth.User
 	band := auth.CurrentBand
 
-	if user.IsAdmin == false {
+	if !user.Permissions.ManageMembers {
 		log.Println("User is not an admin")
 		http.Error(w, "Unable to get admin page", http.StatusForbidden)
 		return
@@ -56,6 +58,7 @@ func (h Handler) HandlerMembers(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := models.AdminPageData{
+		CSRFToken:     csrf.Token(r),
 		User:          user,
 		Band:          band,
 		Users:         bandMembers,

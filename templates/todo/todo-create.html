@@ -61,7 +61,7 @@
               <label class="event-create-time-label" for="to-do-list-owner">Owner: </label>
               <select id="to-do-list-owner" class="event-field-row-input" name="to-do-list-owner" required>
                   <option value="Personal:{{ .User.UserID }}">Personal</option>
-                  <option value="Band:{{ .Band.BandID }}">Band</option>
+                  <option value="Band:{{ .Band.BandID }}" {{ if not .User.Permissions.CreateTodos }}disabled{{ end }}>Band</option>
               </select>
             </div>
 

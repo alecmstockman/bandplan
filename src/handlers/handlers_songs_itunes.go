@@ -35,6 +35,11 @@ func (h Handler) HandlerSongsITunesQueryPage(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	if !auth.User.Permissions.CreateSongs {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	h.renderSongsITunesFragment(w, r, "song-download.html", songITunesQueryData{
 		ArtistName: auth.CurrentBand.Name,
 	})
@@ -170,6 +175,11 @@ func (h Handler) HandlerSongsITunesResultsAddSong(w http.ResponseWriter, r *http
 	}
 
 	itunesID := r.FormValue("track-id")
+
+	if !auth.User.Permissions.CreateSongs {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
 
 	user := auth.User
 	band := auth.CurrentBand

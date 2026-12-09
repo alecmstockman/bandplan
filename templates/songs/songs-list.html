@@ -68,11 +68,13 @@
           </button>
 
           <div class="song-popup-menu">
+            {{ if $.User.Permissions.EditSongs }}
             <a
               class="song-popup-item"
               href="/song/edit?song-id={{ .SongID }}">
               Edit
             </a>
+            {{ end }}
 
             <button
               type="button"

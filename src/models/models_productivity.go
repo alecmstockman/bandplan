@@ -64,6 +64,7 @@ type GoalsListCreatePageData struct {
 }
 
 type ToDoItemPage struct {
+	IsPersonalList   bool
 	CSRFToken        string
 	BackURL          string
 	ReturnTo         string

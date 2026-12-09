@@ -47,6 +47,9 @@
                   type="button"
                   data-checklist-id="{{ .ChecklistID }}"
                   data-checklist-name="{{ .Name }}"
+                  data-can-edit="{{ or .UserID $.User.Permissions.EditTodos }}"
+                  data-can-create="{{ or .UserID $.User.Permissions.CreateTodos }}"
+                  data-can-delete="{{ or .UserID $.User.Permissions.DeleteTodos }}"
                   aria-label="Options for {{ .Name }}">
                   {{ template "svg_options" . }}
                 </button>
@@ -95,6 +98,9 @@
           const checklistID = button.dataset.checklistId
           checklistOptionsTitle.textContent = button.dataset.checklistName
           checklistEditLink.href = `/checklist/edit?checklist-id=${encodeURIComponent(checklistID)}`
+          checklistEditLink.hidden = button.dataset.canEdit === "false"
+          checklistOptionsDialog.querySelector('[action="/checklist/duplicate"] button').disabled = button.dataset.canCreate === "false"
+          checklistOptionsDialog.querySelector('[action="/checklist/delete"] button').disabled = button.dataset.canDelete === "false"
           checklistOptionsDialog.querySelectorAll(".selected-checklist-id").forEach((input) => {
             input.value = checklistID
           })

@@ -158,11 +158,13 @@
                     </button>
 
                     <div class="song-popup-menu">
+                      {{ if $.User.Permissions.EditSongs }}
                       <a
                         class="song-popup-item bp-button"
                         href="/song/edit?song-id={{ .SongID }}">
                         Edit
                       </a>
+                      {{ end }}
 
                       <div class="popup-menu-divider"></div>
 

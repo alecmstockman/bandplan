@@ -163,6 +163,7 @@
     <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
     <button
       class="checklist-item-checkbox"
+      {{ if not (or .IsPersonalChecklist .User.Permissions.EditTodos) }}disabled{{ end }}
       type="submit"
       aria-label="{{ if .Item.IsComplete }}Reopen{{ else }}Complete{{ end }} {{ .Item.Name }}">
       {{ if .Item.IsComplete }}
@@ -215,6 +216,7 @@
       class="setlist-add-header-right"
       type="button"
       hx-get="/checklist/item/edit"
+      {{ if not (or .IsPersonalChecklist .User.Permissions.EditTodos) }}disabled{{ end }}
       hx-include="#checklist-item-popup-id, #checklist-popup-id"
       hx-target="#todo-item-box-popup"
       hx-swap="innerHTML"

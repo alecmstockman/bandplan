@@ -171,6 +171,7 @@
         class="setlist-popup-item"
         type="button"
         hx-get="/todo/item/edit"
+        {{ if not (or .IsPersonalList .User.Permissions.EditTodos) }}disabled{{ end }}
         hx-include="#task-option-item-id, #task-option-list-id, #task-option-return"
         hx-target="#todo-item-box-popup"
         hx-swap="innerHTML">
@@ -185,7 +186,7 @@
         <input type="hidden" name="item-id" value="{{ .Item.ItemID }}">
         <input type="hidden" name="list-id" value="{{ .Item.ToDoListID }}">
         <input type="hidden" name="return" value="{{ .ReturnTo }}">
-        <button class="setlist-popup-item danger" type="submit">
+        <button class="setlist-popup-item danger" type="submit" {{ if not (or .IsPersonalList .User.Permissions.DeleteTodos) }}disabled{{ end }}>
           Delete Task
         </button>
       </form>

@@ -285,6 +285,11 @@ func (h Handler) HandlerTodoListAdd(w http.ResponseWriter, r *http.Request) {
 	newToDoList.SetlistID = optionalValue("to-do-setlist")
 	newToDoList.EventID = optionalValue("to-do-event")
 
+	if newToDoList.BandID != nil && !auth.User.Permissions.CreateTodos {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	assigneeIDs := []string{}
 	if newToDoList.BandID != nil {
 		seenAssigneeIDs := make(map[string]bool)
@@ -437,6 +442,11 @@ func (h Handler) HandlerToDoListEditPage(w http.ResponseWriter, r *http.Request)
 			"error", err,
 		)
 		http.Error(w, "Unable to load to do list", http.StatusInternalServerError)
+		return
+	}
+
+	if list.BandID != nil && !auth.User.Permissions.EditTodos {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -703,6 +713,15 @@ func (h Handler) HandlerTodoListUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	assigneeIDs := []string{}
+	if existingList.BandID != nil && !auth.User.Permissions.EditTodos {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+	if updatedList.BandID != nil && existingList.BandID == nil && !auth.User.Permissions.CreateTodos {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	if updatedList.BandID != nil && !existingList.IsPrimaryBand {
 		seenAssigneeIDs := make(map[string]bool)
 		for _, rawAssigneeID := range r.PostForm["todo-assignee-user-id"] {
@@ -876,6 +895,20 @@ func (h Handler) HandlerToDoListDelete(w http.ResponseWriter, r *http.Request) {
 	listID := strings.TrimSpace(r.FormValue("todo-list-id"))
 	if listID == "" {
 		http.Error(w, "To do list is required", http.StatusBadRequest)
+		return
+	}
+
+	list, err := database.TodoListsTableGetListByID(listID, auth.User.UserID, auth.CurrentBand.BandID)
+	if errors.Is(err, database.ErrTodoListNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		http.Error(w, "Unable to load to do list", http.StatusInternalServerError)
+		return
+	}
+	if list.BandID != nil && !auth.User.Permissions.DeleteTodos {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -1302,6 +1335,20 @@ func (h Handler) HandlerToDoItemAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	list, err := database.TodoListsTableGetListByID(listID, user.UserID, band.BandID)
+	if errors.Is(err, database.ErrTodoListNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		http.Error(w, "Unable to load to do list", http.StatusInternalServerError)
+		return
+	}
+	if list.BandID != nil && !user.Permissions.CreateTodos {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	name := strings.TrimSpace(r.FormValue("todo-item-name"))
 	if name == "" {
 		http.Error(w, "To do item name is required", http.StatusBadRequest)
@@ -1580,6 +1627,20 @@ func (h Handler) HandlerToDoItemEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	list, err := database.TodoListsTableGetListByID(listID, user.UserID, band.BandID)
+	if errors.Is(err, database.ErrTodoListNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		http.Error(w, "Unable to load to do list", http.StatusInternalServerError)
+		return
+	}
+	if list.BandID != nil && !user.Permissions.EditTodos {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	data, err := loadToDoItemPageData(r, user, band, item)
 	if err != nil {
 		slog.Error(
@@ -1679,6 +1740,20 @@ func (h Handler) HandlerToDoItemUpdate(w http.ResponseWriter, r *http.Request) {
 	)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	list, err := database.TodoListsTableGetListByID(listID, user.UserID, band.BandID)
+	if errors.Is(err, database.ErrTodoListNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		http.Error(w, "Unable to load to do list", http.StatusInternalServerError)
+		return
+	}
+	if list.BandID != nil && !user.Permissions.EditTodos {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -1872,6 +1947,11 @@ func (h Handler) HandlerToDoItemUpdate(w http.ResponseWriter, r *http.Request) {
 }
 
 func loadToDoItemPageData(r *http.Request, user models.User, band models.Band, item models.ToDoItem) (models.ToDoItemPage, error) {
+	list, err := database.TodoListsTableGetListByID(item.ToDoListID, user.UserID, band.BandID)
+	if err != nil {
+		return models.ToDoItemPage{}, fmt.Errorf("load task list: %w", err)
+	}
+
 	songs, err := database.SongsTableGetSongNameAndID(user.UserID, band.BandID)
 	if err != nil {
 		return models.ToDoItemPage{}, fmt.Errorf("load song options: %w", err)
@@ -1903,6 +1983,7 @@ func loadToDoItemPageData(r *http.Request, user models.User, band models.Band, i
 	item.AssigneeLabel = todoAssigneeLabel(assigneeIDs, members)
 
 	return models.ToDoItemPage{
+		IsPersonalList:   list.UserID != nil,
 		CSRFToken:        csrf.Token(r),
 		BackURL:          "/todo?todo-id=" + url.QueryEscape(item.ToDoListID),
 		RelatedReturnURL: "/todo?todo-id=" + url.QueryEscape(item.ToDoListID),
@@ -2008,6 +2089,20 @@ func (h Handler) HandlerToDoItemDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	list, err := database.TodoListsTableGetListByID(todoListID, user.UserID, band.BandID)
+	if errors.Is(err, database.ErrTodoListNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		http.Error(w, "Unable to load to do list", http.StatusInternalServerError)
+		return
+	}
+	if list.BandID != nil && !user.Permissions.DeleteTodos {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	err = database.TodoItemsTableDeleteItem(todoItemID, todoListID, user.UserID, band.BandID)
 	if err != nil {
 		if errors.Is(err, database.ErrTodoItemNotFound) {
@@ -2058,6 +2153,20 @@ func (h Handler) setToDoItemCompletion(w http.ResponseWriter, r *http.Request, c
 	todoListID := strings.TrimSpace(r.URL.Query().Get("list-id"))
 	if todoItemID == "" || todoListID == "" {
 		http.Error(w, "Item ID and list ID are required", http.StatusBadRequest)
+		return
+	}
+
+	list, err := database.TodoListsTableGetListByID(todoListID, user.UserID, band.BandID)
+	if errors.Is(err, database.ErrTodoListNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		http.Error(w, "Unable to load to do list", http.StatusInternalServerError)
+		return
+	}
+	if list.BandID != nil && !user.Permissions.EditTodos {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 

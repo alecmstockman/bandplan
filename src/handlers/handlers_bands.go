@@ -122,13 +122,13 @@ func (h Handler) HandlerBandEditPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	isAdmin, err := database.BandMembersGetAdminStatus(auth.User.UserID, band.BandID)
+	member, err := database.BandMembersTableGetMemberByID(auth.User.UserID, band.BandID)
 	if err != nil {
 		http.Error(w, "Unable to verify band access", http.StatusInternalServerError)
 		return
 	}
-	if !isAdmin {
-		http.Error(w, "Band admin access required", http.StatusForbidden)
+	if !member.EditBand {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -186,13 +186,13 @@ func (h Handler) HandlerBandUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	isAdmin, err := database.BandMembersGetAdminStatus(auth.User.UserID, band.BandID)
+	member, err := database.BandMembersTableGetMemberByID(auth.User.UserID, band.BandID)
 	if err != nil {
 		http.Error(w, "Unable to verify band access", http.StatusInternalServerError)
 		return
 	}
-	if !isAdmin {
-		http.Error(w, "Band admin access required", http.StatusForbidden)
+	if !member.EditBand {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -272,9 +272,13 @@ func (h Handler) HandlerBandEmailVerificationSent(w http.ResponseWriter, r *http
 		http.Error(w, "Unable to load band", http.StatusInternalServerError)
 		return
 	}
-	isAdmin, err := database.BandMembersGetAdminStatus(auth.User.UserID, band.BandID)
-	if err != nil || !isAdmin {
-		http.Error(w, "Band admin access required", http.StatusForbidden)
+	member, err := database.BandMembersTableGetMemberByID(auth.User.UserID, band.BandID)
+	if err != nil {
+		http.Error(w, "Unable to verify band access", http.StatusInternalServerError)
+		return
+	}
+	if !member.EditBand {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -312,9 +316,13 @@ func (h Handler) HandlerBandEmailVerificationResend(w http.ResponseWriter, r *ht
 		http.Error(w, "Unable to load band", http.StatusInternalServerError)
 		return
 	}
-	isAdmin, err := database.BandMembersGetAdminStatus(auth.User.UserID, band.BandID)
-	if err != nil || !isAdmin {
-		http.Error(w, "Band admin access required", http.StatusForbidden)
+	member, err := database.BandMembersTableGetMemberByID(auth.User.UserID, band.BandID)
+	if err != nil {
+		http.Error(w, "Unable to verify band access", http.StatusInternalServerError)
+		return
+	}
+	if !member.EditBand {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -414,7 +422,7 @@ func (h Handler) HandlerBandImageAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	isAdmin, err := database.BandMembersGetAdminStatus(auth.User.UserID, band.BandID)
+	member, err := database.BandMembersTableGetMemberByID(auth.User.UserID, band.BandID)
 	if err != nil {
 		slog.Error(
 			"unable to load band admin status",
@@ -426,8 +434,8 @@ func (h Handler) HandlerBandImageAdd(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to verify band access", http.StatusInternalServerError)
 		return
 	}
-	if !isAdmin {
-		http.Error(w, "Band admin access required", http.StatusForbidden)
+	if !member.EditBand {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -494,6 +502,11 @@ func (h Handler) HandlerBandTempArt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !auth.User.Permissions.EditBand {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	band := auth.CurrentBand
 
 	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
@@ -550,7 +563,7 @@ func (h Handler) HandlerBandTempArt(w http.ResponseWriter, r *http.Request) {
 
 func (h Handler) HandlerBandTempArtDelete(w http.ResponseWriter, r *http.Request) {
 
-	_, err := HelperGetAuthContext(r)
+	auth, err := HelperGetAuthContext(r)
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -558,6 +571,10 @@ func (h Handler) HandlerBandTempArtDelete(w http.ResponseWriter, r *http.Request
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+	if !auth.User.Permissions.EditBand {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -590,12 +607,26 @@ func (h Handler) HandlerBandRemoveMember(w http.ResponseWriter, r *http.Request)
 	user := auth.User
 	band := auth.CurrentBand
 
-	if user.IsAdmin == false {
+	if !user.Permissions.ManageMembers {
 		http.Error(w, "User does not have permission to remove members", http.StatusForbidden)
 		return
 	}
 
 	memberID := r.FormValue("member-id")
+
+	member, err := database.BandMembersTableGetMemberByID(memberID, band.BandID)
+	if errors.Is(err, sql.ErrNoRows) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		http.Error(w, "Unable to load band member", http.StatusInternalServerError)
+		return
+	}
+	if member.IsAdmin && !user.IsAdmin {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
 
 	err = database.BandMembersTableRemoveMemberByID(r.Context(), memberID, band.BandID)
 	if err != nil {
@@ -608,7 +639,7 @@ func (h Handler) HandlerBandRemoveMember(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	http.Redirect(w, r, "/admin", http.StatusSeeOther)
+	http.Redirect(w, r, "/members", http.StatusSeeOther)
 
 }
 

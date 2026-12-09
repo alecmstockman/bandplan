@@ -85,6 +85,7 @@
             method="post"
             enctype="multipart/form-data"
             action="/song/chart/upload">
+            <fieldset style="display: contents" {{ if not .User.Permissions.EditSongs }}disabled{{ end }}>
             <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
             <input type="hidden" name="song-id" value="{{ .Song.SongID }}">
             <input type="hidden" name="return" value="/song/chart?song-id={{ .Song.SongID }}">
@@ -118,6 +119,7 @@
               disabled>
               Save Replacement
             </button>
+            </fieldset>
           </form>
 
           <form
@@ -128,6 +130,7 @@
             <input type="hidden" name="song-id" value="{{ .Song.SongID }}">
             <button
               class="chart-options-upload chart-options-danger"
+              {{ if not .User.Permissions.EditSongs }}disabled{{ end }}
               type="submit">
               Delete Chart
             </button>

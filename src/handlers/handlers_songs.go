@@ -85,6 +85,11 @@ func (h Handler) HandlerSongCreatePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !auth.User.Permissions.CreateSongs {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	user := auth.User
 	band := auth.CurrentBand
 
@@ -115,6 +120,11 @@ func (h Handler) HandlerSongTempArt(w http.ResponseWriter, r *http.Request) {
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !auth.User.Permissions.CreateSongs && !auth.User.Permissions.EditSongs {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -210,6 +220,11 @@ func (h Handler) HandlerSongTempArtDelete(w http.ResponseWriter, r *http.Request
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !auth.User.Permissions.CreateSongs && !auth.User.Permissions.EditSongs {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -671,6 +686,11 @@ func (h Handler) HandlerSongEditPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !auth.User.Permissions.EditSongs {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	user := auth.User
 	band := auth.CurrentBand
 
@@ -704,6 +724,11 @@ func (h Handler) HandlerSongUpdate(w http.ResponseWriter, r *http.Request) {
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !auth.User.Permissions.EditSongs {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -1016,6 +1041,7 @@ func (h Handler) handlerSongTextPage(w http.ResponseWriter, r *http.Request, fie
 		return
 	}
 
+	pageData.CanEdit = auth.User.Permissions.EditSongs
 	if err := h.Tmpl.ExecuteTemplate(w, "lyrics.html", pageData); err != nil {
 		slog.Error(
 			"unable to load song text page",
@@ -1045,6 +1071,11 @@ func (h Handler) HandlerSongTextEdit(w http.ResponseWriter, r *http.Request) {
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !auth.User.Permissions.EditSongs {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -1092,6 +1123,11 @@ func (h Handler) HandlerSongTextUpdate(w http.ResponseWriter, r *http.Request) {
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !auth.User.Permissions.EditSongs {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -1160,6 +1196,7 @@ func (h Handler) HandlerSongTextUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	pageData.Value = value
+	pageData.CanEdit = auth.User.Permissions.EditSongs
 	if err := h.Tmpl.ExecuteTemplate(w, "lyrics.html", pageData); err != nil {
 		slog.Error(
 			"unable to render updated song text",
@@ -1308,6 +1345,11 @@ func (h *Handler) HandlerSongChartUpload(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	if !auth.User.Permissions.EditSongs {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	band := auth.CurrentBand
 
 	r.Body = http.MaxBytesReader(w, r.Body, 22<<20)
@@ -1420,6 +1462,11 @@ func (h *Handler) HandlerSongChartDelete(w http.ResponseWriter, r *http.Request)
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !auth.User.Permissions.EditSongs {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 

@@ -353,7 +353,7 @@ func BandsTableUpdateProfile(ctx context.Context, band models.Band, userID strin
 		JOIN band_members bm ON bm.band_id = b.band_id
 		WHERE b.band_id = $1
 			AND bm.user_id = $2
-			AND bm.is_admin = TRUE
+			AND bm.edit_band = TRUE
 		FOR UPDATE OF b
 	`, band.BandID, userID).Scan(&currentEmail)
 	if err != nil {

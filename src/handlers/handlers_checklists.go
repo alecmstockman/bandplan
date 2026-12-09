@@ -240,6 +240,11 @@ func (h Handler) HandlerChecklistAdd(w http.ResponseWriter, r *http.Request) {
 		return &value
 	}
 
+	if newChecklist.BandID != nil && !auth.User.Permissions.CreateTodos {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	if newChecklist.BandID != nil {
 		newChecklist.AssignedTo = optionalValue("checklist-assigned-to")
 	}
@@ -389,6 +394,11 @@ func (h Handler) HandlerChecklistEditPage(w http.ResponseWriter, r *http.Request
 	if err != nil {
 		slog.Error("unable to load checklist for editing", "error", err)
 		http.Error(w, "Unable to load checklist", http.StatusInternalServerError)
+		return
+	}
+
+	if checklist.BandID != nil && !auth.User.Permissions.EditTodos {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -579,6 +589,24 @@ func (h Handler) HandlerChecklistUpdate(w http.ResponseWriter, r *http.Request) 
 		checklist.AssignedTo = nil
 	}
 
+	existingChecklist, err := database.ChecklistListsTableGetChecklistByID(checklistID, auth.User.UserID, auth.CurrentBand.BandID)
+	if errors.Is(err, database.ErrChecklistNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		http.Error(w, "Unable to load checklist", http.StatusInternalServerError)
+		return
+	}
+	if existingChecklist.BandID != nil && !auth.User.Permissions.EditTodos {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+	if checklist.BandID != nil && existingChecklist.BandID == nil && !auth.User.Permissions.CreateTodos {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	err = database.ChecklistListsTableUpdateChecklist(
 		checklist,
 		auth.User.UserID,
@@ -676,6 +704,20 @@ func (h Handler) HandlerChecklistDuplicate(w http.ResponseWriter, r *http.Reques
 		http.Error(w, "Checklist ID is required", http.StatusBadRequest)
 		return
 	}
+	checklist, err := database.ChecklistListsTableGetChecklistByID(checklistID, auth.User.UserID, auth.CurrentBand.BandID)
+	if errors.Is(err, database.ErrChecklistNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		http.Error(w, "Unable to load checklist", http.StatusInternalServerError)
+		return
+	}
+	if checklist.BandID != nil && !auth.User.Permissions.CreateTodos {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	newChecklistID, err := database.ChecklistListsTableDuplicateChecklist(
 		checklistID,
 		auth.User.UserID,
@@ -691,12 +733,11 @@ func (h Handler) HandlerChecklistDuplicate(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	http.Redirect(
-		w,
-		r,
-		"/checklist/edit?checklist-id="+url.QueryEscape(newChecklistID),
-		http.StatusSeeOther,
-	)
+	redirectURL := "/checklist/edit?checklist-id=" + url.QueryEscape(newChecklistID)
+	if checklist.BandID != nil && !auth.User.Permissions.EditTodos {
+		redirectURL = "/checklist?checklist-id=" + url.QueryEscape(newChecklistID)
+	}
+	http.Redirect(w, r, redirectURL, http.StatusSeeOther)
 }
 
 func (h Handler) HandlerChecklistDelete(w http.ResponseWriter, r *http.Request) {
@@ -715,6 +756,20 @@ func (h Handler) HandlerChecklistDelete(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "Checklist ID is required", http.StatusBadRequest)
 		return
 	}
+	checklist, err := database.ChecklistListsTableGetChecklistByID(checklistID, auth.User.UserID, auth.CurrentBand.BandID)
+	if errors.Is(err, database.ErrChecklistNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		http.Error(w, "Unable to load checklist", http.StatusInternalServerError)
+		return
+	}
+	if checklist.BandID != nil && !auth.User.Permissions.DeleteTodos {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	err = database.ChecklistListsTableDeleteChecklist(
 		checklistID,
 		auth.User.UserID,
@@ -768,6 +823,11 @@ func (h Handler) HandlerChecklistItemAdd(w http.ResponseWriter, r *http.Request)
 	}
 	if err != nil {
 		http.Error(w, "Unable to load checklist", http.StatusInternalServerError)
+		return
+	}
+
+	if checklist.BandID != nil && !auth.User.Permissions.CreateTodos {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -865,6 +925,11 @@ func (h Handler) HandlerChecklistItemEdit(w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	if checklist.BandID != nil && !auth.User.Permissions.EditTodos {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	data, err := loadChecklistItemPageData(
 		r,
 		auth.User,
@@ -917,6 +982,11 @@ func (h Handler) HandlerChecklistItemUpdate(w http.ResponseWriter, r *http.Reque
 	}
 	if err != nil {
 		http.Error(w, "Unable to load checklist", http.StatusInternalServerError)
+		return
+	}
+
+	if checklist.BandID != nil && !auth.User.Permissions.EditTodos {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
@@ -1024,6 +1094,20 @@ func (h Handler) HandlerChecklistReset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	checklist, err := database.ChecklistListsTableGetChecklistByID(checklistID, auth.User.UserID, auth.CurrentBand.BandID)
+	if errors.Is(err, database.ErrChecklistNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		http.Error(w, "Unable to load checklist", http.StatusInternalServerError)
+		return
+	}
+	if checklist.BandID != nil && !auth.User.Permissions.EditTodos {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	err = database.ChecklistItemsTableResetChecklist(
 		checklistID,
 		auth.User.UserID,
@@ -1063,6 +1147,20 @@ func (h Handler) setChecklistItemCompletion(w http.ResponseWriter, r *http.Reque
 	checklistID := strings.TrimSpace(r.URL.Query().Get("checklist-id"))
 	if itemID == "" || checklistID == "" {
 		http.Error(w, "Checklist and item are required", http.StatusBadRequest)
+		return
+	}
+
+	checklist, err := database.ChecklistListsTableGetChecklistByID(checklistID, auth.User.UserID, auth.CurrentBand.BandID)
+	if errors.Is(err, database.ErrChecklistNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		http.Error(w, "Unable to load checklist", http.StatusInternalServerError)
+		return
+	}
+	if checklist.BandID != nil && !auth.User.Permissions.EditTodos {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 

@@ -30,6 +30,7 @@
           <button
             class="setlists-add-setlist bp-button"
             id="checklist-create-item-button"
+            {{ if and .Checklist.BandID (not .User.Permissions.CreateTodos) }}disabled{{ end }}
             type="button">
             {{ template "svg_setlists_add" . }}
             Add Item
@@ -49,6 +50,7 @@
                 <input type="hidden" name="gorilla.csrf.Token" value="{{ $.CSRFToken }}">
                 <button
                   class="checklist-item-checkbox"
+                  {{ if and $.Checklist.BandID (not $.User.Permissions.EditTodos) }}disabled{{ end }}
                   type="submit"
                   aria-label="{{ if .IsComplete }}Reopen{{ else }}Complete{{ end }} {{ .Name }}">
                   {{ if .IsComplete }}
@@ -97,29 +99,31 @@
         href="/checklist/info?checklist-id={{ .Checklist.ChecklistID }}&return={{ urlquery .BackURL }}">
         Checklist Info
       </a>
+      {{ if or .Checklist.UserID .User.Permissions.EditTodos }}
       <a
         class="setlist-popup-item"
         href="/checklist/edit?checklist-id={{ .Checklist.ChecklistID }}">
         Edit Checklist
       </a>
+      {{ end }}
       <form method="post" action="/checklist/duplicate">
         <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
         <input type="hidden" name="checklist-id" value="{{ .Checklist.ChecklistID }}">
-        <button class="setlist-popup-item" type="submit">
+        <button class="setlist-popup-item" type="submit" {{ if and .Checklist.BandID (not .User.Permissions.CreateTodos) }}disabled{{ end }}>
           Duplicate
         </button>
       </form>
       <form method="post" action="/checklist/reset">
         <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
         <input type="hidden" name="checklist-id" value="{{ .Checklist.ChecklistID }}">
-        <button class="setlist-popup-item danger" type="submit">
+        <button class="setlist-popup-item danger" type="submit" {{ if and .Checklist.BandID (not .User.Permissions.EditTodos) }}disabled{{ end }}>
           Unmark All Items
         </button>
       </form>
       <form method="post" action="/checklist/delete" onsubmit="return confirm('Delete this checklist?')">
         <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
         <input type="hidden" name="checklist-id" value="{{ .Checklist.ChecklistID }}">
-        <button class="setlist-popup-item danger" type="submit">
+        <button class="setlist-popup-item danger" type="submit" {{ if and .Checklist.BandID (not .User.Permissions.DeleteTodos) }}disabled{{ end }}>
           Delete
         </button>
       </form>
@@ -141,6 +145,7 @@
           class="setlist-add-header-right"
           type="button"
           hx-get="/checklist/item/edit"
+          {{ if and .Checklist.BandID (not .User.Permissions.EditTodos) }}disabled{{ end }}
           hx-include="#checklist-item-popup-id, #checklist-popup-id"
           hx-target="#todo-item-box-popup"
           hx-swap="innerHTML"
@@ -195,7 +200,7 @@
             {{ template "svg_back" . }}
           </button>
           <div class="setlist-add-header-center">New Item</div>
-          <button class="setlist-add-header-right" type="submit" aria-label="create checklist item">
+          <button class="setlist-add-header-right" type="submit" aria-label="create checklist item" {{ if and .Checklist.BandID (not .User.Permissions.CreateTodos) }}disabled{{ end }}>
             {{ template "svg_add" . }}
           </button>
         </header>

@@ -278,6 +278,7 @@
 
       <button
         id="todo-item-popup-edit"
+        {{ if not (or .IsPersonalList .User.Permissions.EditTodos) }}disabled{{ end }}
         class="setlist-add-header-right"
         type="button"
         hx-get="/todo/item/edit"
@@ -433,7 +434,9 @@
         name="gorilla.csrf.Token"
         value="{{ .CSRFToken }}">
 
-      {{ template "todo-item-completion-button" .Item }}
+      <fieldset style="display: contents" {{ if not (or .IsPersonalList .User.Permissions.EditTodos) }}disabled{{ end }}>
+        {{ template "todo-item-completion-button" .Item }}
+      </fieldset>
     </form>
 
     <button

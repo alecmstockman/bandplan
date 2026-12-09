@@ -21,6 +21,7 @@
         <h1>Song</h1>
 
         <div id="page-primary-header-right">
+          {{ if .User.Permissions.EditSongs }}
           <a 
             class="page-header-button bp-button"
             class="bp-button"
@@ -28,6 +29,7 @@
             aria-label="Edit song">
             {{ template "svg_edit" . }}
           </a>
+          {{ end }}
           <button
             id="page-primary-header-options"
             class="bp-button"
@@ -531,11 +533,13 @@
     {{ end }}
 
     <dialog id="song-options-menu">
+      {{ if .User.Permissions.EditSongs }}
       <a
         class="setlist-popup-item"
         href="/song/edit?song-id={{ .Song.SongID }}">
         Edit Song
       </a>
+      {{ end }}
       <form
         action="/songs/song/delete"
         method="post"
@@ -584,6 +588,7 @@
           method="post"
           enctype="multipart/form-data"
           action="/song/chart/upload">
+          <fieldset style="display: contents" {{ if not .User.Permissions.EditSongs }}disabled{{ end }}>
           <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
           <input type="hidden" name="song-id" value="{{ .Song.SongID }}">
 
@@ -616,6 +621,7 @@
             disabled>
             {{ if .Song.ChartLink }}Save Replacement{{ else }}Save{{ end }}
           </button>
+          </fieldset>
         </form>
 
         {{ if .Song.ChartLink }}
@@ -627,6 +633,7 @@
             <input type="hidden" name="song-id" value="{{ .Song.SongID }}">
             <button
               class="chart-options-upload chart-options-danger"
+              {{ if not .User.Permissions.EditSongs }}disabled{{ end }}
               type="submit">
               Delete Chart
             </button>

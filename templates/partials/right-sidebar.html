@@ -42,7 +42,8 @@
         </span>
       </a>
 
-      <a 
+      {{ if .User.Permissions.ManageMembers }}
+      <a
         class="right-menu-links-row"
         data-sidebar-return
         href="/members">
@@ -55,8 +56,10 @@
           Members
         </span>
       </a>
+      {{ end }}
 
-      <a 
+      {{ if .User.IsAdmin }}
+      <a
         class="right-menu-links-row"
         data-sidebar-return
         href="/admin">
@@ -69,8 +72,9 @@
           Admin
         </span>
       </a>
+      {{ end }}
 
-      <a 
+      <a
         class="right-menu-links-row"
         data-sidebar-return
         href="/settings">

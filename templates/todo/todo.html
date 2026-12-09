@@ -40,7 +40,7 @@
         <div class="setlists-header-right">
           <button
             class="setlists-add-setlist bp-button"
-            id="todo-create-item-button">
+            id="todo-create-item-button" {{ if and .List.BandID (not .User.Permissions.CreateTodos) }}disabled{{ end }}>
             {{ template "svg_setlists_add" . }} Add Item
           </button>
         </div>
@@ -106,7 +106,9 @@
                     name="gorilla.csrf.Token"
                     value="{{ $.CSRFToken }}">
 
-                  {{ template "todo-item-completion-button" . }}
+                  <fieldset style="display: contents" {{ if and $.List.BandID (not $.User.Permissions.EditTodos) }}disabled{{ end }}>
+                    {{ template "todo-item-completion-button" . }}
+                  </fieldset>
                 </form>
 
                 <button
@@ -144,7 +146,9 @@
                     name="gorilla.csrf.Token"
                     value="{{ $.CSRFToken }}">
 
-                  {{ template "todo-item-completion-button" . }}
+                  <fieldset style="display: contents" {{ if and $.List.BandID (not $.User.Permissions.EditTodos) }}disabled{{ end }}>
+                    {{ template "todo-item-completion-button" . }}
+                  </fieldset>
                 </form>
 
                 <button
@@ -181,16 +185,18 @@
         href="/todo/info?todo-id={{ .List.ToDoListID }}&return={{ urlquery .BackURL }}">
         List Info
       </a>
+      {{ if or .List.UserID .User.Permissions.EditTodos }}
       <a
         class="setlist-popup-item"
         href="/todo/edit?todo-id={{ .List.ToDoListID }}">
         Edit List
       </a>
+      {{ end }}
       {{ if not .List.IsPrimaryUser }}
         <form action="/todo/delete" method="post">
           <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
           <input type="hidden" name="todo-list-id" value="{{ .List.ToDoListID }}">
-          <button class="setlist-popup-item danger" type="submit">
+          <button class="setlist-popup-item danger" type="submit" {{ if and .List.BandID (not .User.Permissions.DeleteTodos) }}disabled{{ end }}>
             Delete List
           </button>
         </form>
@@ -225,6 +231,7 @@
 
         <button
           id="todo-item-popup-edit"
+          {{ if and .List.BandID (not .User.Permissions.EditTodos) }}disabled{{ end }}
           class="setlist-add-header-right"
           type="button"
           hx-get="/todo/item/edit"
@@ -311,7 +318,7 @@
           <button
             class="setlist-add-header-right"
             type="submit"
-            aria-label="create to do item">
+            aria-label="create to do item" {{ if and .List.BandID (not .User.Permissions.CreateTodos) }}disabled{{ end }}>
             {{ template "svg_add" . }}
           </button>
         </header>

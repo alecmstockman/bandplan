@@ -75,7 +75,7 @@
                 required
                 {{ if or .ToDoList.IsPrimaryUser .ToDoList.IsPrimaryBand }}disabled{{ end }}>
                 <option value="Personal:{{ .User.UserID }}" {{ if .ToDoList.UserID }}selected{{ end }}>Personal</option>
-                <option value="Band:{{ .Band.BandID }}" {{ if .ToDoList.BandID }}selected{{ end }}>Band</option>
+                <option value="Band:{{ .Band.BandID }}" {{ if .ToDoList.BandID }}selected{{ else if not .User.Permissions.CreateTodos }}disabled{{ end }}>Band</option>
               </select>
             </div>
 
