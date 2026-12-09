@@ -24,6 +24,14 @@ func (s Service) SendPushToUser(ctx context.Context, userID string, pushType mod
 }
 
 func (s Service) SendPushToUserWithBody(ctx context.Context, userID string, pushType models.PushNotifType, itemID, message string) error {
+	return s.SendPushToUserWithContent(ctx, userID, pushType, itemID, "", message)
+}
+
+func (s Service) SendPushToUserWithContent(ctx context.Context, userID string, pushType models.PushNotifType, itemID, title, message string) error {
+	title = strings.TrimSpace(title)
+	if title == "" {
+		title = "BandPlan"
+	}
 	logger := slog.With("user_id", userID, "push_type", pushType, "item_id", itemID)
 
 	subscriptions, err := database.PushSubscriptionsTableListPushSubscriptions(ctx, userID)
@@ -70,7 +78,7 @@ func (s Service) SendPushToUserWithBody(ctx context.Context, userID string, push
 		}
 
 		logger.Info("push delivery attempted", "subscription_index", i+1)
-		if err := sendPush(ctx, sub.Endpoint, sub.P256DH, sub.Auth, body, notificationURL); err != nil {
+		if err := sendPush(ctx, sub.Endpoint, sub.P256DH, sub.Auth, title, body, notificationURL); err != nil {
 			failed++
 			logger.Warn("push delivery failed", "subscription_index", i+1)
 			sendErr = errors.Join(
@@ -86,7 +94,7 @@ func (s Service) SendPushToUserWithBody(ctx context.Context, userID string, push
 	return sendErr
 }
 
-func sendPush(ctx context.Context, endpoint, p256dh, auth string, body models.PushNotifBody, urlPath string) error {
+func sendPush(ctx context.Context, endpoint, p256dh, auth, title string, body models.PushNotifBody, urlPath string) error {
 
 	u, err := url.Parse(endpoint)
 	host := strings.ToLower(u.Hostname())
@@ -115,7 +123,7 @@ func sendPush(ctx context.Context, endpoint, p256dh, auth string, body models.Pu
 		Body  string `json:"body"`
 		URL   string `json:"url"`
 	}{
-		Title: "BandPlan",
+		Title: title,
 		Body:  string(body),
 		URL:   notificationURL,
 	})

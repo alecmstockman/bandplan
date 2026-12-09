@@ -63,7 +63,7 @@ type Client struct {
 	profileImagePath string
 	chatIDs          map[string]bool
 	pushEndpoint     string
-	sendPush         func(context.Context, string, models.PushNotifType, string, string) error
+	sendPush         func(context.Context, string, models.PushNotifType, string, string, string) error
 }
 
 func NewClient(
@@ -308,6 +308,10 @@ func (c *Client) createChatNotifications(ctx context.Context, incoming IncomingM
 
 	memberIDs := make(map[string]bool, len(members))
 	pushRecipients := 0
+	pushTitle := "BandPlan"
+	if senderName := strings.TrimSpace(c.userName); senderName != "" {
+		pushTitle = senderName + " · BandPlan"
+	}
 	for _, member := range members {
 		if member.UserID == "" || memberIDs[member.UserID] {
 			continue
@@ -320,7 +324,7 @@ func (c *Client) createChatNotifications(ctx context.Context, incoming IncomingM
 				defer cancel()
 
 				logger.Info("chat push dispatch started", "recipient_id", userID)
-				if err := c.sendPush(pushCtx, userID, models.PushChatMessage, incoming.ChatID, incoming.Body); err != nil {
+				if err := c.sendPush(pushCtx, userID, models.PushChatMessage, incoming.ChatID, pushTitle, incoming.Body); err != nil {
 					slog.Error(
 						"unable to send chat message push",
 						"user_id", c.userID,

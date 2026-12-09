@@ -9,6 +9,7 @@ import (
 	"log"
 	"log/slog"
 	"net/http"
+	"strings"
 )
 
 func (h Handler) HandlerChatWebSocket(w http.ResponseWriter, r *http.Request) {
@@ -45,16 +46,21 @@ func (h Handler) HandlerChatWebSocket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var sendPush func(context.Context, string, models.PushNotifType, string, string) error
+	var sendPush func(context.Context, string, models.PushNotifType, string, string, string) error
 	if h.Services != nil {
-		sendPush = h.Services.SendPushToUserWithBody
+		sendPush = h.Services.SendPushToUserWithContent
+	}
+
+	senderName := strings.TrimSpace(auth.User.DisplayName)
+	if senderName == "" {
+		senderName = auth.User.Name
 	}
 
 	realtime.ServeChatWebSocket(
 		h.Hub,
 		auth.CurrentBand.BandID,
 		auth.User.UserID,
-		auth.User.Name,
+		senderName,
 		auth.User.ProfileImagePath,
 		userChatIDs,
 		sendPush,

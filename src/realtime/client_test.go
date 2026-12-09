@@ -40,10 +40,14 @@ func TestCreateChatNotificationsDispatchesPush(t *testing.T) {
 	pushes := make(chan push, 4)
 	hub := &Hub{broadcast: make(chan BroadcastMessage, 4)}
 	client := &Client{
-		hub:    hub,
-		bandID: "band",
-		userID: "sender",
-		sendPush: func(_ context.Context, userID string, pushType models.PushNotifType, itemID, message string) error {
+		hub:      hub,
+		bandID:   "band",
+		userID:   "sender",
+		userName: "Alec",
+		sendPush: func(_ context.Context, userID string, pushType models.PushNotifType, itemID, title, message string) error {
+			if title != "Alec · BandPlan" {
+				t.Errorf("push title = %q, want %q", title, "Alec · BandPlan")
+			}
 			if pushType != models.PushChatMessage {
 				t.Errorf("push type = %q, want %q", pushType, models.PushChatMessage)
 			}
@@ -110,7 +114,10 @@ func TestCreateChatNotificationsWithoutMentions(t *testing.T) {
 		hub:    hub,
 		bandID: "band",
 		userID: "sender",
-		sendPush: func(_ context.Context, userID string, pushType models.PushNotifType, itemID, message string) error {
+		sendPush: func(_ context.Context, userID string, pushType models.PushNotifType, itemID, title, message string) error {
+			if title != "BandPlan" {
+				t.Errorf("push title = %q, want %q", title, "BandPlan")
+			}
 			if pushType != models.PushChatMessage || itemID != "chat" || message != "Rehearsal is at 7!" {
 				t.Errorf("unexpected push: type=%q item=%q body=%q", pushType, itemID, message)
 			}
