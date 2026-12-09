@@ -62,12 +62,13 @@
           <button 
             class="song-card-options-button" 
             type="button"
-            onclick="toggleSongMenu(event)"
+            onclick="openSongMenu(event)"
+            aria-haspopup="dialog"
             aria-label="Song options">
             {{ template "svg_options_horizontal"}}
           </button>
 
-          <div class="song-popup-menu">
+          <dialog class="song-popup-menu" aria-label="Song options">
             {{ if $.User.Permissions.EditSongs }}
             <a
               class="song-popup-item"
@@ -120,7 +121,7 @@
               hx-swap="innerHTML">
               Delete
             </button>
-          </div>
+          </dialog>
         </div>
 
 

@@ -537,11 +537,10 @@
     position: fixed;
     inset: 0 auto auto 0;
 
-    z-index: 1002;
-
     box-sizing: border-box;
     width: 200px;
     overflow-y: auto;
+    margin: 0;
     padding: 6px;
 
     border-radius: 14px;
@@ -592,17 +591,13 @@
   display: block;
 }
 
-.song-card-options.open .song-popup-menu {
+.song-popup-menu[open] {
     display: flex;
     flex-direction: column;
 }
 
-.song-card:has(.song-card-options.open) {
-    position: relative;
-    z-index: 1001;
-    transform: none;
-    opacity: 1;
-    transition-property: background-color;
+.song-popup-menu::backdrop {
+    background-color: rgba(0, 0, 0, 0.45);
 }
 
 .song-popup-item {

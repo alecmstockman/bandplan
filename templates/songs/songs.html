@@ -152,12 +152,13 @@
                       class="song-card-options-button" 
                       type="button"
                       id="popup-menu-{{ .SongID }}"
-                      onclick="toggleSongMenu(event)"
+                      onclick="openSongMenu(event)"
+                      aria-haspopup="dialog"
                       aria-label="Song options">
                       {{ template "svg_options"}}
                     </button>
 
-                    <div class="song-popup-menu">
+                    <dialog class="song-popup-menu" aria-label="Song options">
                       {{ if $.User.Permissions.EditSongs }}
                       <a
                         class="song-popup-item bp-button"
@@ -216,7 +217,7 @@
                         Delete
                       </button>
 
-                    </div>
+                    </dialog>
                   </div>
                 </div>
 
@@ -309,23 +310,13 @@
       const songsList = document.getElementById("songs-list");
 
       function syncSongsBackdrop() {
-        const hasOpenMenu = document.querySelector(
-          ".song-card-options.open, .song-setlists-popup-menu.open",
-        );
+        const hasOpenMenu = document.querySelector(".song-setlists-popup-menu.open");
 
         songsBackdrop?.classList.toggle("open", Boolean(hasOpenMenu));
       }
 
       function closeSongMenu() {
-          document
-              .querySelectorAll(".song-card-options.open")
-              .forEach((options) => {
-                  options.classList.remove("open");
-                  const copyLinkButton = options.querySelector("[data-copy-link]");
-                  if (copyLinkButton) resetCopyLinkFeedback(copyLinkButton);
-              });
-
-          syncSongsBackdrop();
+        songsList?.querySelector(".song-popup-menu[open]")?.close();
       }
 
       function copySongLink(event) {
@@ -339,11 +330,10 @@
       }
 
       function positionSongMenu() {
-        const options = songsList?.querySelector(".song-card-options.open");
-        if (!options) return;
+        const menu = songsList?.querySelector(".song-popup-menu[open]");
+        if (!menu) return;
 
-        const menu = options.querySelector(".song-popup-menu");
-        const anchor = options.querySelector(".song-card-options-button").getBoundingClientRect();
+        const anchor = menu.parentElement.querySelector(".song-card-options-button").getBoundingClientRect();
         const viewport = window.visualViewport;
         const padding = 8;
         const gap = 6;
@@ -366,26 +356,29 @@
         menu.style.top = `${Math.max(top, Math.min(preferredTop, bottom - height))}px`;
       }
 
-      function toggleSongMenu(event) {
-        event.preventDefault();
-        event.stopPropagation();
+      function openSongMenu(event) {
+        const menu = event.currentTarget.parentElement.querySelector(".song-popup-menu");
+        const copyLinkButton = menu.querySelector("[data-copy-link]");
+        if (copyLinkButton) resetCopyLinkFeedback(copyLinkButton);
 
-        const options = event.currentTarget.closest(".song-card-options");
-
-        if (!options) {
-            return;
-        }
-
-        const isAlreadyOpen = options.classList.contains("open");
-
-        closeSongMenu();
-
-        if (!isAlreadyOpen) {
-            options.classList.add("open");
-            positionSongMenu();
-            syncSongsBackdrop();
-        }
+        menu.showModal();
+        positionSongMenu();
       }
+
+      songsList?.addEventListener("click", (event) => {
+        const menu = event.target;
+        if (!menu.matches(".song-popup-menu[open]")) return;
+
+        const bounds = menu.getBoundingClientRect();
+        if (
+          event.clientX < bounds.left ||
+          event.clientX > bounds.right ||
+          event.clientY < bounds.top ||
+          event.clientY > bounds.bottom
+        ) {
+          menu.close();
+        }
+      });
 
       songsList?.addEventListener("scroll", positionSongMenu);
       songsList?.addEventListener("htmx:beforeSwap", closeSongMenu);
@@ -428,7 +421,6 @@
       }
 
       songsBackdrop?.addEventListener("click", () => {
-          closeSongMenu();
           closeSongsSetlistsMenu();
       });
 
