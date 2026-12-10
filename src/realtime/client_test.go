@@ -40,6 +40,9 @@ func TestCreateChatNotificationsDispatchesPush(t *testing.T) {
 			models.NotifBodyChatMention, "sender", "Can you send the updated setlist?",
 			nil, nil, "Band Chat", nil).
 		WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectQuery("SELECT COALESCE").
+		WithArgs("recipient").
+		WillReturnRows(sqlmock.NewRows([]string{"enabled"}).AddRow(true))
 
 	type push struct {
 		userID string
