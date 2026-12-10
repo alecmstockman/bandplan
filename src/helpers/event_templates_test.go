@@ -59,3 +59,91 @@ func TestEventPermissionButtons(t *testing.T) {
 		}
 	}
 }
+
+func TestEventNotesPage(t *testing.T) {
+	t.Chdir("../..")
+	tmpl := HelperParseTemplates()
+	for _, test := range []struct {
+		name             string
+		editing, canEdit bool
+	}{
+		{"view", false, true},
+		{"read only", false, false},
+		{"edit", true, true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var output bytes.Buffer
+			err := tmpl.ExecuteTemplate(&output, "event-notes.html", models.EventNotesPageData{
+				Event: models.Event{
+					EventID: "event-id", Name: "Event & Name",
+					Notes: "First line\n<script>unsafe</script>",
+				},
+				CSRFToken: "csrf-token", CanEdit: test.canEdit, Editing: test.editing,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			html := output.String()
+			for _, want := range []string{
+				"<!DOCTYPE html>", `<h1>Notes</h1>`,
+				`id="event-notes-page"`, `hx-history="false"`,
+				`href="/event?event-id=event-id"`,
+				`class="event-notes-event-title">Event &amp; Name</h2>`,
+				`/static/js/song-text.js`, `&lt;script&gt;unsafe&lt;/script&gt;`,
+			} {
+				if !strings.Contains(html, want) {
+					t.Errorf("missing content %q", want)
+				}
+			}
+			if got := strings.Contains(html, `aria-label="Edit Notes"`); got != (test.canEdit && !test.editing) {
+				t.Error("unexpected header edit action")
+			}
+			if test.editing {
+				for _, want := range []string{
+					`hx-post="/event/notes/update"`, `hx-select="#event-notes-page"`,
+					`name="event-id" value="event-id"`,
+					`name="gorilla.csrf.Token" value="csrf-token"`,
+					`data-text-editor`, `aria-label="Notes"`, `type="submit"`,
+					`href="/event/notes?event-id=event-id"`,
+				} {
+					if !strings.Contains(html, want) {
+						t.Errorf("missing editor content %q", want)
+					}
+				}
+			} else if strings.Contains(html, "<textarea") {
+				t.Error("read-only page contains an editor")
+			}
+		})
+	}
+}
+
+func TestEventNotesViewLink(t *testing.T) {
+	t.Chdir("../..")
+	var output bytes.Buffer
+	err := HelperParseTemplates().ExecuteTemplate(&output, "event.html", models.EventPageData{
+		User:  models.User{TimeZone: "UTC"},
+		Event: models.Event{EventID: "event-id", EventType: models.EventTypeShow, Notes: "Event notes preview"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	section := regexp.MustCompile(`(?s)<section id="event-notes-card".*?</section>`).FindString(output.String())
+	if section == "" {
+		t.Fatal("missing event notes section")
+	}
+	for _, want := range []string{
+		`class="event-display-card"`, `class="event-notes-card-header"`,
+		`class="event-section-icon"`, `<svg`, `Notes`,
+		`class="event-notes-view"`, `class="event-display-field-copy"`,
+		`aria-label="Copy event notes"`, `class="event-notes-preview"`,
+		`copyToClipboard('Event notes preview', this)`,
+		`class="song-display-lyrics">Event notes preview</p>`,
+		`href="/event/notes?event-id=event-id"`,
+		`hx-get="/event/notes?event-id=event-id"`,
+		`hx-target=".content-box"`, `hx-select="#event-notes-page"`,
+	} {
+		if !strings.Contains(section, want) {
+			t.Errorf("missing notes navigation %q", want)
+		}
+	}
+}

@@ -1102,6 +1102,8 @@ func (h Handler) HandlerSongTextEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	pageData.Editing = true
+	pageData.CanEdit = true
 	if err := h.Tmpl.ExecuteTemplate(w, "song-text-edit.html", pageData); err != nil {
 		slog.Error(
 			"unable to load song text editor",
@@ -1195,6 +1197,12 @@ func (h Handler) HandlerSongTextUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	pageURL := "/song/" + field + "?song-id=" + url.QueryEscape(songID)
+	if r.Header.Get("HX-Request") != "true" {
+		http.Redirect(w, r, pageURL, http.StatusSeeOther)
+		return
+	}
+	w.Header().Set("HX-Replace-Url", pageURL)
 	pageData.Value = value
 	pageData.CanEdit = auth.User.Permissions.EditSongs
 	if err := h.Tmpl.ExecuteTemplate(w, "lyrics.html", pageData); err != nil {

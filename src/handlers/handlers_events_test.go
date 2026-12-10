@@ -19,6 +19,8 @@ func TestEventHandlersRequirePermission(t *testing.T) {
 		{"create", http.MethodPost, h.HandlerEventSave},
 		{"edit page", http.MethodGet, h.HandlerEventEdit},
 		{"update", http.MethodPost, h.HandlerEventUpdate},
+		{"edit notes", http.MethodGet, h.HandlerEventNotesEdit},
+		{"update notes", http.MethodPost, h.HandlerEventNotesUpdate},
 		{"delete", http.MethodPost, h.HandlerEventDelete},
 		{"delete future", http.MethodPost, h.HandlerEventDeleteSeriesFuture},
 		{"delete series", http.MethodPost, h.HandlerEventDeleteSeriesAll},
@@ -54,6 +56,7 @@ func TestEventHandlersWithPermissionReachValidation(t *testing.T) {
 	}{
 		{"create", models.Permissions{CreateEvents: true}, h.HandlerEventSave},
 		{"edit", models.Permissions{EditEvents: true}, h.HandlerEventUpdate},
+		{"update notes", models.Permissions{EditEvents: true}, h.HandlerEventNotesUpdate},
 		{"delete future", models.Permissions{DeleteEvents: true}, h.HandlerEventDeleteSeriesFuture},
 		{"delete series", models.Permissions{DeleteEvents: true}, h.HandlerEventDeleteSeriesAll},
 		{"artwork with create", models.Permissions{CreateEvents: true}, h.HandlerEventTempArt},

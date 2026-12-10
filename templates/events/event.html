@@ -183,7 +183,7 @@
 
           <h3>
             <span class="event-section-icon">{{ template "svg_info" . }}</span>
-            Event Info
+            Info
           </h3>
 
           <dl class="event-info">
@@ -239,10 +239,48 @@
             </dd>
         </section>
 
+        <section id="event-notes-card" class="event-display-card">
+          <div class="event-notes-card-header">
+            <h3>
+              <span class="event-section-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-notebook-pen preview-icon"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></svg>
+              </span>
+              Notes
+            </h3>
+            <a
+              class="event-notes-view"
+              href="/event/notes?event-id={{ .Event.EventID }}"
+              hx-get="/event/notes?event-id={{ .Event.EventID }}"
+              hx-target=".content-box"
+              hx-select="#event-notes-page"
+              hx-swap="outerHTML"
+              hx-push-url="true">
+              View
+            </a>
+            <button
+              type="button"
+              class="event-display-field-copy"
+              aria-label="Copy event notes"
+              onclick="copyToClipboard('{{ .Event.Notes }}', this)">
+              <span class="copy-icon">
+                  {{ template "svg_copy" . }}
+              </span>
+
+              <span class="check-icon">
+                  {{ template "svg_checkmark" . }}
+              </span>
+            </button>
+          </div>
+
+          <div class="event-notes-preview">
+            <p class="song-display-lyrics">{{ .Event.Notes }}</p>
+          </div>
+        </section>
+
         <section id="event-item-links" class="event-display-card">
           <h3>
             <span class="event-section-icon">{{ template "svg_link" . }}</span>
-            Item Links
+            Items
           </h3>
 
           <dl class="event-info-links">
@@ -463,40 +501,6 @@
               </dd>
             {{ end }}
           <dl>
-        </section>
-
-        <section id="event-notes-card" class="song-display-card-full song-display-lyrics-card">
-          <div class="song-display-text-full">
-            <span class="song-display-label-full-title">Notes:</span>
-            <a 
-              class="song-display-label-full-view"
-              hx-get="/event/notes"
-              hx-target=".song-info-display"
-              hx-vals='{
-                "song-id": ""
-              }'
-              hx-swap="outerHTML"
-              hx-push-url="true"
-              onclick="document.getElementById('left-menu').classList.remove('toggle')">
-              View
-            </a>
-            <button
-              type="button"
-              class="song-display-field-copy"
-              onclick="copyToClipboard('', this)">
-              <span class="copy-icon">
-                  {{ template "svg_copy" . }}
-              </span>
-
-              <span class="check-icon">
-                  {{ template "svg_checkmark" . }}
-              </span>
-            </button>
-          </div>
-
-          <div class="song-display-large-field">
-            <p class="song-display-lyrics">{{ .Event.Notes }}</p>
-          </div>
         </section>
 
       </div> 

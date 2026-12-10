@@ -252,10 +252,10 @@
               class="song-display-label-full-view"
               href="/song/lyrics?song-id={{ .Song.SongID }}"
               hx-get="/song/lyrics?song-id={{ .Song.SongID }}"
-              hx-target=".song-info-display"
+              hx-target=".content-box"
+              hx-select="#song-text-page"
               hx-swap="outerHTML"
-              hx-push-url="true"
-              onclick="document.getElementById('left-menu').classList.remove('toggle')">
+              hx-push-url="true">
               View
             </a>
 
@@ -282,7 +282,8 @@
               class="song-display-label-full-view"
               href="/song/description?song-id={{ .Song.SongID }}"
               hx-get="/song/description?song-id={{ .Song.SongID }}"
-              hx-target=".song-info-display"
+              hx-target=".content-box"
+              hx-select="#song-text-page"
               hx-swap="outerHTML"
               hx-push-url="true">
               View
@@ -310,7 +311,8 @@
               class="song-display-label-full-view"
               href="/song/notes?song-id={{ .Song.SongID }}"
               hx-get="/song/notes?song-id={{ .Song.SongID }}"
-              hx-target=".song-info-display"
+              hx-target=".content-box"
+              hx-select="#song-text-page"
               hx-swap="outerHTML"
               hx-push-url="true">
               View

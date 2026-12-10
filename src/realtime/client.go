@@ -324,7 +324,15 @@ func (c *Client) createChatNotifications(ctx context.Context, incoming IncomingM
 				defer cancel()
 
 				logger.Info("chat push dispatch started", "recipient_id", userID)
-				if err := c.sendPush(pushCtx, userID, models.PushChatMessage, incoming.ChatID, c.bandID, pushTitle, incoming.Body); err != nil {
+				if err := c.sendPush(
+					pushCtx,
+					userID,
+					models.PushChatMessage,
+					incoming.ChatID,
+					c.bandID,
+					pushTitle,
+					incoming.Body,
+				); err != nil {
 					slog.Error(
 						"unable to send chat message push",
 						"user_id", c.userID,

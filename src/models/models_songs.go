@@ -52,6 +52,7 @@ type BreakPageData struct {
 }
 
 type SongTextPageData struct {
+	Editing   bool
 	CanEdit   bool
 	CSRFToken string
 	SongID    string

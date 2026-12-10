@@ -355,13 +355,41 @@
     margin: 0;
     margin-bottom: 8px;
 
+    height: 28px;
+
     display: flex;
     align-items: center;
     gap: 8px;
 }
 
 .event-section-icon {
+    margin-top: 2px;
     color: var(--color-primary)
+}
+
+.event-notes-card-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 8px;
+}
+
+.event-display-card .event-notes-card-header h3 {
+    flex: 1;
+    min-width: 0;
+    margin-bottom: 0;
+}
+
+.event-notes-view {
+    flex-shrink: 0;
+    color: var(--color-primary);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.event-notes-preview {
+    max-height: 172px;
+    overflow-y: auto;
 }
 
 .event-info,

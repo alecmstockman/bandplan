@@ -125,6 +125,13 @@ type EventEditPageData struct {
 	Invitees EventInviteFields
 }
 
+type EventNotesPageData struct {
+	CSRFToken string
+	CanEdit   bool
+	Editing   bool
+	Event     Event
+}
+
 type EventInviteFields struct {
 	BandName string
 	Members  []EventInvitee

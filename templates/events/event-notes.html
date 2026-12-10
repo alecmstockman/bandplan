@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+  {{ template "head" . }}
+  <body>
+    <div id="event-notes-page" class="content-box" hx-history="false">
+      <header id="page-primary-header" class="event-notes-header">
+        <a
+          id="page-primary-header-back"
+          class="bp-button"
+          href="/event?event-id={{ .Event.EventID }}"
+          aria-label="Back to event">
+          {{ template "svg_back" . }}
+        </a>
+        <h1>Notes</h1>
+        <div id="page-primary-header-right">
+          {{ if and .CanEdit (not .Editing) }}
+          <a
+            class="page-header-button bp-button"
+            href="/event/notes/edit?event-id={{ .Event.EventID }}"
+            hx-get="/event/notes/edit?event-id={{ .Event.EventID }}"
+            hx-target="#event-notes-page"
+            hx-select="#event-notes-page"
+            hx-swap="outerHTML"
+            aria-label="Edit Notes">
+            {{ template "svg_edit" . }}
+          </a>
+          {{ end }}
+        </div>
+      </header>
+
+      <main class="lyrics-page">
+        <h2 class="event-notes-event-title">{{ .Event.Name }}</h2>
+        {{ if .Editing }}
+        <form
+          id="event-notes-form"
+          method="post"
+          action="/event/notes/update"
+          hx-post="/event/notes/update"
+          hx-target="#event-notes-page"
+          hx-select="#event-notes-page"
+          hx-swap="outerHTML">
+          <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
+          <input type="hidden" name="event-id" value="{{ .Event.EventID }}">
+
+          <div class="page-header-actions lyrics-page-actions">
+            <a
+              class="lyrics-page-cancel-button bp-button"
+              href="/event/notes?event-id={{ .Event.EventID }}"
+              hx-get="/event/notes?event-id={{ .Event.EventID }}"
+              hx-target="#event-notes-page"
+              hx-select="#event-notes-page"
+              hx-swap="outerHTML"
+              hx-replace-url="true">
+              Cancel
+            </a>
+            <button class="lyrics-page-save-button bp-button" type="submit">Save</button>
+          </div>
+          <textarea
+            id="event-notes-value"
+            class="lyrics-page-editor"
+            name="value"
+            data-text-editor
+            aria-label="Notes"
+            autofocus>{{ .Event.Notes }}</textarea>
+        </form>
+        {{ else }}
+        <div class="lyrics-lyric-box">{{ trimSpaceText .Event.Notes }}</div>
+        {{ end }}
+      </main>
+    </div>
+  </body>
+</html>

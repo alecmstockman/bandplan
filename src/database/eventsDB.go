@@ -995,6 +995,25 @@ func EventsTableGetEventByEventIDAndBandID(eventID, bandID string) (models.Event
 	return event, nil
 }
 
+func EventsTableUpdateEventNotes(ctx context.Context, eventID, bandID, userID, notes string) error {
+	result, err := DB.ExecContext(ctx, `
+		UPDATE events
+		SET notes = $1, updated_by = $2, updated_at = CURRENT_TIMESTAMP
+		WHERE event_id = $3 AND band_id = $4
+	`, notes, userID, eventID, bandID)
+	if err != nil {
+		return fmt.Errorf("EventsTableUpdateEventNotes - update: %w", err)
+	}
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("EventsTableUpdateEventNotes - rows affected: %w", err)
+	}
+	if rows != 1 {
+		return sql.ErrNoRows
+	}
+	return nil
+}
+
 func EventsTableUpdateEvent(ctx context.Context, event models.Event) (models.Event, error) {
 	tx, err := DB.BeginTx(ctx, nil)
 	if err != nil {

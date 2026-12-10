@@ -1,20 +1,43 @@
-<div class="lyrics-page">
-  <header class="page-header">
-    <div class="page-header-heading">
-      <h2 class="page-header-title">{{ .SongTitle }}</h2>
-      <span class="page-header-subtitle">{{ .Label }}</span>
+<!DOCTYPE html>
+<html lang="en">
+  {{ template "head" . }}
+  <body>
+    <div id="song-text-page" class="content-box" hx-history="false">
+      <header id="page-primary-header" class="song-text-header">
+        <a
+          id="page-primary-header-back"
+          class="bp-button"
+          href="/song?song-id={{ .SongID }}"
+          aria-label="Back to song">
+          {{ template "svg_back" . }}
+        </a>
+        <h1>{{ .Label }}</h1>
+        <div id="page-primary-header-right">
+          {{ if not .Editing }}
+            {{ if .CanEdit }}
+            <a
+              class="page-header-button bp-button"
+              href="/song/text/edit?song-id={{ .SongID }}&field={{ .Field }}"
+              hx-get="/song/text/edit?song-id={{ .SongID }}&field={{ .Field }}"
+              hx-target="#song-text-page"
+              hx-select="#song-text-page"
+              hx-swap="outerHTML"
+              aria-label="Edit {{ .Label }}">
+              {{ template "svg_edit" . }}
+            </a>
+            {{ end }}
+          {{ end }}
+        </div>
+      </header>
+
+      <main class="lyrics-page">
+        <h2 class="song-text-song-title">{{ .SongTitle }}</h2>
+        {{ if .Editing }}
+          {{ template "song-text-form" . }}
+        {{ else }}
+          <div class="lyrics-lyric-box">{{ trimSpaceText .Value }}</div>
+        {{ end }}
+      </main>
     </div>
-
-    <button
-      {{ if not .CanEdit }}disabled{{ end }}
-      class="lyrics-page-edit-button bp-button"
-      type="button"
-      hx-get="/song/text/edit?song-id={{ .SongID }}&field={{ .Field }}"
-      hx-target=".lyrics-page"
-      hx-swap="outerHTML">
-      Edit
-    </button>
-  </header>
-
-  <div class="lyrics-lyric-box">{{ trimSpaceText .Value }}</div>
-</div>
+  </body>
+</html>
