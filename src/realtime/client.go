@@ -1,6 +1,7 @@
 package realtime
 
 import (
+	"bandplan/internal/pushdiagnostics"
 	"bandplan/src/database"
 	"bandplan/src/models"
 	"bytes"
@@ -63,6 +64,7 @@ type Client struct {
 	profileImagePath string
 	chatIDs          map[string]bool
 	pushEndpoint     string
+	connectionID     string
 	sendPush         func(context.Context, string, models.PushNotifType, string, string, string, string) error
 }
 
@@ -86,11 +88,20 @@ func NewClient(
 		userName:         userName,
 		profileImagePath: profileImagePath,
 		chatIDs:          chatIDs,
+		connectionID:     uuid.NewString(),
 	}
 }
 
 func (c *Client) ReadPump(ctx context.Context) {
+	if c.clientType == notificationClient {
+		pushdiagnostics.Log("push presence connection opened",
+			"user_id", c.userID, "connection_id", c.connectionID)
+	}
 	defer func() {
+		if c.clientType == notificationClient {
+			pushdiagnostics.Log("push presence connection closed",
+				"user_id", c.userID, "connection_id", c.connectionID)
+		}
 		c.hub.PushPresence.remove(c)
 		c.hub.unregister <- c
 		c.conn.Close()
@@ -461,16 +472,28 @@ func (c *Client) handlePushPresence(ctx context.Context, message []byte) {
 	}
 
 	if err := json.Unmarshal(message, &incoming); err != nil {
+		pushdiagnostics.Log("push presence report rejected",
+			"user_id", c.userID, "connection_id", c.connectionID, "reason", "invalid_json")
 		return
 	}
 
+	endpointID := pushdiagnostics.EndpointID(incoming.Endpoint)
+	pushdiagnostics.Log("push presence report received",
+		"user_id", c.userID, "connection_id", c.connectionID,
+		"endpoint_id", endpointID, "visible", incoming.Visible)
 	if incoming.Type != "push_presence" || incoming.Endpoint == "" {
+		pushdiagnostics.Log("push presence report rejected",
+			"user_id", c.userID, "connection_id", c.connectionID,
+			"endpoint_id", endpointID, "reason", "invalid_type_or_missing_endpoint")
 		return
 	}
 
 	if incoming.Endpoint != c.pushEndpoint {
 		owned, err := database.PushSubscriptionsTableBelongsToUser(ctx, c.userID, incoming.Endpoint)
 		if err != nil {
+			pushdiagnostics.Log("push presence ownership check failed",
+				"user_id", c.userID, "connection_id", c.connectionID,
+				"endpoint_id", endpointID)
 			slog.Error(
 				"unable to verify push subscription",
 				"error", err,
@@ -478,10 +501,15 @@ func (c *Client) handlePushPresence(ctx context.Context, message []byte) {
 			return
 		}
 		if !owned {
+			pushdiagnostics.Log("push presence report rejected",
+				"user_id", c.userID, "connection_id", c.connectionID,
+				"endpoint_id", endpointID, "reason", "subscription_not_owned")
 			return
 		}
 
 		c.pushEndpoint = incoming.Endpoint
+		pushdiagnostics.Log("push presence ownership accepted",
+			"user_id", c.userID, "connection_id", c.connectionID, "endpoint_id", endpointID)
 	}
 
 	c.hub.PushPresence.update(c, incoming.Endpoint, incoming.Visible)

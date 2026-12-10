@@ -1,6 +1,7 @@
 package services
 
 import (
+	"bandplan/internal/pushdiagnostics"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
 	"bandplan/src/models"
@@ -67,6 +68,8 @@ func (s Service) SendPushToUserWithContent(ctx context.Context, userID string, p
 		)
 	}()
 	for i, sub := range subscriptions {
+		subLogger := logger.With("subscription_index", i+1,
+			"endpoint_id", pushdiagnostics.EndpointID(sub.Endpoint))
 		if err := ctx.Err(); err != nil {
 			logger.Warn("push dispatch canceled", "reason", err.Error())
 			return errors.Join(sendErr, err)
@@ -74,21 +77,24 @@ func (s Service) SendPushToUserWithContent(ctx context.Context, userID string, p
 
 		if s.PushPresence != nil && s.PushPresence.IsActive(userID, sub.Endpoint) {
 			skipped++
-			logger.Info("push skipped", "subscription_index", i+1, "reason", "device_active")
+			subLogger.Info("push skipped", "reason", "device_active")
 			continue
 		}
 
-		logger.Info("push delivery attempted", "subscription_index", i+1)
+		pushdiagnostics.Log("push presence send decision",
+			"user_id", userID, "endpoint_id", pushdiagnostics.EndpointID(sub.Endpoint),
+			"presence_checker_available", s.PushPresence != nil, "decision", "send")
+		subLogger.Info("push delivery attempted")
 		if err := sendPush(ctx, sub.Endpoint, sub.P256DH, sub.Auth, title, body, notificationURL); err != nil {
 			failed++
-			logger.Warn("push delivery failed", "subscription_index", i+1)
+			subLogger.Warn("push delivery failed")
 			sendErr = errors.Join(
 				sendErr,
 				fmt.Errorf("send to subscription %d: %w", i+1, err),
 			)
 		} else {
 			accepted++
-			logger.Info("push accepted by provider", "subscription_index", i+1)
+			subLogger.Info("push accepted by provider")
 		}
 	}
 

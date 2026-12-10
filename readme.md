@@ -73,6 +73,34 @@ As a musician, I built BandPlan to solve a problem I experienced firsthand: band
 | Infrastructure | Docker, Railway, Cloudflare |
 | External data | iTunes Search API |
 
+## Foreground push diagnostics
+
+Set `PUSH_PRESENCE_DIAGNOSTICS=true` on the server to trace notification
+WebSocket connections, received presence reports, subscription ownership checks,
+presence updates/clears, and send-time lookups (`matched`, `expired`, or `missing`).
+Disable it after testing: enabled diagnostics include every presence heartbeat.
+Normal push send/skip logs also include `endpoint_id`, the first 16 hex characters
+of the endpoint's SHA-256 hash. Raw endpoints and subscription keys are not logged
+by these diagnostics. Server timestamps come from the configured logger.
+
+For browser-side tracing, run this in the **receiving Home Screen app's** console:
+
+```js
+localStorage.setItem("bandplan.pushPresenceDiagnostics", "true");
+```
+
+The `[BandPlan push presence]` console entries include UTC timestamps, visibility,
+socket state, subscription lookup outcomes, and the same `endpoint_id`. These logs
+stay in the browser; server diagnostics work independently. Disable browser tracing
+with `localStorage.removeItem("bandplan.pushPresenceDiagnostics")`.
+
+Test with the receiving app visible, then background it and bring it back before
+triggering another event from a separate browser. Correlate `endpoint_id` across
+`report_sent`, server `push presence report received`, `push presence updated`,
+`push presence lookup`, and the delivery/skip logs. Server `connection_id`
+distinguishes reconnects. A send with a missing lookup can be compared against
+earlier ownership rejection, hidden/disconnected clearing, or expiration entries.
+
 ## Architecture
 
 BandPlan runs as a single Go application. HTTP handlers coordinate requests with services and database functions, while Go templates render pages and HTMX updates individual parts of the interface. A WebSocket hub handles real-time chat communication.
