@@ -194,7 +194,7 @@
         Edit List
       </a>
       {{ end }}
-      {{ if not .List.IsPrimaryUser }}
+      {{ if not (or .List.IsPrimaryUser .List.IsPrimaryBand) }}
         <form action="/todo/delete" method="post">
           <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
           <input type="hidden" name="todo-list-id" value="{{ .List.ToDoListID }}">
@@ -813,46 +813,6 @@
       if (new URLSearchParams(window.location.search).get("add-task") === "1") {
         todoCreateBox.showModal();
       }
-
-      function populateTodoPopup(itemcard) {
-        const item = itemCard.dataset;
-        const isComplete = item.isComplete === "true";
-
-        setPopupText("todo-item-popup-title", item.itemName);
-        setPopupText(
-          "todo-item-popup-assignee",
-          item.assigneeLabel || "Band"
-        );
-        setPopupText("todo-item-popup-due-date", displayDate(item.dueDate));
-        setPopupText("todo-item-popup-due-time", displayTime(item.dueTime));
-        setPopupText(
-          "todo-item-popup-timezone",
-          displayLookup(timezoneNames, item.dueTimezone, "Not set")
-        );
-        setPopupText(
-          "todo-item-popup-description",
-          item.description.trim() || "No description provided."
-        );
-
-        const status = document.getElementById("todo-item-popup-status");
-        status.textContent = isComplete ? "Complete" : "Incomplete";
-        status.classList.toggle("complete", isComplete);
-      }
-
-      document.body.addEventListener("htmx:afterSettle", () => {
-        if (!todoItemPopup.open || !activeTodoItemID) return;
-
-        const updatedTrigger = document.querySelector(
-          `#todo-item-${CSS.escape(activeTodoItemID)} .todo-item-popup-trigger`
-        );
-
-        if (updatedTrigger) {
-          populateTodoPopup(updatedTrigger);
-        }
-      });
-
-
-
 
       const allButton = document.getElementById("todo-list-all-button");
       const activeButton = document.getElementById("todo-list-active-button");

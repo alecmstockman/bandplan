@@ -1363,6 +1363,7 @@
 
 {{ define "setlist_song_count" }}
   {{ template "setlist_songs" . }}
+  {{ template "setlist_songs_time" . }}
 
   <div 
     class="setlist-content-header-section"
@@ -1387,6 +1388,7 @@
 
 {{ define "setlist_transition_count" }}
   {{ template "setlist_transitions" . }}
+  {{ template "setlist_transitions_time" . }}
   
   <div 
     class="setlist-content-header-section"
@@ -1411,6 +1413,7 @@
 
 {{ define "setlist_break_count" }}
   {{ template "setlist_breaks" . }}
+  {{ template "setlist_breaks_time" . }}
 
   <div 
     class="setlist-content-header-section"
@@ -1435,6 +1438,7 @@
 
 {{ define "setlist_item_count" }}
   {{ template "setlist_items" . }}
+  {{ template "setlist_items_time" . }}
 
   <div 
     class="setlist-content-header-section"
@@ -1460,12 +1464,13 @@
 {{ define "setlist_songs_time" }}
     <div 
       class="setlist-content-header-section"
-      id="setlist-content-header-section-time">
+      id="setlist-content-header-section-time"
+      hx-swap-oob="true">
       <button
         class="setlist-content-header-time bp-button"
-        hx-get="/setlist/time/transitions?setlist-id={{ .Setlist.SetlistID }}"
-        hx-target="#setlist-content-header-section-time"
-        hx-swap="outerHTML"
+        hx-get="/setlist/transitions?setlist-id={{ .Setlist.SetlistID }}"
+        hx-target=".setlist-content-box"
+        hx-swap="innerHTML"
         type="button">
         <div class="setlist-content-header-left-time">
           <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-timer-icon lucide-timer"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg>
@@ -1482,12 +1487,13 @@
 {{ define "setlist_transitions_time" }}
     <div 
       class="setlist-content-header-section"
-      id="setlist-content-header-section-time">
+      id="setlist-content-header-section-time"
+      hx-swap-oob="true">
       <button
         class="setlist-content-header-time bp-button"
-        hx-get="/setlist/time/breaks?setlist-id={{ .Setlist.SetlistID }}"
-        hx-target="#setlist-content-header-section-time"
-        hx-swap="outerHTML"
+        hx-get="/setlist/breaks?setlist-id={{ .Setlist.SetlistID }}"
+        hx-target=".setlist-content-box"
+        hx-swap="innerHTML"
         type="button">
         <div class="setlist-content-header-left-time">
           <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-timer-icon lucide-timer"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg>
@@ -1504,12 +1510,13 @@
 {{ define "setlist_breaks_time" }}
     <div 
       class="setlist-content-header-section"
-      id="setlist-content-header-section-time">
+      id="setlist-content-header-section-time"
+      hx-swap-oob="true">
       <button
         class="setlist-content-header-time bp-button"
-        hx-get="/setlist/time/items?setlist-id={{ .Setlist.SetlistID }}"
-        hx-target="#setlist-content-header-section-time"
-        hx-swap="outerHTML"
+        hx-get="/setlist/items?setlist-id={{ .Setlist.SetlistID }}"
+        hx-target=".setlist-content-box"
+        hx-swap="innerHTML"
         type="button">
         <div class="setlist-content-header-left-time">
           <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-timer-icon lucide-timer"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg>
@@ -1526,12 +1533,13 @@
 {{ define "setlist_items_time" }}
     <div 
       class="setlist-content-header-section"
-      id="setlist-content-header-section-time">
+      id="setlist-content-header-section-time"
+      hx-swap-oob="true">
       <button
         class="setlist-content-header-time bp-button"
-        hx-get="/setlist/time/songs?setlist-id={{ .Setlist.SetlistID }}"
-        hx-target="#setlist-content-header-section-time"
-        hx-swap="outerHTML"
+        hx-get="/setlist/songs?setlist-id={{ .Setlist.SetlistID }}"
+        hx-target=".setlist-content-box"
+        hx-swap="innerHTML"
         type="button">
         <div class="setlist-content-header-left-time">
           <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-timer-icon lucide-timer"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg>

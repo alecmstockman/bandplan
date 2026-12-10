@@ -91,7 +91,7 @@ func (h Handler) HandlerToDoListsPage(w http.ResponseWriter, r *http.Request) {
 		PrimaryUserList: primaryUserList,
 		PrimaryBandList: primaryBandList,
 		Items:           lists,
-		ListCount:       len(lists) + 1,
+		ListCount:       len(lists),
 		Notifications:   notifications,
 	}
 
@@ -345,7 +345,7 @@ func (h Handler) HandlerTodoListAdd(w http.ResponseWriter, r *http.Request) {
 		CreatedBy:  user.UserID,
 	}
 
-	if len(assigneeIDs) > 0 {
+	if newToDoList.BandID != nil && len(assigneeIDs) > 0 {
 		recipientIDs, err := h.Services.CreateMemberNotifications(r.Context(), notification, assigneeIDs)
 		if err != nil {
 			slog.Error(
@@ -810,7 +810,7 @@ func (h Handler) HandlerTodoListUpdate(w http.ResponseWriter, r *http.Request) {
 		CreatedBy:  user.UserID,
 	}
 
-	if len(assigneeIDs) > 0 {
+	if updatedList.BandID != nil && len(assigneeIDs) > 0 {
 		recipientIDs, err := h.Services.CreateMemberNotifications(r.Context(), notification, assigneeIDs)
 		if err != nil {
 			slog.Error(
@@ -972,6 +972,10 @@ func (h Handler) HandlerToDoListPageAll(w http.ResponseWriter, r *http.Request) 
 	todoListID := r.URL.Query().Get("todo-id")
 
 	list, err := database.TodoListsTableGetListByID(todoListID, user.UserID, band.BandID)
+	if errors.Is(err, database.ErrTodoListNotFound) {
+		http.NotFound(w, r)
+		return
+	}
 	if err != nil {
 		slog.Error(
 			"unable to get todo list",
@@ -1101,6 +1105,10 @@ func (h Handler) HandlerToDoListPageActive(w http.ResponseWriter, r *http.Reques
 	} else {
 		list, err = database.TodoListsTableGetListByID(todoListID, user.UserID, band.BandID)
 	}
+	if errors.Is(err, database.ErrTodoListNotFound) {
+		http.NotFound(w, r)
+		return
+	}
 	if err != nil {
 		slog.Error(
 			"unable to get todo list",
@@ -1217,6 +1225,10 @@ func (h Handler) HandlerToDoListPageCompleted(w http.ResponseWriter, r *http.Req
 	todoListID := r.URL.Query().Get("todo-id")
 
 	list, err := database.TodoListsTableGetListByID(todoListID, user.UserID, band.BandID)
+	if errors.Is(err, database.ErrTodoListNotFound) {
+		http.NotFound(w, r)
+		return
+	}
 	if err != nil {
 		slog.Error(
 			"unable to get todo list",
@@ -1442,7 +1454,7 @@ func (h Handler) HandlerToDoItemAdd(w http.ResponseWriter, r *http.Request) {
 		CreatedBy:  user.UserID,
 	}
 
-	if len(assigneeIDs) > 0 {
+	if list.BandID != nil && len(assigneeIDs) > 0 {
 		recipientIDs, err := h.Services.CreateMemberNotifications(r.Context(), notif, assigneeIDs)
 		if err != nil {
 			slog.Error(
@@ -1473,7 +1485,7 @@ func (h Handler) HandlerToDoItemAdd(w http.ResponseWriter, r *http.Request) {
 				}
 			}(recipientIDs)
 		}
-	} else {
+	} else if list.BandID != nil {
 		recipientIDs, err := h.Services.CreateBandNotification(r.Context(), notif)
 		if err != nil {
 			slog.Error(
@@ -1879,7 +1891,7 @@ func (h Handler) HandlerToDoItemUpdate(w http.ResponseWriter, r *http.Request) {
 		CreatedBy:  user.UserID,
 	}
 
-	if len(assigneeIDs) > 0 {
+	if list.BandID != nil && len(assigneeIDs) > 0 {
 		recipientIDs, err := h.Services.CreateMemberNotifications(r.Context(), notification, assigneeIDs)
 		if err != nil {
 			slog.Error(

@@ -8,6 +8,83 @@ import (
 	"testing"
 )
 
+func TestSetlistHeadersCycleTogether(t *testing.T) {
+	t.Chdir("../..")
+	tmpl := HelperParseTemplates()
+	headerPattern := regexp.MustCompile(`(?s)<div\s+class="setlist-content-header-section"\s+id="setlist-content-header-section-(count|time)"[^>]*>.*?</button>\s*</div>`)
+	page := models.SetlistPage{
+		User: models.User{TimeZone: "UTC"},
+		Setlist: models.Setlist{
+			SetlistID: "setlist-id",
+			Items: []models.SetlistItem{
+				{ItemType: models.SetlistItemSong, Song: &models.Song{SongID: "song-id", Title: "Fixture song", LengthSeconds: 180}},
+				{ItemType: models.SetlistItemTransition, Transition: &models.Transition{TransitionID: "transition-id", Title: "Fixture transition", LengthSeconds: 30}},
+				{ItemType: models.SetlistItemBreak, Break: &models.Break{BreakID: "break-id", Title: "Fixture break", LengthSeconds: 60}},
+			},
+		},
+	}
+	for _, empty := range []bool{false, true} {
+		if empty {
+			page.Setlist.Items = nil
+		}
+		for _, tc := range []struct {
+			template, next, countLabel, timeLabel, count, duration, title string
+			oob                                                           bool
+		}{
+			{"setlist.html", "songs", "Items", "Total", "3", "4:30", "", false},
+			{"setlist_song_count", "transitions", "Songs", "Songs", "1", "3:00", "Fixture song", true},
+			{"setlist_transition_count", "breaks", "Trans.", "Trans.", "1", "0:30", "Fixture transition", true},
+			{"setlist_break_count", "items", "Breaks", "Breaks", "1", "1:00", "Fixture break", true},
+			{"setlist_item_count", "songs", "Items", "Total", "3", "4:30", "", true},
+		} {
+			t.Run(tc.template+map[bool]string{false: "/populated", true: "/empty"}[empty], func(t *testing.T) {
+				var output bytes.Buffer
+				if err := tmpl.ExecuteTemplate(&output, tc.template, page); err != nil {
+					t.Fatalf("render template: %v", err)
+				}
+				headers := headerPattern.FindAllStringSubmatch(output.String(), -1)
+				if len(headers) != 2 {
+					t.Fatalf("expected count and time headers, got %d", len(headers))
+				}
+				for _, header := range headers {
+					label, value := tc.countLabel, tc.count
+					if header[1] == "time" {
+						label, value = tc.timeLabel, tc.duration
+					}
+					if empty {
+						value = "0"
+						if header[1] == "time" {
+							value = "0:00"
+						}
+					}
+					for _, expected := range []string{
+						`hx-get="/setlist/` + tc.next + `?setlist-id=setlist-id"`,
+						`hx-target=".setlist-content-box"`,
+						`hx-swap="innerHTML"`,
+						`class="setlist-content-header-top">` + value + `</p>`,
+						`class="setlist-content-header-bottom">` + label + `</p>`,
+					} {
+						if !strings.Contains(header[0], expected) {
+							t.Errorf("%s header missing %s", header[1], expected)
+						}
+					}
+					if tc.oob && !strings.Contains(header[0], `hx-swap-oob="true"`) {
+						t.Errorf("%s header must update out of band", header[1])
+					}
+				}
+				if !empty {
+					for _, title := range []string{"Fixture song", "Fixture transition", "Fixture break"} {
+						want := tc.title == "" || tc.title == title
+						if strings.Contains(output.String(), title) != want {
+							t.Errorf("unexpected list filtering for %s", title)
+						}
+					}
+				}
+			})
+		}
+	}
+}
+
 func TestSetlistSongCardMenuOutsideLink(t *testing.T) {
 	t.Chdir("../..")
 	tmpl := HelperParseTemplates()
