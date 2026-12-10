@@ -95,13 +95,13 @@
 
 .notification-card {
     display: grid;
-    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-columns: 48px minmax(0, 1fr) 82px;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
 
     width: 100%;
     min-height: 72px;
-    padding: 12px 14px;
+    padding: 12px 12px 16px;
     border: 1px solid var(--border);
     border-radius: 14px;
 
@@ -127,6 +127,72 @@
     object-fit: cover;
     color: var(--text-muted);
     background: var(--bg-input);
+}
+
+.notification-card-center {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    letter-spacing: 0.4px;
+}
+
+.notification-card-center h2 {
+    margin: 0;
+    padding: 0;
+
+    font-weight: 300;
+    font-size: 14px;
+    color: var(--text-primary);
+}
+
+.notification-card-center h1 {
+    margin: 4px 0px 4px;
+    padding: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    font-weight: 500;
+    font-size: 17px;
+    color: var(--text-primary);
+    
+}
+
+.notification-card-center h3 {
+    margin: 0;
+
+    font-size: 14px;
+    font-weight: 300;
+    color: var(--text-muted);
+}
+.notificaion-card-time {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 0;
+}
+.notificaion-card-time p {
+    align-self: start;
+    text-align: right;
+    margin-top: 0;
+    margin-bottom: 0px;
+
+    height: 18px;
+    width: 100%;
+
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--text-secondary);
+}
+
+.notificaion-card-time h1 {
+    align-self: end;
+    padding-right: 0;
+    margin-top: 4px;
+    margin-bottom: auto;
+    font-size: 12px;
+    color: var(--color-primary);
 }
 
 .notification-card span {

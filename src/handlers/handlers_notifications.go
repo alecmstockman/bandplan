@@ -116,6 +116,8 @@ func (h Handler) HandlerNotification(w http.ResponseWriter, r *http.Request) {
 				"path", r.URL.Path,
 				"error", err,
 			)
+			http.NotFound(w, r)
+			return
 		}
 		slog.Error(
 			"unable to mark notification as read",
@@ -124,48 +126,75 @@ func (h Handler) HandlerNotification(w http.ResponseWriter, r *http.Request) {
 			"notification_id", notificationID,
 			"error", err,
 		)
-		// http.Error(w, "Unable to mark notification as read", http.StatusInternalServerError)
-		// return
+		http.Error(w, "Unable to mark notification as read", http.StatusInternalServerError)
+		return
 	}
 
-	itemID := url.QueryEscape(newNotif.ItemID)
-	destination := "/notifications"
+	destination, err := notificationDestination(newNotif, user.UserID, band.BandID)
+	if err != nil {
+		slog.Error(
+			"unable to load notification destination",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"notification_id", notificationID,
+			"error", err,
+		)
+		http.Error(w, "Unable to load notification destination", http.StatusInternalServerError)
+		return
+	}
 
-	switch newNotif.Type {
-	case models.NotificationSongCreated, models.NotificationSongImported:
-		destination = "/song?song-id=" + itemID
-
-	case models.NotificationTaskAssigned:
-		_, err := database.TodoListsTableGetListByID(newNotif.ItemID, user.UserID, band.BandID)
-		if errors.Is(err, database.ErrTodoListNotFound) {
-			destination = "/todos"
-			break
+	if returnTo := r.URL.Query().Get("return"); returnTo != "" && destination != "/notifications" {
+		destinationURL, err := url.Parse(destination)
+		if err == nil {
+			query := destinationURL.Query()
+			query.Set("return", internalBackURL(returnTo, "/notifications"))
+			destinationURL.RawQuery = query.Encode()
+			destination = destinationURL.String()
 		}
-		if err != nil {
-			slog.Error(
-				"unable to load notification to do list",
-				"request_id", requestlog.GetRequestID(r.Context()),
-				"notification_id", notificationID,
-				"list_id", newNotif.ItemID,
-				"error", err,
-			)
-			http.Error(w, "Unable to load notification destination", http.StatusInternalServerError)
-			return
-		}
-		destination = "/todo?todo-id=" + itemID
-	case models.NotificationSetlistCreated:
-		destination = "/setlist?setlist-id=" + itemID
-	case models.NotificationEventCreated, models.NotificationEventUpdated:
-		destination = "/event?event-id=" + itemID
-	case models.NotificationChatCreated, models.NotificationChatMention:
-		destination = "/chat?chat-id=" + itemID
-	case models.NotificationNewMember:
-		destination = "/band?band-id=" + itemID
-	case models.NotificationTodoListAssigned:
-		destination = "/todo?todo-id=" + itemID
 	}
 
 	http.Redirect(w, r, destination, http.StatusSeeOther)
+}
+
+func notificationDestination(notif models.Notification, userID, bandID string) (string, error) {
+	itemID := url.QueryEscape(notif.ItemID)
+	switch notif.Type {
+	case models.NotificationSongCreated, models.NotificationSongImported:
+		return "/song?song-id=" + itemID, nil
+	case models.NotificationSetlistCreated, models.NotificationSetlistUpdated:
+		return "/setlist?setlist-id=" + itemID, nil
+	case models.NotificationSetlistDeleted:
+		return "/setlists", nil
+	case models.NotificationTaskCreated, models.NotificationTaskAssigned, models.NotificationTaskUpdated, models.NotificationTaskDeleted:
+		if notif.ParentType == nil || *notif.ParentType != "todo_list" ||
+			notif.ParentID == nil || strings.TrimSpace(*notif.ParentID) == "" {
+			return "/todos", nil
+		}
+		_, err := database.TodoListsTableGetListByID(*notif.ParentID, userID, bandID)
+		if errors.Is(err, database.ErrTodoListNotFound) {
+			return "/todos", nil
+		}
+		if err != nil {
+			return "", err
+		}
+		return "/todo?todo-id=" + url.QueryEscape(*notif.ParentID), nil
+	case models.NotificationTodoListCreated, models.NotificationTodoListUpdated, models.NotificationTodoListAssigned:
+		return "/todo?todo-id=" + itemID, nil
+	case models.NotificationTodoListDeleted:
+		return "/todos", nil
+	case models.NotificationChecklistCreated, models.NotificationChecklistUpdated, models.NotificationChecklistAssigned:
+		return "/checklist?checklist-id=" + itemID, nil
+	case models.NotificationChecklistDeleted:
+		return "/checklists", nil
+	case models.NotificationEventCreated, models.NotificationEventUpdated, models.NotificationEventCancelled,
+		models.NotificationEventMemberInvite, models.NotificationEventAllConfirmed:
+		return "/event?event-id=" + itemID, nil
+	case models.NotificationChatCreated, models.NotificationChatMention:
+		return "/chat?chat-id=" + itemID, nil
+	case models.NotificationNewMember:
+		return "/band?band-id=" + itemID, nil
+	default:
+		return "/notifications", nil
+	}
 }
 
 func (h Handler) HandlerNotificationsMarkAllRead(w http.ResponseWriter, r *http.Request) {

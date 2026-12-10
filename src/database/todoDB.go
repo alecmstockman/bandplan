@@ -1041,10 +1041,10 @@ func TodoItemsTableCreateItem(
 	item models.ToDoItem,
 	requesterUserID, currentBandID string,
 	assigneeIDs []string,
-) error {
+) (string, error) {
 	tx, err := DB.BeginTx(ctx, nil)
 	if err != nil {
-		return fmt.Errorf("TodoItemsTableCreateItem - begin transaction:  %w", err)
+		return "", fmt.Errorf("TodoItemsTableCreateItem - begin transaction:  %w", err)
 	}
 	defer tx.Rollback()
 
@@ -1070,10 +1070,10 @@ func TodoItemsTableCreateItem(
 	var listID string
 	err = tx.QueryRowContext(ctx, lockQuery, item.ToDoListID, requesterUserID, currentBandID).Scan(&listID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return ErrInvalidTodoItemReferences
+		return "", ErrInvalidTodoItemReferences
 	}
 	if err != nil {
-		return fmt.Errorf("TodoItemsTableCreateItem - authorize creation:  %w", err)
+		return "", fmt.Errorf("TodoItemsTableCreateItem - authorize creation:  %w", err)
 	}
 
 	query := `
@@ -1181,15 +1181,15 @@ func TodoItemsTableCreateItem(
 		currentBandID,
 	)
 	if err != nil {
-		return fmt.Errorf("TodoItemsTableCreateItem - exec:  %w", err)
+		return "", fmt.Errorf("TodoItemsTableCreateItem - exec:  %w", err)
 	}
 
 	rowsAffected, err := result.RowsAffected()
 	if err != nil {
-		return fmt.Errorf("TodoItemsTableCreateItem - rows affected:  %w", err)
+		return "", fmt.Errorf("TodoItemsTableCreateItem - rows affected:  %w", err)
 	}
 	if rowsAffected != 1 {
-		return ErrInvalidTodoItemReferences
+		return "", ErrInvalidTodoItemReferences
 	}
 
 	if len(assigneeIDs) > 0 {
@@ -1201,15 +1201,15 @@ func TodoItemsTableCreateItem(
 			requesterUserID,
 			assigneeIDs,
 		); err != nil {
-			return fmt.Errorf("TodoItemsTableCreateItem - create assignees: %w", err)
+			return "", fmt.Errorf("TodoItemsTableCreateItem - create assignees: %w", err)
 		}
 	}
 
 	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("TodoItemsTableCreateItem - commit transaction:  %w", err)
+		return "", fmt.Errorf("TodoItemsTableCreateItem - commit transaction:  %w", err)
 	}
 
-	return nil
+	return itemID, nil
 }
 
 func TodoItemsTableDeleteItem(itemID, listID, userID, bandID string) error {

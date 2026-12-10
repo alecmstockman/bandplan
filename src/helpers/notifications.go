@@ -72,3 +72,67 @@ func PushNotificationsGetNotifBodyAndURL(notifType models.PushNotifType, itemID,
 		return models.PushDefaultBody, "/notifications?band-id=" + bandID
 	}
 }
+
+func FormatNotif(notifType models.NotificationType) string {
+	switch notifType {
+	case models.NotificationChatMention:
+		return string(models.NotifBodyChatMention)
+	case models.NotificationChatCreated:
+		return string(models.NotifBodyChatCreated)
+
+	case models.NotificationSongCreated:
+		return string(models.NotifBodySongCreated)
+	case models.NotificationSongImported:
+		return string(models.NotifBodySongImported)
+
+	case models.NotificationSetlistCreated:
+		return string(models.NotifBodySetlistCreated)
+	case models.NotificationSetlistUpdated:
+		return string(models.NotifBodySetlistUpdated)
+	case models.NotificationSetlistDeleted:
+		return string(models.NotifBodySetlistDeleted)
+
+	case models.NotificationTaskCreated:
+		return string(models.NotifBodyTaskCreated)
+	case models.NotificationTaskAssigned:
+		return string(models.NotifBodyTaskAssigned)
+	case models.NotificationTaskUpdated:
+		return string(models.NotifBodyTaskUpdated)
+	case models.NotificationTaskDeleted:
+		return string(models.NotifBodyTaskDeleted)
+
+	case models.NotificationTodoListCreated:
+		return string(models.NotifBodyTodoListCreated)
+	case models.NotificationTodoListAssigned:
+		return string(models.NotifBodyTodoListAssigned)
+	case models.NotificationTodoListUpdated:
+		return string(models.NotifBodyTodoListUpdated)
+	case models.NotificationTodoListDeleted:
+		return string(models.NotifBodyTodoListDeleted)
+
+	case models.NotificationChecklistCreated:
+		return string(models.NotifBodyChecklistCreated)
+	case models.NotificationChecklistAssigned:
+		return string(models.NotifBodyChecklistAssigned)
+	case models.NotificationChecklistUpdated:
+		return string(models.NotifBodyChecklistUpdated)
+	case models.NotificationChecklistDeleted:
+		return string(models.NotifBodyChecklistDeleted)
+
+	case models.NotificationEventCreated:
+		return string(models.NotifBodyEventCreated)
+	case models.NotificationEventUpdated:
+		return string(models.NotifBodyEventUpdated)
+	case models.NotificationEventCancelled:
+		return string(models.NotifBodyEventCancelled)
+	case models.NotificationEventMemberInvite:
+		return string(models.NotifBodyEventMemberInvite)
+	case models.NotificationEventAllConfirmed:
+		return string(models.NotifBodyEventAllConfirmed)
+
+	case models.NotificationNewMember:
+		return string(models.NotifBodyNewMember)
+	default:
+		return ""
+	}
+}

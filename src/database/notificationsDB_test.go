@@ -40,6 +40,11 @@ func TestNotifTableCreateUserNotificationIncludesBandAndBody(t *testing.T) {
 			notification.ItemID,
 			notification.Body,
 			notification.CreatedBy,
+			notification.Message,
+			notification.ParentID,
+			notification.ParentType,
+			notification.ParentName,
+			notification.DueDate,
 		).
 		WillReturnResult(sqlmock.NewResult(1, 1))
 

@@ -51,9 +51,9 @@
                 <form
                   class="notification-card-form"
                   method="post"
-                  action="/notification?notification-id={{ .NotificationID }}">
+                  action="/notification?notification-id={{ .NotificationID }}&return=/notifications">
                   <input type="hidden" name="gorilla.csrf.Token" value="{{ $.CSRFToken }}">
-                  <button class="notification-card" type="submit">
+                  <button class="notification-card bp-button" type="submit">
                     {{ if .CreatedByImagePath }}
                       <img
                         class="notification-card-image"
@@ -62,7 +62,25 @@
                     {{ else }}
                       {{ template "svg_user_default_image" "notification-card-image" }}
                     {{ end }}
-                    <span>{{ .CreatedByName }} {{ .Body }}</span>
+
+                    <div class="notification-card-center">
+                      <h2>{{ .CreatedByName }} {{ formatNotificationType .Type }}</h2>
+                      <h1>{{ .ParentName }}</h1>
+                      {{ if .Message }}
+                        <h3>{{ .Message }}</h3>
+                      {{ end }}
+                      {{ if .DueDate }}
+                        <h3>Due: {{ notificationDueTime .DueDate $.User.TimeZone }}</h3>
+                      {{ end }}
+
+                      
+                    </div>
+                    
+                    <div class="notificaion-card-time">
+                      <p>{{ formatNotifTimeRelative .CreatedAt $.User.TimeZone }}</p>
+                      <h1>●</h1>
+                    </div>
+                    
                   </button>
                 </form>
               </li>
@@ -71,7 +89,7 @@
                 <form
                   class="notification-card-form"
                   method="post"
-                  action="/notification?notification-id={{ .NotificationID }}">
+                  action="/notification?notification-id={{ .NotificationID }}&return=/notifications">
                   <input type="hidden" name="gorilla.csrf.Token" value="{{ $.CSRFToken }}">
                   <button class="notification-card notification-read" type="submit">
                     {{ if .CreatedByImagePath }}
@@ -82,7 +100,21 @@
                     {{ else }}
                       {{ template "svg_user_default_image" "notification-card-image" }}
                     {{ end }}
-                    <span>{{ .CreatedByName }} {{ .Body }}</span>
+                    <div class="notification-card-center">
+                      <h2>{{ .CreatedByName }} {{ formatNotificationType .Type }}</h2>
+                      <h1>{{ .ParentName }}</h1>
+                      {{ if .Message }}
+                        <h3>{{ .Message }}</h3>
+                      {{ end }}
+                      {{ if .DueDate }}
+                        <h3>Due: {{ notificationDueTime .DueDate $.User.TimeZone }}</h3>
+                      {{ end }}
+                    </div>
+                    
+                    <div class="notificaion-card-time">
+                      <p>{{ formatNotifTimeRelative .CreatedAt $.User.TimeZone }}</p>
+                    </div>
+                    
                   </button>
                 </form>
               </li>

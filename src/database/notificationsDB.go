@@ -31,10 +31,15 @@ func NotifTableCreateUserNotification(ctx context.Context, notif models.Notifica
             type,
             item_id,
             body,
-            created_by
+            created_by,
+            message,
+            parent_id,
+            parent_type,
+            parent_name,
+            due_date
 		) VALUES (
 			$1, $2, $3, $4, 
-			$5, $6, $7
+			$5, $6, $7, $8, $9, $10, $11, $12
 		)
     `
 
@@ -48,6 +53,11 @@ func NotifTableCreateUserNotification(ctx context.Context, notif models.Notifica
 		notif.ItemID,
 		notif.Body,
 		notif.CreatedBy,
+		notif.Message,
+		notif.ParentID,
+		notif.ParentType,
+		notif.ParentName,
+		notif.DueDate,
 	)
 	if err != nil {
 		return "", fmt.Errorf("NotifTableCreateUserNotification - create:  %w", err)
@@ -72,7 +82,12 @@ func NotifTableCreateBandNotification(ctx context.Context, notif models.Notifica
             type,
             item_id,
             body,
-            created_by
+            created_by,
+            message,
+            parent_id,
+            parent_type,
+            parent_name,
+            due_date
         )
         SELECT
             gen_random_uuid()::text,
@@ -81,7 +96,12 @@ func NotifTableCreateBandNotification(ctx context.Context, notif models.Notifica
             $2,
             $3,
             $4,
-            $5
+            $5,
+            $6,
+            $7,
+            $8,
+            $9,
+            $10
         FROM band_members bm
         WHERE bm.band_id = $1
 			AND bm.user_id <> $5
@@ -96,6 +116,11 @@ func NotifTableCreateBandNotification(ctx context.Context, notif models.Notifica
 		notif.ItemID,
 		notif.Body,
 		notif.CreatedBy,
+		notif.Message,
+		notif.ParentID,
+		notif.ParentType,
+		notif.ParentName,
+		notif.DueDate,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("NotifTableCreateBandNotification - create:  %w", err)
@@ -138,7 +163,12 @@ func NotifTableCreateMemberNotifications(ctx context.Context, notif models.Notif
 			type,
 			item_id,
 			body,
-			created_by
+			created_by,
+			message,
+			parent_id,
+			parent_type,
+			parent_name,
+			due_date
 		)
 		SELECT
 			gen_random_uuid()::text,
@@ -147,7 +177,12 @@ func NotifTableCreateMemberNotifications(ctx context.Context, notif models.Notif
 			$2,
 			$3,
 			$4,
-			$5
+			$5,
+			$7,
+			$8,
+			$9,
+			$10,
+			$11
 		FROM band_members bm
 		WHERE bm.band_id = $1
 			AND bm.user_id = ANY($6::text[])
@@ -164,6 +199,11 @@ func NotifTableCreateMemberNotifications(ctx context.Context, notif models.Notif
 		notif.Body,
 		notif.CreatedBy,
 		pq.Array(recipientIDs),
+		notif.Message,
+		notif.ParentID,
+		notif.ParentType,
+		notif.ParentName,
+		notif.DueDate,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("NotifTableCreateMemberNotifications - create: %w", err)
@@ -196,6 +236,11 @@ func NotifTableGetNotificationsByUserID(ctx context.Context, userID, bandID stri
 			n.type,
 			n.item_id,
 			n.body,
+			n.message,
+			n.parent_id,
+			n.parent_type,
+			n.parent_name,
+			n.due_date,
 			n.created_at,
 			n.created_by,
 			u.display_name,
@@ -232,6 +277,11 @@ func NotifTableGetNotificationsByUserID(ctx context.Context, userID, bandID stri
 			&notif.Type,
 			&notif.ItemID,
 			&notif.Body,
+			&notif.Message,
+			&notif.ParentID,
+			&notif.ParentType,
+			&notif.ParentName,
+			&notif.DueDate,
 			&notif.CreatedAt,
 			&notif.CreatedBy,
 			&notif.CreatedByName,
@@ -305,7 +355,9 @@ func NotifTableMarkNotifAsRead(ctx context.Context, userID, bandID, notifID stri
 			body,
 			created_at,
 			created_by,
-			read_at
+			read_at,
+			parent_id,
+			parent_type
 	`
 
 	var notif models.Notification
@@ -321,6 +373,8 @@ func NotifTableMarkNotifAsRead(ctx context.Context, userID, bandID, notifID stri
 		&notif.CreatedAt,
 		&notif.CreatedBy,
 		&notif.ReadAt,
+		&notif.ParentID,
+		&notif.ParentType,
 	)
 	if err != nil {
 		return models.Notification{}, fmt.Errorf("NotifTableMarkNotifAsRead - query row:  %w", err)

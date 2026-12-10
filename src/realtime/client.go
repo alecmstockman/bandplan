@@ -351,6 +351,16 @@ func (c *Client) createChatNotifications(ctx context.Context, incoming IncomingM
 		"mention_count", len(incoming.MentionedUserIDs),
 	)
 
+	if len(incoming.MentionedUserIDs) == 0 {
+		return
+	}
+
+	chat, err := database.ChatsTableGetChatByChatIDForMember(incoming.ChatID, c.bandID, c.userID)
+	if err != nil {
+		logger.Error("unable to load chat for mention notifications", "error", err)
+		return
+	}
+
 	notified := make(map[string]bool, len(incoming.MentionedUserIDs))
 	bandID := c.bandID
 
@@ -360,12 +370,14 @@ func (c *Client) createChatNotifications(ctx context.Context, incoming IncomingM
 		}
 
 		notification := models.Notification{
-			BandID:    &bandID,
-			UserID:    recipientID,
-			Type:      models.NotificationChatMention,
-			ItemID:    incoming.ChatID,
-			Body:      models.NotifBodyChatMention,
-			CreatedBy: c.userID,
+			BandID:     &bandID,
+			UserID:     recipientID,
+			Type:       models.NotificationChatMention,
+			ItemID:     incoming.ChatID,
+			Body:       models.NotifBodyChatMention,
+			Message:    &incoming.Body,
+			ParentName: chat.Name,
+			CreatedBy:  c.userID,
 		}
 
 		createdFor, err := database.NotifTableCreateUserNotification(ctx, notification)

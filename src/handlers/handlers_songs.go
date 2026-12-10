@@ -546,12 +546,13 @@ func (h Handler) HandlerSongSave(w http.ResponseWriter, r *http.Request) {
 	}
 
 	notif := models.Notification{
-		BandID:    &band.BandID,
-		UserID:    user.UserID,
-		Type:      models.NotificationSongCreated,
-		ItemID:    song.SongID,
-		Body:      models.NotifBodySongCreated,
-		CreatedBy: user.UserID,
+		BandID:     &band.BandID,
+		UserID:     user.UserID,
+		Type:       models.NotificationSongCreated,
+		ItemID:     song.SongID,
+		Body:       models.NotifBodySongCreated,
+		ParentName: song.Title,
+		CreatedBy:  user.UserID,
 	}
 
 	_, err = h.Services.CreateBandNotification(r.Context(), notif)

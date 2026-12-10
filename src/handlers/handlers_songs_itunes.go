@@ -243,12 +243,13 @@ func (h Handler) HandlerSongsITunesResultsAddSong(w http.ResponseWriter, r *http
 	}
 
 	notif := models.Notification{
-		BandID:    &band.BandID,
-		UserID:    user.UserID,
-		Type:      models.NotificationSongImported,
-		ItemID:    newSong.SongID,
-		Body:      models.NotifBodySongImported,
-		CreatedBy: user.UserID,
+		BandID:     &band.BandID,
+		UserID:     user.UserID,
+		Type:       models.NotificationSongImported,
+		ItemID:     newSong.SongID,
+		Body:       models.NotifBodySongImported,
+		ParentName: newSong.Title,
+		CreatedBy:  user.UserID,
 	}
 
 	_, err = h.Services.CreateBandNotification(r.Context(), notif)

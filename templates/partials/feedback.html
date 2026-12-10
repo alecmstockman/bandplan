@@ -20,6 +20,7 @@
         rows="7"
         maxlength="4000"
         required></textarea>
+      <p id="profile-feedback-error" role="alert" hidden></p>
 
       <div class="settings-feedback-actions">
         <button
@@ -37,10 +38,28 @@
     </form>
   </dialog>
 
+  <dialog
+    id="profile-feedback-sent-dialog"
+    class="settings-feedback-dialog"
+    aria-labelledby="profile-feedback-sent-title">
+    <div class="settings-feedback-form">
+      <h2 id="profile-feedback-sent-title" tabindex="-1" autofocus>Feedback Sent!</h2>
+    </div>
+  </dialog>
+
   <script>
     const feedbackDialog = document.getElementById("profile-feedback-dialog");
     const closeFeedbackButton = document.getElementById("close-profile-feedback-dialog");
     const feedbackForm = feedbackDialog.querySelector("form");
+    const feedbackError = document.getElementById("profile-feedback-error");
+    const feedbackSentDialog = document.getElementById("profile-feedback-sent-dialog");
+    let feedbackSending = false;
+    let feedbackCloseTimeout;
+
+    feedbackSentDialog.addEventListener("close", () => {
+      window.clearTimeout(feedbackCloseTimeout);
+      document.getElementById("close-right-menu")?.click();
+    });
 
     document.querySelectorAll("[data-feedback-dialog-trigger]").forEach((button) => {
       button.addEventListener("click", () => {
@@ -52,8 +71,39 @@
       feedbackDialog.close();
     });
 
-    feedbackForm.addEventListener("submit", () => {
-      feedbackForm.elements["gorilla.csrf.Token"].value = getCSRFToken();
+    feedbackForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (feedbackSending) return;
+
+      feedbackSending = true;
+      const submitButton = feedbackForm.querySelector('[type="submit"]');
+      submitButton.disabled = true;
+      submitButton.textContent = "Sending…";
+      feedbackError.hidden = true;
+
+      try {
+        feedbackForm.elements["gorilla.csrf.Token"].value = getCSRFToken();
+        const response = await fetch(feedbackForm.action, {
+          method: "POST",
+          headers: { Accept: "application/json" },
+          body: new URLSearchParams(new FormData(feedbackForm)),
+        });
+        if (!response.ok || response.redirected) {
+          throw new Error("Unable to send feedback. Please try again.");
+        }
+
+        feedbackForm.reset();
+        feedbackDialog.close();
+        feedbackSentDialog.showModal();
+        feedbackCloseTimeout = window.setTimeout(() => feedbackSentDialog.close(), 2000);
+      } catch (error) {
+        feedbackError.textContent = "Unable to send feedback. Please try again.";
+        feedbackError.hidden = false;
+      } finally {
+        feedbackSending = false;
+        submitButton.disabled = false;
+        submitButton.textContent = "Send Feedback";
+      }
     });
 
     feedbackDialog.addEventListener("click", (event) => {

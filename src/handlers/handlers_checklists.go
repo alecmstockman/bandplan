@@ -277,13 +277,19 @@ func (h Handler) HandlerChecklistAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	parentType := "checklist"
 	notification := models.Notification{
-		BandID:    &band.BandID,
-		UserID:    user.UserID,
-		Type:      models.NotificationChecklistCreated,
-		ItemID:    newChecklist.ChecklistID,
-		Body:      models.NotifBodyChecklistCreated,
-		CreatedBy: user.UserID,
+		BandID:     &band.BandID,
+		UserID:     user.UserID,
+		Type:       models.NotificationChecklistCreated,
+		ItemID:     newChecklist.ChecklistID,
+		Body:       models.NotifBodyChecklistCreated,
+		Message:    &newChecklist.Description,
+		ParentID:   &newChecklist.ChecklistID,
+		ParentType: &parentType,
+		ParentName: newChecklist.Name,
+		DueDate:    newChecklist.DueDate,
+		CreatedBy:  user.UserID,
 	}
 
 	recipientIDs, err := h.Services.CreateBandNotification(r.Context(), notification)
@@ -626,12 +632,18 @@ func (h Handler) HandlerChecklistUpdate(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	parentType := "checklist"
 	notification := models.Notification{
-		BandID:    &band.BandID,
-		ItemID:    checklistID,
-		Type:      models.NotificationChecklistUpdated,
-		Body:      models.NotifBodyChecklistUpdated,
-		CreatedBy: user.UserID,
+		BandID:     &band.BandID,
+		ItemID:     checklistID,
+		Type:       models.NotificationChecklistUpdated,
+		Body:       models.NotifBodyChecklistUpdated,
+		Message:    &checklist.Description,
+		ParentID:   &checklistID,
+		ParentType: &parentType,
+		ParentName: checklist.Name,
+		DueDate:    checklist.DueDate,
+		CreatedBy:  user.UserID,
 	}
 
 	if checklist.AssignedTo != nil {

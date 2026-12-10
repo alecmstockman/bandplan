@@ -748,6 +748,10 @@ func (h Handler) HandlerProfileFeedback(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	if strings.Contains(r.Header.Get("Accept"), "application/json") {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
 	http.Redirect(w, r, "/settings?toast=feedback-sent", http.StatusSeeOther)
 }
 

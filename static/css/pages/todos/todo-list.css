@@ -221,7 +221,9 @@
 
 #todo-create-item-box {
   position: fixed;
-  width: 95%;
+  box-sizing: border-box;
+  width: calc(100% - 24px);
+  max-width: 416px;
   max-height: 80%;
 
   margin: 0 auto;

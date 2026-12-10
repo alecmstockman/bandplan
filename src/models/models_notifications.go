@@ -43,7 +43,7 @@ type NotificationBody string
 
 const (
 	NotifBodyChatCreated NotificationBody = "added you to a chat!"
-	NotifBodyChatMention NotificationBody = "mentioned you in a chat!"
+	NotifBodyChatMention NotificationBody = "mentioned you!"
 
 	NotifBodySongCreated  NotificationBody = "created a song!"
 	NotifBodySongImported NotificationBody = "imported a song!"
@@ -91,6 +91,7 @@ type Notification struct {
 	ParentType         *string
 	ParentName         string
 	DueDate            *time.Time
+	Location           *string
 	CreatedAt          time.Time
 	CreatedBy          string
 	CreatedByName      string

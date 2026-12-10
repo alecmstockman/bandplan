@@ -195,6 +195,56 @@ var funcMap = template.FuncMap{
 			return adjustedDate.Format("1/2")
 		}
 	},
+	"formatNotifTimeRelative": func(date time.Time, timezone string) string {
+		location, err := time.LoadLocation(timezone)
+		if err != nil {
+			location = time.UTC
+		}
+
+		adjustedDate := date.In(location)
+		now := time.Now().In(location)
+		midnight := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+
+		if !adjustedDate.Before(midnight) {
+			elapsed := now.Sub(adjustedDate)
+			minutes := int(elapsed / time.Minute)
+			switch {
+			case minutes < 1:
+				return "Just now"
+			case minutes < 5:
+				return fmt.Sprintf("%dm", minutes)
+			case minutes < 30:
+				return fmt.Sprintf("%dm", minutes/5*5)
+			case minutes < 45:
+				return "30m"
+			case minutes < 60:
+				return "45m"
+			case minutes < 120:
+				return "1h"
+			default:
+				return fmt.Sprintf("%dh", int(elapsed/time.Hour))
+			}
+		}
+
+		today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+		createdDay := time.Date(adjustedDate.Year(), adjustedDate.Month(), adjustedDate.Day(), 0, 0, 0, 0, time.UTC)
+		days := int(today.Sub(createdDay) / (24 * time.Hour))
+
+		switch {
+		case days == 1:
+			return "Yesterday"
+		case days < 7:
+			return fmt.Sprintf("%dd", days)
+		case days < 14:
+			return "1w"
+		case days < 28:
+			return fmt.Sprintf("%dw", days/7)
+		case adjustedDate.Year() != now.Year():
+			return adjustedDate.Format("Jan 2, 2006")
+		default:
+			return adjustedDate.Format("Jan 2")
+		}
+	},
 	"currentYear": func() int {
 		return time.Now().Year()
 	},
@@ -391,6 +441,13 @@ var funcMap = template.FuncMap{
 		date := eventDate.Format("Jan 2, 2006")
 		return fmt.Sprintf("%v", date)
 	},
+	"notificationDueTime": func(notifDate time.Time, timeZone string) string {
+		location, err := time.LoadLocation(timeZone)
+		if err != nil {
+			location = time.UTC
+		}
+		return notifDate.In(location).Format("Jan 2")
+	},
 	"formatTimeInput": func(value *time.Time, timeZone string) string {
 
 		if value == nil || value.IsZero() {
@@ -454,6 +511,9 @@ var funcMap = template.FuncMap{
 			dict[key] = pairs[i+1]
 		}
 		return dict, nil
+	},
+	"formatNotificationType": func(notifType models.NotificationType) string {
+		return FormatNotif(notifType)
 	},
 }
 

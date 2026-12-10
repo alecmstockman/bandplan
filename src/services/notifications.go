@@ -4,25 +4,9 @@ import (
 	"bandplan/src/database"
 	"bandplan/src/models"
 	"context"
-	"fmt"
 
 	"github.com/google/uuid"
 )
-
-func FormatNotif(notifType models.NotificationType, creatorID string) string {
-	switch notifType {
-	case models.NotificationSongCreated:
-		return fmt.Sprintf("")
-	case models.NotificationSetlistCreated:
-		return fmt.Sprintf("")
-	case models.NotificationEventCreated:
-		return fmt.Sprintf("")
-	case models.NotificationChatCreated:
-		return fmt.Sprintf("")
-	default:
-		return ""
-	}
-}
 
 func (s Service) CreateBandNotification(ctx context.Context, notification models.Notification) ([]string, error) {
 

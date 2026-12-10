@@ -331,12 +331,18 @@ func (h Handler) HandlerTodoListAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	parentType := "todo_list"
 	notification := models.Notification{
-		BandID:    &band.BandID,
-		ItemID:    newToDoList.ToDoListID,
-		Type:      models.NotificationTodoListAssigned,
-		Body:      models.NotifBodyListAssigned,
-		CreatedBy: user.UserID,
+		BandID:     &band.BandID,
+		ItemID:     newToDoList.ToDoListID,
+		Type:       models.NotificationTodoListAssigned,
+		Body:       models.NotifBodyListAssigned,
+		Message:    newToDoList.Description,
+		ParentID:   &newToDoList.ToDoListID,
+		ParentType: &parentType,
+		ParentName: newToDoList.Name,
+		DueDate:    newToDoList.DueDate,
+		CreatedBy:  user.UserID,
 	}
 
 	if len(assigneeIDs) > 0 {
@@ -790,12 +796,18 @@ func (h Handler) HandlerTodoListUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	parentType := "todo_list"
 	notification := models.Notification{
-		BandID:    &band.BandID,
-		ItemID:    updatedList.ToDoListID,
-		Type:      models.NotificationTodoListUpdated,
-		Body:      models.NotifBodyTodoListUpdated,
-		CreatedBy: user.UserID,
+		BandID:     &band.BandID,
+		ItemID:     updatedList.ToDoListID,
+		Type:       models.NotificationTodoListUpdated,
+		Body:       models.NotifBodyTodoListUpdated,
+		Message:    updatedList.Description,
+		ParentID:   &updatedList.ToDoListID,
+		ParentType: &parentType,
+		ParentName: updatedList.Name,
+		DueDate:    updatedList.DueDate,
+		CreatedBy:  user.UserID,
 	}
 
 	if len(assigneeIDs) > 0 {
@@ -1392,7 +1404,7 @@ func (h Handler) HandlerToDoItemAdd(w http.ResponseWriter, r *http.Request) {
 	}
 
 	assigneeIDs := postedAssigneeIDs(r, "todo-item-assignee-user-id")
-	err = database.TodoItemsTableCreateItem(
+	itemID, err := database.TodoItemsTableCreateItem(
 		r.Context(),
 		item,
 		user.UserID,
@@ -1415,13 +1427,19 @@ func (h Handler) HandlerToDoItemAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	parentType := "todo_list"
 	notif := models.Notification{
-		BandID:    &band.BandID,
-		UserID:    user.UserID,
-		Type:      models.NotificationTaskAssigned,
-		ItemID:    listID,
-		Body:      models.NotifBodyTaskAssigned,
-		CreatedBy: user.UserID,
+		BandID:     &band.BandID,
+		UserID:     user.UserID,
+		Type:       models.NotificationTaskAssigned,
+		ItemID:     itemID,
+		Body:       models.NotifBodyTaskAssigned,
+		Message:    &item.Name,
+		ParentID:   &list.ToDoListID,
+		ParentType: &parentType,
+		ParentName: list.Name,
+		DueDate:    item.DueDate,
+		CreatedBy:  user.UserID,
 	}
 
 	if len(assigneeIDs) > 0 {
@@ -1836,20 +1854,29 @@ func (h Handler) HandlerToDoItemUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var notifBody models.NotificationBody
+	var notifType models.NotificationType
 
 	assignmentsChanged := !assigneeMapsEqual(previousTask.AssigneeIDs, updatedItem.AssigneeIDs)
 	if !assignmentsChanged {
 		notifBody = models.NotifBodyTaskUpdated
+		notifType = models.NotificationTaskUpdated
 	} else {
 		notifBody = models.NotifBodyTaskAssigned
+		notifType = models.NotificationTaskAssigned
 	}
 
+	parentType := "todo_list"
 	notification := models.Notification{
-		BandID:    &band.BandID,
-		Type:      models.NotificationTaskAssigned,
-		ItemID:    listID,
-		Body:      notifBody,
-		CreatedBy: user.UserID,
+		BandID:     &band.BandID,
+		Type:       notifType,
+		ItemID:     updatedItem.ItemID,
+		Body:       notifBody,
+		Message:    &updatedItem.Name,
+		ParentID:   &list.ToDoListID,
+		ParentType: &parentType,
+		ParentName: list.Name,
+		DueDate:    updatedItem.DueDate,
+		CreatedBy:  user.UserID,
 	}
 
 	if len(assigneeIDs) > 0 {

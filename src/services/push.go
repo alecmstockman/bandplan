@@ -44,6 +44,7 @@ func (s Service) SendPushToUserWithContent(ctx context.Context, userID string, p
 		)
 		return fmt.Errorf("list push subscriptions: %w", err)
 	}
+
 	logger.Info("push subscriptions loaded", "subscription_count", len(subscriptions))
 	if len(subscriptions) == 0 {
 		logger.Info("push skipped", "reason", "no_subscriptions")

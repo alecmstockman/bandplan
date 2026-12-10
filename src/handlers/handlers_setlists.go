@@ -296,13 +296,18 @@ func (h Handler) HandlerSetlistsCreate(w http.ResponseWriter, r *http.Request) {
 
 	slog.Info("created setlist", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlist.SetlistID, "band_id", band.BandID, "user_id", user.UserID)
 
+	parentType := "setlist"
+
 	notification := models.Notification{
-		BandID:    &band.BandID,
-		UserID:    user.UserID,
-		Type:      models.NotificationSetlistCreated,
-		ItemID:    setlist.SetlistID,
-		Body:      models.NotifBodySetlistCreated,
-		CreatedBy: user.UserID,
+		BandID:     &band.BandID,
+		UserID:     user.UserID,
+		Type:       models.NotificationSetlistCreated,
+		ItemID:     setlist.SetlistID,
+		Body:       models.NotifBodySetlistCreated,
+		ParentID:   &setlist.SetlistID,
+		ParentType: &parentType,
+		ParentName: setlist.Name,
+		CreatedBy:  user.UserID,
 	}
 
 	recipientIDs, err := h.Services.CreateBandNotification(r.Context(), notification)
@@ -503,13 +508,18 @@ func (h Handler) HandlerSetlistUpdate(w http.ResponseWriter, r *http.Request) {
 
 	slog.Info("updated setlist", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "band_id", band.BandID, "user_id", user.UserID)
 
+	parentType := "setlist"
+
 	notification := models.Notification{
-		BandID:    &band.BandID,
-		UserID:    user.UserID,
-		Type:      models.NotificationSetlistUpdated,
-		ItemID:    setlist.SetlistID,
-		Body:      models.NotifBodySetlistUpdated,
-		CreatedBy: user.UserID,
+		BandID:     &band.BandID,
+		UserID:     user.UserID,
+		Type:       models.NotificationSetlistUpdated,
+		ItemID:     setlist.SetlistID,
+		Body:       models.NotifBodySetlistUpdated,
+		ParentID:   &setlist.SetlistID,
+		ParentType: &parentType,
+		ParentName: setlist.Name,
+		CreatedBy:  user.UserID,
 	}
 
 	recipientIDs, err := h.Services.CreateBandNotification(r.Context(), notification)

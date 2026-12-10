@@ -339,15 +339,18 @@ func (h Handler) HandlerEventSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	message := fmt.Sprintf("%s invited you to %s", user.DisplayName, createdEvent.Name)
+
 	notification := models.Notification{
-		BandID:    &band.BandID,
-		UserID:    user.UserID,
-		Type:      models.NotificationEventCreated,
-		ItemID:    createdEvent.EventID,
-		Body:      models.NotifBodyEventCreated,
-		Message:   &createdEvent.Name,
-		DueDate:   &createdEvent.EventDate,
-		CreatedBy: user.UserID,
+		BandID:     &band.BandID,
+		UserID:     user.UserID,
+		Type:       models.NotificationEventCreated,
+		ItemID:     createdEvent.EventID,
+		Body:       models.NotifBodyEventCreated,
+		ParentName: createdEvent.Name,
+		Message:    &message,
+		DueDate:    &createdEvent.EventDate,
+		CreatedBy:  user.UserID,
 	}
 
 	recipientIDs, err := h.Services.CreateMemberNotifications(r.Context(), notification, inviteeIDs)
@@ -694,6 +697,19 @@ func (h Handler) HandlerEventAttendanceUpdate(w http.ResponseWriter, r *http.Req
 			CreatedBy: user.UserID,
 		}
 
+		event, err := database.EventsTableGetEventByEventIDAndBandID(eventID, band.BandID)
+		if err != nil {
+			slog.Error(
+				"unable to load event details for all-confirmed notification",
+				"request_id", requestlog.GetRequestID(r.Context()),
+				"event_id", eventID,
+				"error", err,
+			)
+		} else {
+			notification.ParentName = event.Name
+			notification.DueDate = &event.EventDate
+		}
+
 		recipientIDs, err := h.Services.CreateBandNotification(r.Context(), notification)
 
 		if err != nil {
@@ -993,12 +1009,14 @@ func (h Handler) HandlerEventUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	notification := models.Notification{
-		BandID:    &band.BandID,
-		UserID:    user.UserID,
-		Type:      models.NotificationEventUpdated,
-		ItemID:    event.EventID,
-		Body:      models.NotifBodyEventUpdated,
-		CreatedBy: user.UserID,
+		BandID:     &band.BandID,
+		UserID:     user.UserID,
+		Type:       models.NotificationEventUpdated,
+		ItemID:     event.EventID,
+		Body:       models.NotifBodyEventUpdated,
+		ParentName: event.Name,
+		DueDate:    &event.EventDate,
+		CreatedBy:  user.UserID,
 	}
 
 	var recipientIDs []string
