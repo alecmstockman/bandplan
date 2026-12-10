@@ -19,34 +19,65 @@
         <div class="settings-header-right"></div>
       </div>
 
-      <main class="settings-content notification-settings-content">
+      <main class="settings-content notification-settings-content" id="notification-settings" data-csrf-token="{{ .CSRFToken }}">
 
         <div class="settings-intro">
           <span class="settings-eyebrow">Settings</span>
           <h1>Notifications</h1>
+          <p>Changes save automatically and apply across your account.</p>
         </div>
+        <p id="notification-settings-status" role="status" aria-live="polite"></p>
 
         <section class="settings-section">
           <div class="settings-section-title">
-            Notifications
+            In-App Notifications
           </div>
 
           <div class="settings-section-card">
             <label class="notification-settings-row">
               <span class="notification-settings-copy">
                 <span class="notification-settings-label">
-                  Allow Notifications
+                  Allow In-App Notifications
                 </span>
                 <span class="notification-settings-description">
-                  Receive updates from BandPlan.
+                  Add new updates to your notification feed. Existing history is kept.
                 </span>
               </span>
 
               <span class="notification-settings-switch">
                 <input
                   type="checkbox"
-                  checked
-                  aria-label="Allow notifications">
+                  data-channel="app"
+                  {{ if .NotificationPreferences.AppEnabled }}checked{{ end }}
+                  aria-label="Allow in-app notifications">
+                <span class="notification-settings-switch-track" aria-hidden="true"></span>
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <div class="settings-section-title">
+            Push Notifications
+          </div>
+
+          <div class="settings-section-card">
+            <label class="notification-settings-row">
+              <span class="notification-settings-copy">
+                <span class="notification-settings-label">
+                  Allow Push Notifications
+                </span>
+                <span class="notification-settings-description">
+                  Receive BandPlan updates as push notifications.
+                </span>
+              </span>
+
+              <span class="notification-settings-switch">
+                <input
+                  type="checkbox"
+                  data-channel="push"
+                  {{ if .NotificationPreferences.PushEnabled }}checked{{ end }}
+                  aria-label="Allow push notifications">
                 <span class="notification-settings-switch-track" aria-hidden="true"></span>
               </span>
             </label>
@@ -65,14 +96,15 @@
                   Allow Email Notifications
                 </span>
                 <span class="notification-settings-description">
-                  Receive BandPlan updates by email.
+                  Receive event and setlist emails. Account and access emails are always allowed.
                 </span>
               </span>
 
               <span class="notification-settings-switch">
                 <input
                   type="checkbox"
-                  checked
+                  data-channel="email"
+                  {{ if .NotificationPreferences.EmailEnabled }}checked{{ end }}
                   aria-label="Allow email notifications">
                 <span class="notification-settings-switch-track" aria-hidden="true"></span>
               </span>
@@ -82,6 +114,7 @@
 
       </main>
     </div>
+    <script src="/static/js/notification-settings.js?v=1" defer></script>
   </body>
 
 </html>

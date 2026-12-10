@@ -973,9 +973,16 @@ func (h Handler) HandlerSetlistShareEmail(w http.ResponseWriter, r *http.Request
 
 		for _, m := range members {
 			if userID == m.UserID {
-				addEmail(m.Email)
+				if database.UserNotificationsAllow(r.Context(), m.UserID, "email") {
+					addEmail(m.Email)
+				}
 			}
 		}
+	}
+
+	if len(emails) == 0 {
+		w.WriteHeader(http.StatusNoContent)
+		return
 	}
 
 	data := models.SetlistEmailData{

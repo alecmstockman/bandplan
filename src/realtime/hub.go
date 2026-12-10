@@ -1,5 +1,11 @@
 package realtime
 
+import (
+	"bandplan/src/database"
+	"context"
+	"time"
+)
+
 type BroadcastMessage struct {
 	ClientType ClientType
 	ItemID     string
@@ -72,6 +78,11 @@ func (h *Hub) Run() {
 }
 
 func (h *Hub) PublishNotification(bandID, recipientUserID string) {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if !database.UserNotificationsAllow(ctx, recipientUserID, "app") {
+		return
+	}
 	h.broadcast <- BroadcastMessage{
 		ClientType: notificationClient,
 		BandID:     bandID,

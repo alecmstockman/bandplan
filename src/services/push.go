@@ -29,6 +29,10 @@ func (s Service) SendPushToUserWithBody(ctx context.Context, userID string, push
 }
 
 func (s Service) SendPushToUserWithContent(ctx context.Context, userID string, pushType models.PushNotifType, itemID, bandID, title, message string) error {
+	if !database.UserNotificationsAllow(ctx, userID, "push") {
+		slog.Info("push skipped", "user_id", userID, "reason", "preferences_disabled_or_unavailable")
+		return nil
+	}
 	title = strings.TrimSpace(title)
 	if title == "" {
 		title = "BandPlan"

@@ -15,10 +15,11 @@ type HomePageData struct {
 }
 
 type SettingsPageData struct {
-	CSRFToken     string
-	User          User
-	CurrentBand   Band
-	Notifications []Notification
+	NotificationPreferences NotificationPreferences
+	CSRFToken               string
+	User                    User
+	CurrentBand             Band
+	Notifications           []Notification
 }
 
 type PageHeaderData struct {

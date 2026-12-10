@@ -10,6 +10,8 @@ import (
 	"github.com/lib/pq"
 )
 
+// Creation helpers return eligible recipients, including those who opted out of
+// in-app notifications. Push delivery must remain independent of in-app inserts.
 func NotifTableCreateUserNotification(ctx context.Context, notif models.Notification) (string, error) {
 	if notif.BandID == nil || *notif.BandID == "" {
 		return "", fmt.Errorf("band ID is required")
@@ -37,10 +39,10 @@ func NotifTableCreateUserNotification(ctx context.Context, notif models.Notifica
             parent_type,
             parent_name,
             due_date
-		) VALUES (
+		) SELECT
 			$1, $2, $3, $4, 
 			$5, $6, $7, $8, $9, $10, $11, $12
-		)
+		WHERE COALESCE((SELECT enabled FROM user_app_notifications WHERE user_id = $3), TRUE)
     `
 
 	_, err := DB.ExecContext(
@@ -66,6 +68,8 @@ func NotifTableCreateUserNotification(ctx context.Context, notif models.Notifica
 	return notif.UserID, nil
 }
 
+// NotifTableCreateBandNotification returns all eligible recipients for independent
+// push delivery; the data-modifying CTE inserts only for in-app-enabled users.
 func NotifTableCreateBandNotification(ctx context.Context, notif models.Notification) ([]string, error) {
 	if notif.BandID == nil || *notif.BandID == "" {
 		return nil, fmt.Errorf("band ID is required")
@@ -75,6 +79,10 @@ func NotifTableCreateBandNotification(ctx context.Context, notif models.Notifica
 	}
 
 	query := `
+		WITH recipients AS (
+			SELECT band_id, user_id FROM band_members
+			WHERE band_id = $1 AND user_id <> $5
+		), inserted AS (
         INSERT INTO notifications (
             notification_id,
             band_id,
@@ -102,10 +110,12 @@ func NotifTableCreateBandNotification(ctx context.Context, notif models.Notifica
             $8,
             $9,
             $10
-        FROM band_members bm
-        WHERE bm.band_id = $1
-			AND bm.user_id <> $5
+        FROM recipients bm
+		LEFT JOIN user_app_notifications prefs ON prefs.user_id = bm.user_id
+        WHERE COALESCE(prefs.enabled, TRUE)
 		RETURNING user_id
+		)
+		SELECT user_id FROM recipients
     `
 
 	rows, err := DB.QueryContext(
@@ -144,6 +154,8 @@ func NotifTableCreateBandNotification(ctx context.Context, notif models.Notifica
 	return userIDs, nil
 }
 
+// NotifTableCreateMemberNotifications has the same independent-channel recipient
+// semantics as NotifTableCreateBandNotification, restricted to selected members.
 func NotifTableCreateMemberNotifications(ctx context.Context, notif models.Notification, recipientIDs []string) ([]string, error) {
 	if notif.BandID == nil || *notif.BandID == "" {
 		return nil, fmt.Errorf("band ID is required")
@@ -156,6 +168,10 @@ func NotifTableCreateMemberNotifications(ctx context.Context, notif models.Notif
 	}
 
 	query := `
+		WITH recipients AS (
+			SELECT band_id, user_id FROM band_members
+			WHERE band_id = $1 AND user_id = ANY($6::text[]) AND user_id <> $5
+		), inserted AS (
 		INSERT INTO notifications (
 			notification_id,
 			band_id,
@@ -183,11 +199,12 @@ func NotifTableCreateMemberNotifications(ctx context.Context, notif models.Notif
 			$9,
 			$10,
 			$11
-		FROM band_members bm
-		WHERE bm.band_id = $1
-			AND bm.user_id = ANY($6::text[])
-			AND bm.user_id <> $5
+		FROM recipients bm
+		LEFT JOIN user_app_notifications prefs ON prefs.user_id = bm.user_id
+		WHERE COALESCE(prefs.enabled, TRUE)
 		RETURNING user_id
+		)
+		SELECT user_id FROM recipients
 	`
 
 	rows, err := DB.QueryContext(

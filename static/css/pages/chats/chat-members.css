@@ -1,5 +1,6 @@
-
-
+.chat-members-page .chat-create-member-option:last-child > .chats-member-card-divider {
+    display: none;
+}
 
 #chat-members-add {
     margin-left: auto;
