@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 )
@@ -374,6 +375,103 @@ func SessionsTableSetCurrentBand(token, userID, bandID string) (bool, error) {
 	}
 
 	return affected == 1, nil
+}
+
+func SessionsTableSetCurrentBandReturnBand(ctx context.Context, token string, user models.User, bandID string) (bool, models.Band, models.User, error) {
+	query := `
+		UPDATE sessions AS s
+		SET band_id = $1
+		FROM bands AS b
+		JOIN band_members AS bm ON bm.band_id = b.band_id
+		WHERE s.token = $2
+			AND s.user_id = $3
+			AND s.expires_at > NOW()
+			AND b.band_id = $1
+			AND bm.user_id = s.user_id
+		RETURNING
+			b.id,
+			b.band_id,
+			b.name,
+			b.slug,
+			COALESCE(b.profile_image_id, ''),
+			COALESCE(b.profile_image_path, ''),
+			COALESCE(b.email_address, ''),
+			COALESCE(b.is_email_verified, false),
+			b.email_verified_at,
+			COALESCE(b.timezone, ''),
+			COALESCE(b.city, ''),
+			COALESCE(b.state, ''),
+			COALESCE(b.country, ''),
+			b.created_at,
+			b.created_by,
+			b.updated_at,
+			b.updated_by,
+			COALESCE(bm.is_admin, FALSE),
+			COALESCE(bm.edit_band, FALSE),
+			COALESCE(bm.manage_members, FALSE),
+			COALESCE(bm.create_songs, FALSE),
+			COALESCE(bm.edit_songs, FALSE),
+			COALESCE(bm.delete_songs, FALSE),
+			COALESCE(bm.create_setlists, FALSE),
+			COALESCE(bm.edit_setlists, FALSE),
+			COALESCE(bm.delete_setlists, FALSE),
+			COALESCE(bm.create_events, FALSE),
+			COALESCE(bm.edit_events, FALSE),
+			COALESCE(bm.delete_events, FALSE),
+			COALESCE(bm.create_todos, FALSE),
+			COALESCE(bm.edit_todos, FALSE),
+			COALESCE(bm.delete_todos, FALSE)
+	`
+
+	var band models.Band
+	var emailVerifiedAt sql.NullTime
+
+	err := DB.QueryRowContext(ctx, query, bandID, token, user.UserID).Scan(
+		&band.ID,
+		&band.BandID,
+		&band.Name,
+		&band.Slug,
+		&band.ProfileImageID,
+		&band.ProfileImagePath,
+		&band.EmailAddress,
+		&band.IsEmailVerified,
+		&emailVerifiedAt,
+		&band.Timezone,
+		&band.City,
+		&band.State,
+		&band.Country,
+		&band.CreatedAt,
+		&band.CreatedBy,
+		&band.UpdatedAt,
+		&band.UpdatedBy,
+		&user.IsAdmin,
+		&user.Permissions.EditBand,
+		&user.Permissions.ManageMembers,
+		&user.Permissions.CreateSongs,
+		&user.Permissions.EditSongs,
+		&user.Permissions.DeleteSongs,
+		&user.Permissions.CreateSetlists,
+		&user.Permissions.EditSetlists,
+		&user.Permissions.DeleteSetlists,
+		&user.Permissions.CreateEvents,
+		&user.Permissions.EditEvents,
+		&user.Permissions.DeleteEvents,
+		&user.Permissions.CreateTodos,
+		&user.Permissions.EditTodos,
+		&user.Permissions.DeleteTodos,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, models.Band{}, models.User{}, nil
+	}
+	if err != nil {
+		return false, models.Band{}, models.User{}, fmt.Errorf(
+			"SessionsTableSetCurrentBandReturnBand - set current band: %w", err,
+		)
+	}
+
+	band.EmailVerifiedAt = emailVerifiedAt.Time
+
+	return true, band, user, nil
 }
 
 func SessionsTableDeleteSessionByToken(token string) error {

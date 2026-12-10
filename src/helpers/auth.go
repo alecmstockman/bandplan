@@ -3,6 +3,7 @@ package helpers
 import (
 	"bandplan/src/database"
 	"bandplan/src/models"
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
@@ -23,7 +24,14 @@ import (
 
 var ErrNoBand = errors.New("authenticated user has no band")
 
+func UserCurrentBandValidation(ctx context.Context, tokenHash, bandID string) (models.User, models.Band, error) {
+
+	return models.User{}, models.Band{}, nil
+}
+
 func HelperGetAuthenticatedUserAndBand(r *http.Request) (models.User, models.Band, error) {
+
+	bandID := strings.TrimSpace(r.URL.Query().Get("band-id"))
 
 	cookie, err := r.Cookie("session_token")
 	if err != nil {
@@ -43,10 +51,34 @@ func HelperGetAuthenticatedUserAndBand(r *http.Request) (models.User, models.Ban
 				)
 			}
 		}
+
+		if band.BandID != bandID && bandID != "" {
+			updated, newBand, newUser, err := database.SessionsTableSetCurrentBandReturnBand(r.Context(), tokenHash, user, bandID)
+			if err != nil {
+				return models.User{}, models.Band{}, fmt.Errorf("HelperGetAuthenticatedUserAndBand - band ID mismatch: %w", err)
+			}
+			if !updated {
+				return models.User{}, models.Band{}, errors.New("unable to set current band for active session")
+			}
+			band = newBand
+			user = newUser
+		}
+
 		return user, band, nil
 	}
 	if !errors.Is(err, sql.ErrNoRows) || user.UserID == "" {
 		return models.User{}, models.Band{}, err
+	}
+
+	if bandID != "" {
+		updated, band, user, err := database.SessionsTableSetCurrentBandReturnBand(r.Context(), tokenHash, user, bandID)
+		if err != nil {
+			return models.User{}, models.Band{}, fmt.Errorf("HelperGetAuthenticatedUserAndBand - set requested band: %w", err)
+		}
+		if !updated {
+			return models.User{}, models.Band{}, errors.New("unable to set current band for active session")
+		}
+		return user, band, nil
 	}
 
 	band, err = database.BandsTableGetBandByUserID(user.UserID)

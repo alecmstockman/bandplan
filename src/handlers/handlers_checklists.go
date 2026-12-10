@@ -306,7 +306,7 @@ func (h Handler) HandlerChecklistAdd(w http.ResponseWriter, r *http.Request) {
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.Services.SendPushToUser(ctx, userID, models.PushChecklistCreated, newChecklist.ChecklistID); err != nil {
+				if err := h.Services.SendPushToUser(ctx, userID, models.PushChecklistCreated, newChecklist.ChecklistID, band.BandID); err != nil {
 					slog.Warn(
 						"unable to send event created push",
 						"user_id", userID,
@@ -654,7 +654,7 @@ func (h Handler) HandlerChecklistUpdate(w http.ResponseWriter, r *http.Request) 
 				ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 				defer cancel()
 
-				if err := h.Services.SendPushToUser(ctx, userID, models.PushChecklistUpdated, checklistID); err != nil {
+				if err := h.Services.SendPushToUser(ctx, userID, models.PushChecklistUpdated, checklistID, band.BandID); err != nil {
 					slog.Warn(
 						"unable to send task assignment push",
 						"user_id", userID,

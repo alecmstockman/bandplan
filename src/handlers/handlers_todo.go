@@ -360,7 +360,7 @@ func (h Handler) HandlerTodoListAdd(w http.ResponseWriter, r *http.Request) {
 				defer cancel()
 
 				for _, userID := range userIDs {
-					if err := h.Services.SendPushToUser(ctx, userID, models.PushTodoAssigned, newToDoList.ToDoListID); err != nil {
+					if err := h.Services.SendPushToUser(ctx, userID, models.PushTodoAssigned, newToDoList.ToDoListID, band.BandID); err != nil {
 						slog.Warn(
 							"unable to send to-do assignment push",
 							"user_id", userID,
@@ -395,7 +395,7 @@ func (h Handler) HandlerTodoListAdd(w http.ResponseWriter, r *http.Request) {
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.Services.SendPushToUser(ctx, userID, models.PushTodoAssigned, newToDoList.ToDoListID); err != nil {
+				if err := h.Services.SendPushToUser(ctx, userID, models.PushTodoAssigned, newToDoList.ToDoListID, band.BandID); err != nil {
 					slog.Warn(
 						"unable to send to-do assignment push",
 						"user_id", userID,
@@ -819,7 +819,7 @@ func (h Handler) HandlerTodoListUpdate(w http.ResponseWriter, r *http.Request) {
 				defer cancel()
 
 				for _, userID := range userIDs {
-					if err := h.Services.SendPushToUser(ctx, userID, models.PushTodoAssigned, updatedList.ToDoListID); err != nil {
+					if err := h.Services.SendPushToUser(ctx, userID, models.PushTodoAssigned, updatedList.ToDoListID, band.BandID); err != nil {
 						slog.Warn(
 							"unable to send to-do assignment push",
 							"user_id", userID,
@@ -854,7 +854,7 @@ func (h Handler) HandlerTodoListUpdate(w http.ResponseWriter, r *http.Request) {
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.Services.SendPushToUser(ctx, userID, models.PushTodoListUpdated, updatedList.ToDoListID); err != nil {
+				if err := h.Services.SendPushToUser(ctx, userID, models.PushTodoListUpdated, updatedList.ToDoListID, band.BandID); err != nil {
 					slog.Warn(
 						"unable to send to-do assignment push",
 						"user_id", userID,
@@ -1445,7 +1445,7 @@ func (h Handler) HandlerToDoItemAdd(w http.ResponseWriter, r *http.Request) {
 				defer cancel()
 
 				for _, userID := range userIDs {
-					if err := h.Services.SendPushToUser(ctx, userID, models.PushTaskAssigned, listID); err != nil {
+					if err := h.Services.SendPushToUser(ctx, userID, models.PushTaskAssigned, listID, band.BandID); err != nil {
 						slog.Warn(
 							"unable to send task assignment push",
 							"user_id", userID,
@@ -1475,7 +1475,7 @@ func (h Handler) HandlerToDoItemAdd(w http.ResponseWriter, r *http.Request) {
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.Services.SendPushToUser(ctx, userID, models.PushTaskAssigned, listID); err != nil {
+				if err := h.Services.SendPushToUser(ctx, userID, models.PushTaskAssigned, listID, band.BandID); err != nil {
 					slog.Warn(
 						"unable to send task assignment push",
 						"user_id", userID,
@@ -1874,7 +1874,7 @@ func (h Handler) HandlerToDoItemUpdate(w http.ResponseWriter, r *http.Request) {
 					defer cancel()
 
 					for _, userID := range userIDs {
-						if err := h.Services.SendPushToUser(ctx, userID, models.PushTaskAssigned, listID); err != nil {
+						if err := h.Services.SendPushToUser(ctx, userID, models.PushTaskAssigned, listID, band.BandID); err != nil {
 							slog.Warn(
 								"unable to send task assignment push",
 								"user_id", userID,

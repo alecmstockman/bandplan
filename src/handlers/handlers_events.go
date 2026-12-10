@@ -370,7 +370,7 @@ func (h Handler) HandlerEventSave(w http.ResponseWriter, r *http.Request) {
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.Services.SendPushToUser(ctx, userID, models.PushEventCreated, createdEvent.EventID); err != nil {
+				if err := h.Services.SendPushToUser(ctx, userID, models.PushEventCreated, createdEvent.EventID, band.BandID); err != nil {
 					slog.Warn(
 						"unable to send event created push",
 						"request_id", requestlog.GetRequestID(r.Context()),
@@ -715,7 +715,7 @@ func (h Handler) HandlerEventAttendanceUpdate(w http.ResponseWriter, r *http.Req
 				defer cancel()
 
 				for _, userID := range userIDs {
-					if err := h.Services.SendPushToUser(ctx, userID, models.PushEventAllConfirmed, eventID); err != nil {
+					if err := h.Services.SendPushToUser(ctx, userID, models.PushEventAllConfirmed, eventID, band.BandID); err != nil {
 						slog.Warn(
 							"unable to send event updated push",
 							"user_id", userID,
@@ -1026,7 +1026,7 @@ func (h Handler) HandlerEventUpdate(w http.ResponseWriter, r *http.Request) {
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.Services.SendPushToUser(ctx, userID, models.PushEventUpdated, eventID); err != nil {
+				if err := h.Services.SendPushToUser(ctx, userID, models.PushEventUpdated, eventID, band.BandID); err != nil {
 					slog.Warn(
 						"unable to send event updated push",
 						"user_id", userID,
