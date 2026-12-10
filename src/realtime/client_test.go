@@ -28,8 +28,17 @@ func TestCreateChatNotificationsDispatchesPush(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"user_id", "display_name", "profile_image_path"}).
 			AddRow("sender", "Sender", "").
 			AddRow("recipient", "Recipient", ""))
+	mock.ExpectQuery("FROM chats c").
+		WithArgs("chat", "band", "sender").
+		WillReturnRows(sqlmock.NewRows([]string{
+			"id", "chat_id", "band_id", "name", "slug", "is_primary",
+			"image_id", "image_path", "created_at", "created_by", "updated_at", "updated_by",
+		}).AddRow(1, "chat", "band", "Band Chat", "band-chat", false,
+			"", "", time.Now(), "sender", time.Now(), "sender"))
 	mock.ExpectExec("INSERT INTO notifications").
-		WithArgs(sqlmock.AnyArg(), "band", "recipient", models.NotificationChatMention, "chat", models.NotifBodyChatMention, "sender").
+		WithArgs(sqlmock.AnyArg(), "band", "recipient", models.NotificationChatMention, "chat",
+			models.NotifBodyChatMention, "sender", "Can you send the updated setlist?",
+			nil, nil, "Band Chat", nil).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 
 	type push struct {
