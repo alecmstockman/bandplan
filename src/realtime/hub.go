@@ -3,6 +3,8 @@ package realtime
 import (
 	"bandplan/src/database"
 	"context"
+	"log/slog"
+	"sync/atomic"
 	"time"
 )
 
@@ -15,11 +17,12 @@ type BroadcastMessage struct {
 }
 
 type Hub struct {
-	clients      map[*Client]bool
-	broadcast    chan BroadcastMessage
-	register     chan *Client
-	unregister   chan *Client
-	PushPresence *PushPresence
+	clients             map[*Client]bool
+	broadcast           chan BroadcastMessage
+	register            chan *Client
+	unregister          chan *Client
+	PushPresence        *PushPresence
+	abnormalDisconnects atomic.Uint64
 }
 
 func NewHub() *Hub {
@@ -33,8 +36,17 @@ func NewHub() *Hub {
 }
 
 func (h *Hub) Run() {
+	const disconnectInterval = time.Minute
+	ticker := time.NewTicker(disconnectInterval)
+	defer ticker.Stop()
+
 	for {
 		select {
+		case <-ticker.C:
+			if count := h.abnormalDisconnects.Swap(0); count > 0 {
+				slog.Info("WebSocket abnormal disconnects", "count", count, "interval_seconds", disconnectInterval.Seconds())
+			}
+
 		case client := <-h.register:
 			h.clients[client] = true
 

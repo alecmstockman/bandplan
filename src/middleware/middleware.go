@@ -158,15 +158,8 @@ func RequestLogging(next http.Handler) http.Handler {
 		start := time.Now()
 		requestID := requestlog.GetRequestID(r.Context())
 
-		auth, ok := r.Context().Value(handlers.AuthContextKey).(handlers.AuthContext)
-
-		if ok {
-			attributes := []any{
-				"request_id", requestID,
-				"user_id", auth.User.UserID,
-				"band_id", auth.CurrentBand.BandID,
-			}
-			slog.Info(r.Method+" "+r.URL.Path+"  started - ", attributes...)
+		if _, ok := r.Context().Value(handlers.AuthContextKey).(handlers.AuthContext); ok {
+			slog.Info(r.Method+" "+r.URL.Path+"  started - ", "request_id", requestID)
 		}
 
 		next.ServeHTTP(w, r)

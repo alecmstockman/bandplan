@@ -7,7 +7,9 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
+	"net"
 	"strings"
 	"time"
 
@@ -126,18 +128,7 @@ func (c *Client) ReadPump(ctx context.Context) {
 	for {
 		messageType, message, err := c.conn.ReadMessage()
 		if err != nil {
-			if websocket.IsUnexpectedCloseError(
-				err,
-				websocket.CloseGoingAway,
-				websocket.CloseNormalClosure,
-			) {
-				slog.Error(
-					"WebSocket read error",
-					"user_id", c.userID,
-					"band_id", c.bandID,
-					"error", err,
-				)
-			}
+			c.logReadError(ctx, err)
 			break
 		}
 
@@ -293,6 +284,28 @@ func (c *Client) ReadPump(ctx context.Context) {
 			UserID:     c.userID,
 			Message:    encodedMessage,
 		}
+	}
+}
+
+func (c *Client) logReadError(ctx context.Context, err error) {
+	var closeErr *websocket.CloseError
+	if errors.As(err, &closeErr) {
+		switch closeErr.Code {
+		case websocket.CloseNormalClosure, websocket.CloseGoingAway:
+			return
+		case websocket.CloseAbnormalClosure:
+			c.hub.abnormalDisconnects.Add(1)
+			slog.DebugContext(ctx, "WebSocket disconnected without a close frame",
+				"socket_type", c.clientType, "close_code", closeErr.Code)
+		default:
+			slog.ErrorContext(ctx, "unexpected WebSocket close",
+				"socket_type", c.clientType, "close_code", closeErr.Code)
+		}
+		return
+	}
+
+	if !errors.Is(err, net.ErrClosed) {
+		slog.ErrorContext(ctx, "WebSocket read error", "socket_type", c.clientType, "error", err)
 	}
 }
 
