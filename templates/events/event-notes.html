@@ -64,7 +64,7 @@
             autofocus>{{ .Event.Notes }}</textarea>
         </form>
         {{ else }}
-        <div class="lyrics-lyric-box">{{ trimSpaceText .Event.Notes }}</div>
+        <div class="lyrics-lyric-box">{{ linkifyNotes (trimSpaceText .Event.Notes) }}</div>
         {{ end }}
       </main>
     </div>

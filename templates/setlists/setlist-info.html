@@ -87,7 +87,7 @@
       </button>
     </div>
     {{ if .Setlist.Notes }}
-      <p class="setlist-info-notes">{{ .Setlist.Notes }}</p>
+      <p class="setlist-info-notes">{{ linkifyNotes .Setlist.Notes }}</p>
     {{ else }}
       <p class="setlist-info-empty">No notes yet.</p>
     {{ end }}

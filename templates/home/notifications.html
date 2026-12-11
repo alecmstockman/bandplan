@@ -70,7 +70,7 @@
                         <h3>{{ .Message }}</h3>
                       {{ end }}
                       {{ if .DueDate }}
-                        <h3>Due: {{ notificationDueTime .DueDate $.User.TimeZone }}</h3>
+                        <h3>{{ if or (eq .Type "task_created") (eq .Type "task_assigned") (eq .Type "task_updated") (eq .Type "task_deleted") (eq .Type "todo_list_created") (eq .Type "todo_list_updated") (eq .Type "todo_list_assigned") (eq .Type "todo_list_deleted") }}Due: {{ end }}{{ notificationDueTime .DueDate $.User.TimeZone }}{{ if .StartTime }} - {{ formatTimeInput .StartTime $.User.TimeZone }}{{ end }}</h3>
                       {{ end }}
 
                       
@@ -107,7 +107,7 @@
                         <h3>{{ .Message }}</h3>
                       {{ end }}
                       {{ if .DueDate }}
-                        <h3>Due: {{ notificationDueTime .DueDate $.User.TimeZone }}</h3>
+                        <h3>{{ if or (eq .Type "task_created") (eq .Type "task_assigned") (eq .Type "task_updated") (eq .Type "task_deleted") (eq .Type "todo_list_created") (eq .Type "todo_list_updated") (eq .Type "todo_list_assigned") (eq .Type "todo_list_deleted") }}Due: {{ end }}{{ notificationDueTime .DueDate $.User.TimeZone }}{{ if .StartTime }} - {{ formatTimeInput .StartTime $.User.TimeZone }}{{ end }}</h3>
                       {{ end }}
                     </div>
                     

@@ -91,6 +91,7 @@ type Notification struct {
 	ParentType         *string
 	ParentName         string
 	DueDate            *time.Time
+	StartTime          *time.Time
 	Location           *string
 	CreatedAt          time.Time
 	CreatedBy          string

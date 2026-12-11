@@ -17,8 +17,8 @@ func BandFileSlots() []BandFileSlot {
 	return []BandFileSlot{
 		{FileType: "stage_plot", Label: "Stage Plot"},
 		{FileType: "input_list", Label: "Input List"},
-		{FileType: "epk_file", Label: "EPK File"},
 		{FileType: "equipment_list", Label: "Equipment List"},
+		{FileType: "epk_file", Label: "EPK File"},
 	}
 }
 

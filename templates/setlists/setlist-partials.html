@@ -1605,7 +1605,7 @@
           <span>Notes:</span>
         </div>
 
-        <div class="setlist-notes-text">{{ trimSpaceText .Setlist.Notes }}</div>
+        <div class="setlist-notes-text">{{ linkifyNotes (trimSpaceText .Setlist.Notes) }}</div>
 
       </div>
     </div>

@@ -619,9 +619,14 @@ func (h Handler) HandlerEventPage(w http.ResponseWriter, r *http.Request) {
 		data.BackURL = "/calendar"
 	}
 
-	err = h.Tmpl.ExecuteTemplate(w, "event.html", data)
+	templateName := "event.html"
+	if event.EventType == models.EventTypeUnavailable {
+		templateName = "unavailable.html"
+	}
+	err = h.Tmpl.ExecuteTemplate(w, templateName, data)
 	if err != nil {
-		slog.Error("unable to render event.html",
+		slog.Error("unable to render event page",
+			"template", templateName,
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"event_id", eventID,
 			"band_id", band.BandID,

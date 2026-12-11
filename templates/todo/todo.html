@@ -21,6 +21,8 @@
           id="open-list-options"
           class="settings-header-right bp-button"
           type="button"
+          aria-haspopup="dialog"
+          aria-controls="todo-list-options-menu"
           aria-label="to-do list options">
           {{ template "svg_options" }}
         </button>
@@ -181,24 +183,34 @@
 
     </div>
 
-    <dialog id="todo-list-options-menu">
+    <dialog id="todo-list-options-menu" class="song-popup-menu" aria-label="To-do list options">
       <a
-        class="setlist-popup-item"
+        class="song-popup-item bp-button"
         href="/todo/info?todo-id={{ .List.ToDoListID }}&return={{ urlquery .BackURL }}">
         List Info
       </a>
+      <div class="popup-menu-divider"></div>
       {{ if or .List.UserID .User.Permissions.EditTodos }}
       <a
-        class="setlist-popup-item"
+        class="song-popup-item bp-button"
         href="/todo/edit?todo-id={{ .List.ToDoListID }}">
         Edit List
       </a>
+      <div class="popup-menu-divider"></div>
       {{ end }}
+      <button
+        id="todo-list-copy-link"
+        class="song-popup-item bp-button"
+        type="button"
+        data-todo-id="{{ .List.ToDoListID }}">
+        <span aria-live="polite">Copy Link</span>
+      </button>
       {{ if not (or .List.IsPrimaryUser .List.IsPrimaryBand) }}
+        <div class="popup-menu-divider"></div>
         <form action="/todo/delete" method="post">
           <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
           <input type="hidden" name="todo-list-id" value="{{ .List.ToDoListID }}">
-          <button class="setlist-popup-item danger" type="submit" {{ if and .List.BandID (not .User.Permissions.DeleteTodos) }}disabled{{ end }}>
+          <button class="song-popup-item danger bp-button" type="submit" {{ if and .List.BandID (not .User.Permissions.DeleteTodos) }}disabled{{ end }}>
             Delete List
           </button>
         </form>
@@ -485,6 +497,7 @@
 
     {{ template "toast_container" . }}
 
+    <script src="/static/js/copy-link-feedback.js" defer></script>
     <script id="create-todo-item-script">
       const options = document.getElementById("todo-list-options-menu")
       const optionsButton = document.getElementById("open-list-options")
@@ -528,6 +541,25 @@
       })
 
       if (options && optionsButton) {
+        const copyLinkButton = document.getElementById("todo-list-copy-link");
+        copyLinkButton.addEventListener("click", () => {
+          const link = new URL("/todo", window.location.origin);
+          link.searchParams.set("todo-id", copyLinkButton.dataset.todoId);
+          copyLinkWithFeedback(link.href, copyLinkButton);
+        });
+
+        const positionOptions = () => {
+          if (!options.open) return;
+          const anchor = optionsButton.getBoundingClientRect();
+          options.style.maxWidth = `${window.innerWidth - 16}px`;
+          options.style.maxHeight = `${window.innerHeight - 16}px`;
+          const bounds = options.getBoundingClientRect();
+          options.style.left = `${Math.max(8, Math.min(anchor.right - bounds.width, window.innerWidth - bounds.width - 8))}px`;
+          options.style.top = `${Math.max(8, Math.min(anchor.bottom + 6, window.innerHeight - bounds.height - 8))}px`;
+        };
+        window.addEventListener("resize", positionOptions);
+        window.addEventListener("scroll", positionOptions, true);
+
         options.addEventListener("click", (event) => {
           const bounds = options.getBoundingClientRect();
 
@@ -543,7 +575,9 @@
         });
 
         optionsButton.addEventListener("click", ()=> {
+          resetCopyLinkFeedback(copyLinkButton);
           options.showModal();
+          positionOptions();
         });
       }
 

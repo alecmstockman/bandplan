@@ -257,7 +257,8 @@ func NotifTableGetNotificationsByUserID(ctx context.Context, userID, bandID stri
 			n.parent_id,
 			n.parent_type,
 			n.parent_name,
-			n.due_date,
+			COALESCE(e.event_date, n.due_date),
+			e.start_time,
 			n.created_at,
 			n.created_by,
 			u.display_name,
@@ -266,8 +267,12 @@ func NotifTableGetNotificationsByUserID(ctx context.Context, userID, bandID stri
 		FROM notifications n
 		LEFT JOIN users u
 			ON n.created_by = u.user_Id
+		LEFT JOIN events e
+			ON e.event_id = n.item_id
+			AND e.band_id = n.band_id
+			AND n.type IN ('event_created', 'event_updated', 'event_cancelled', 'event_invite', 'event_all_confirmed')
 		WHERE n.user_id = $1
-			AND band_id = $2
+			AND n.band_id = $2
 		ORDER BY 
 			(n.read_at IS NULL) DESC,
 			n.created_at DESC
@@ -299,6 +304,7 @@ func NotifTableGetNotificationsByUserID(ctx context.Context, userID, bandID stri
 			&notif.ParentType,
 			&notif.ParentName,
 			&notif.DueDate,
+			&notif.StartTime,
 			&notif.CreatedAt,
 			&notif.CreatedBy,
 			&notif.CreatedByName,

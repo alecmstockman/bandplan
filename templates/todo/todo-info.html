@@ -12,7 +12,13 @@
           {{ template "svg_back" . }}
         </a>
         <div class="settings-header-title">List Info</div>
-        <div class="settings-header-right"></div>
+        {{ if or .ToDoList.UserID .User.Permissions.EditTodos }}
+          <a class="settings-header-right bp-button" href="/todo/edit?todo-id={{ .ToDoList.ToDoListID }}" aria-label="Edit to-do list">
+            {{ template "svg_edit" . }}
+          </a>
+        {{ else }}
+          <div class="settings-header-right"></div>
+        {{ end }}
       </header>
 
       <main class="todo-item-page-content">

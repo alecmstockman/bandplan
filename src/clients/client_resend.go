@@ -342,7 +342,9 @@ func SendFeedbackEmail(user models.User, bandID, feedback string) error {
 var setlistEmailTemplateFiles embed.FS
 
 var setlistEmailTemplate = template.Must(
-	template.ParseFS(setlistEmailTemplateFiles, "templates/setlist-email.html"),
+	template.New("setlist-email.html").Funcs(template.FuncMap{
+		"linkifyNotes": helpers.LinkifyNotes,
+	}).ParseFS(setlistEmailTemplateFiles, "templates/setlist-email.html"),
 )
 
 func SendSetlistEmail(data models.SetlistEmailData) error {
@@ -382,6 +384,7 @@ var eventEmailTemplateFiles embed.FS
 
 var eventEmailTemplate = template.Must(
 	template.New("event-email.html").Funcs(template.FuncMap{
+		"linkifyNotes": helpers.LinkifyNotes,
 		"add": func(a, b int) int {
 			return a + b
 		},

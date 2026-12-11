@@ -13,6 +13,7 @@ import (
 )
 
 var funcMap = template.FuncMap{
+	"linkifyNotes": LinkifyNotes,
 	"add": func(a, b int) int {
 		return a + b
 	},

@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+  
+  {{ template "head" . }}
+
+  <body>
+
+    <div id="event-content-box" class="content-box">
+
+      <div id="event-page-header" class="song-header">
+        <a 
+          class="setlist-header-back-button"
+          href="{{ .BackURL }}">
+          {{ template "svg_back_large" . }}
+        </a>
+        <div id="event-page-header-spacer"></div>
+
+        <div class="song-header-title">{{ capitalizeEventHeader .Event.EventType }}</div>
+
+        <div class="song-header-right">
+          {{ if .User.Permissions.EditEvents }}
+          <a 
+            class="song-header-right-button"
+            href="/event/edit?event-id={{ .Event.EventID }}&return={{ .BackURL }}">
+            {{ template "svg_edit" . }}
+          </a>
+          {{ else }}
+          <button class="song-header-right-button" type="button" disabled>{{ template "svg_edit" . }}</button>
+          {{ end }}
+          <button
+            id="open-options"
+            class="song-header-right-button">
+            {{ template "svg_options" . }}
+          </button>
+        </div>
+      </div>
+
+      <div class="event-info-display">
+
+        <section id="event-art-info-header" class="event-header">
+          <div class="event-art-display-card">
+            {{ if .Event.ImagePath }}
+              <img
+                class="event-art-display"
+                src="{{ mediumImagePath .Event.ImagePath }}"
+                alt="Artwork for {{ .Event.Name }}">
+            {{ else if .Band.ProfileImagePath }}
+              <img
+                class="event-art-display"
+                src="{{ mediumImagePath .Band.ProfileImagePath }}"
+                alt="Profile image for {{ .Band.Name }}">
+            {{ else }}
+              <div
+                class="event-art-display event-art-display-placeholder"
+                role="img"
+                aria-label="Event image placeholder">
+                {{ template "svg_events" . }}
+              </div>
+            {{ end }}
+          </div>
+
+          <div class="event-header-info">
+            <h1>{{ .Event.Name }}</h1>
+            <h2>{{ .Event.VenueName }}</h2>
+            <h3>
+              <span class="event-header-icon">{{ template "svg_event_calendar" . }}</span>
+              {{ eventDateRange .Event.EventDate .Event.EndDate }}
+            </h3>
+            {{ if .Event.StartTime }}
+              <h3>
+                <span class="event-header-icon">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clock-7"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l-2 4"/></svg>
+                </span>
+                {{ eventStartTime .Event.StartTime .Event.Timezone }}{{ if .Event.EndTime }} - {{ eventEndTime .Event.EndTime .Event.Timezone }}{{ end }} {{ formatTimeInput .Event.StartTime .Event.Timezone "MST" }}
+              </h3>
+            {{ end }}
+            {{ if .Event.City }}
+              <h3>
+                <span class="event-header-icon">{{ template "svg_event_location" . }}</span>
+                {{ formatEventLocation .Event.City .Event.State }}
+              </h3>
+            {{ end }}
+          </div>
+        </section>
+
+        <section id="event-info" class="event-display-card">
+
+          <h3>
+            <span class="event-section-icon">{{ template "svg_info" . }}</span>
+            Info
+          </h3>
+
+          <dl class="event-info">
+
+            <dt>Name:</dt>
+            <dd> {{ .Event.Name }}</dd>
+
+            <dt>Type:</dt>
+            <dd>
+              {{ if .Event.EventType }}
+                {{ .Event.EventType }}
+              {{ end }}
+            </dd>
+
+            <dt>Date:</dt>
+            <dd>
+              {{ if .Event.EventDate }}
+                {{ eventDateRange .Event.EventDate .Event.EndDate }}{{ if .Event.StartTime }} - {{ formatTimeInput .Event.StartTime .Event.Timezone "3:04 PM MST" }}{{ end }}
+              {{ end }}
+            </dd>
+
+            {{ if .Event.EndDate }}
+              <dt>End Date:</dt>
+              <dd>
+                {{ .Event.EndDate.Format "Jan 2, 2006" }}{{ if .Event.EndTime }} - {{ formatTimeInput .Event.EndTime .Event.Timezone "3:04 PM MST" }}{{ end }}
+              </dd>
+            {{ end }}
+
+            <dt>Status:</dt>
+            <dd>
+              <span class="event-status event-status-{{ .Event.EventStatus }}">
+                {{ if eq .Event.EventStatus "active" }}Active{{ else if eq .Event.EventStatus "completed" }}Completed{{ else if eq .Event.EventStatus "cancelled" }}Cancelled{{ end }}
+              </span>
+            </dd>
+
+            {{ $ages := formatEventAges .Event.Ages }}
+            {{ if ne $ages "N/A" }}
+              <dt>Ages:</dt>
+              <dd>{{ formatEventAges .Event.Ages }}</dd>
+            {{ end }}
+
+            <dt>Venue:</dt>
+            <dd>
+              {{ if .Event.VenueName }}
+                {{ .Event.VenueName }}
+              {{ end }}
+            </dd>
+
+            <dt>Address:</dt>
+            <dd>
+              {{ if or .Event.AddressOne .Event.AddressTwo .Event.City .Event.State .Event.ZipCode }}
+                {{ if .Event.AddressOne }}<div>{{ .Event.AddressOne }}</div>{{ end }}
+                {{ if .Event.AddressTwo }}<div>{{ .Event.AddressTwo }}</div>{{ end }}
+                {{ if or .Event.City .Event.State .Event.ZipCode }}
+                  <div>{{ .Event.City }}{{ if and .Event.City .Event.State }}, {{ end }}{{ .Event.State }}{{ if and (or .Event.City .Event.State) .Event.ZipCode }} {{ end }}{{ .Event.ZipCode }}</div>
+                {{ end }}
+              {{ else if .Event.Address }}
+                {{ .Event.Address }}
+              {{ end }}
+            </dd>
+        </section>
+
+        <section id="event-notes-card" class="event-display-card">
+          <div class="event-notes-card-header">
+            <h3>
+              <span class="event-section-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-notebook-pen preview-icon"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></svg>
+              </span>
+              Notes
+            </h3>
+            <a
+              class="event-notes-view"
+              href="/event/notes?event-id={{ .Event.EventID }}"
+              hx-get="/event/notes?event-id={{ .Event.EventID }}"
+              hx-target=".content-box"
+              hx-select="#event-notes-page"
+              hx-swap="outerHTML"
+              hx-push-url="true">
+              View
+            </a>
+            <button
+              type="button"
+              class="event-display-field-copy"
+              aria-label="Copy event notes"
+              onclick="copyToClipboard('{{ .Event.Notes }}', this)">
+              <span class="copy-icon">
+                  {{ template "svg_copy" . }}
+              </span>
+
+              <span class="check-icon">
+                  {{ template "svg_checkmark" . }}
+              </span>
+            </button>
+          </div>
+
+          <div class="event-notes-preview">
+            <p class="song-display-lyrics">{{ linkifyNotes .Event.Notes }}</p>
+          </div>
+        </section>
+
+      </div> 
+    </div>
+
+    {{ template "backdrop" . }}
+
+    <dialog id="options-menu">
+      <input type="hidden" name="event-id" value="{{ .Event.EventID }}">
+      <form
+        action="/event/delete?event-id={{ .Event.EventID }}"
+        method="post"
+        onsubmit="return confirm('Delete this event?')">
+        <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
+        <button class="setlist-popup-item danger" type="submit" {{ if not .User.Permissions.DeleteEvents }}disabled{{ end }}>
+          Delete Event
+        </button>
+      </form>
+    </dialog>   
+
+    <dialog
+      id="share-dialog"
+      class="setlists-popup-menu share-options-dialog"
+      tabindex="-1"
+      aria-labelledby="event-share-title">
+      <div id="event-share-dialog-content">
+        <div class="setlists-popup-header">
+          <span id="event-share-title">Share</span>
+        </div>
+
+        <button
+          id="page-link"
+          class="setlists-popup-item"
+          method="get">
+          Share page link
+        </button>
+
+        <button
+          type="button"
+          class="setlists-popup-item"
+          hx-get="/event/share/email?event-id={{ .Event.EventID }}"
+          hx-target="#event-share-dialog-content"
+          hx-swap="innerHTML">
+          Email
+        </button>
+
+        <a
+          class="setlists-popup-item"
+          href="{{ .GoogleCalendarURL }}"
+          target="_blank"
+          rel="noopener noreferrer">
+          Create Google Calendar Event
+        </a>
+      </div>
+    </dialog>
+
+    <dialog
+      id="event-email-sent-dialog"
+      class="setlists-popup-menu email-sent-dialog"
+      aria-labelledby="event-email-sent-title">
+      <div class="setlists-popup-header">
+        <span id="event-email-sent-title">Email Sent!</span>
+      </div>
+    </dialog>
+
+    {{ if .CurrentAttendance }}
+      <dialog
+        id="attendance-dialog"
+        class="event-attendance-dialog"
+        aria-labelledby="attendance-dialog-title">
+        <form
+          class="event-attendance-form"
+          method="post"
+          action="/event/attendance">
+          <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
+          <input type="hidden" name="event-id" value="{{ .Event.EventID }}">
+
+          <h2 id="attendance-dialog-title">Update Attendance</h2>
+          <p>Will you be attending this event?</p>
+
+          <fieldset class="event-attendance-choices">
+            <legend class="event-attendance-legend">Attendance status</legend>
+
+            <label class="event-attendance-choice event-attendance-choice-confirmed">
+              <input
+                type="radio"
+                name="status"
+                value="confirmed"
+                {{ if eq .CurrentAttendance.Status "confirmed" }}checked{{ end }}
+                required>
+              <span>Confirmed</span>
+            </label>
+
+            <label class="event-attendance-choice event-attendance-choice-maybe">
+              <input
+                type="radio"
+                name="status"
+                value="maybe"
+                {{ if eq .CurrentAttendance.Status "maybe" }}checked{{ end }}>
+              <span>Maybe</span>
+            </label>
+
+            <label class="event-attendance-choice event-attendance-choice-cannot">
+              <input
+                type="radio"
+                name="status"
+                value="cannot"
+                {{ if eq .CurrentAttendance.Status "cannot" }}checked{{ end }}>
+              <span>Can't Go</span>
+            </label>
+          </fieldset>
+
+          <div class="event-attendance-dialog-actions">
+            <button
+              id="close-attendance-dialog"
+              class="event-attendance-dialog-cancel"
+              type="button">
+              Cancel
+            </button>
+            <button
+              class="event-attendance-dialog-submit"
+              type="submit">
+              Update
+            </button>
+          </div>
+        </form>
+      </dialog>
+    {{ end }}
+
+
+    <script>
+      const options = document.getElementById("options-menu")
+      const optionsButton = document.getElementById("open-options")
+
+      options.addEventListener("click", (event) => {
+        const bounds = options.getBoundingClientRect();
+
+        const clickedOnBackdrop =
+          event.clientX < bounds.left ||
+          event.clientX > bounds.right ||
+          event.clientY < bounds.top ||
+          event.clientY > bounds.bottom;
+
+        if (clickedOnBackdrop) {
+          options.close();
+        }
+      });
+
+      optionsButton.addEventListener("click", ()=> {
+        options.showModal();
+      });
+    </script>
+   
+  </body>
+</html>
