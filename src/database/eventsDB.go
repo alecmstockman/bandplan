@@ -89,13 +89,18 @@ func eventsTableCreateEvent(db eventQueryRower, event models.Event) (models.Even
 			link_two,
 			event_status,
 			created_by,
-			updated_by
+			updated_by,
+			load_up_time,
+			door_time,
+			load_out_time,
+			call_time
 		) VALUES (
 			$1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
 			$11, $12, $13, $14, $15, $16, $17, $18, $19, $20,
 			$21, $22, $23, $24, $25, $26, $27, $28, NULLIF($29, '')::NUMERIC,
 			NULLIF($30, '')::NUMERIC, $31, NULLIF($32, ''), NULLIF($33, ''),
-			NULLIF($34, ''), $35, $36, $37, $38, $39, $40, $41, $42
+			NULLIF($34, ''), $35, $36, $37, $38, $39, $40, $41, $42,
+			$43, $44, $45, $46
 		)
 		RETURNING id, created_at, updated_at
 	`
@@ -151,6 +156,10 @@ func eventsTableCreateEvent(db eventQueryRower, event models.Event) (models.Even
 		event.EventStatus,
 		event.CreatedBy,
 		event.UpdatedBy,
+		nullableTime(event.LoadUpTime),
+		nullableTime(event.DoorTime),
+		nullableTime(event.LoadOutTime),
+		nullableTime(event.CallTime),
 	).Scan(
 		&event.ID,
 		&event.CreatedAt,
@@ -250,7 +259,11 @@ func eventsTableCreateRecurringEvent(db eventQueryer, event models.Event) ([]mod
 				link_two,
 				event_status,
 				created_by,
-				updated_by
+				updated_by,
+				load_up_time,
+				door_time,
+				load_out_time,
+				call_time
 			)
 			SELECT
 				o.event_id,
@@ -312,7 +325,23 @@ func eventsTableCreateRecurringEvent(db eventQueryer, event models.Event) ([]mod
 				$39,
 				$40,
 				$41,
-				$42
+				$42,
+				CASE
+					WHEN $46::timestamptz IS NULL THEN NULL
+					ELSE (($46::timestamptz AT TIME ZONE $16) + o.recurrence_offset) AT TIME ZONE $16
+				END,
+				CASE
+					WHEN $47::timestamptz IS NULL THEN NULL
+					ELSE (($47::timestamptz AT TIME ZONE $16) + o.recurrence_offset) AT TIME ZONE $16
+				END,
+				CASE
+					WHEN $48::timestamptz IS NULL THEN NULL
+					ELSE (($48::timestamptz AT TIME ZONE $16) + o.recurrence_offset) AT TIME ZONE $16
+				END,
+				CASE
+					WHEN $49::timestamptz IS NULL THEN NULL
+					ELSE (($49::timestamptz AT TIME ZONE $16) + o.recurrence_offset) AT TIME ZONE $16
+				END
 			FROM occurrences o
 			RETURNING
 				id,
@@ -323,6 +352,10 @@ func eventsTableCreateRecurringEvent(db eventQueryer, event models.Event) ([]mod
 				start_time,
 				end_time,
 				load_in_time,
+				load_up_time,
+				door_time,
+				load_out_time,
+				call_time,
 				sound_check_time,
 				set_time,
 				created_at,
@@ -362,6 +395,10 @@ func eventsTableCreateRecurringEvent(db eventQueryer, event models.Event) ([]mod
 			ie.start_time,
 			ie.end_time,
 			ie.load_in_time,
+			ie.load_up_time,
+			ie.door_time,
+			ie.load_out_time,
+			ie.call_time,
 			ie.sound_check_time,
 			ie.set_time,
 			ie.created_at,
@@ -426,6 +463,10 @@ func eventsTableCreateRecurringEvent(db eventQueryer, event models.Event) ([]mod
 		event.RecurrenceCount,
 		event.RecurrenceID,
 		event.SeriesID,
+		nullableTime(event.LoadUpTime),
+		nullableTime(event.DoorTime),
+		nullableTime(event.LoadOutTime),
+		nullableTime(event.CallTime),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("eventsTableCreateRecurringEvent - insert series: %w", err)
@@ -445,6 +486,10 @@ func eventsTableCreateRecurringEvent(db eventQueryer, event models.Event) ([]mod
 			&occurrence.StartTime,
 			&occurrence.EndTime,
 			&occurrence.LoadInTime,
+			&occurrence.LoadUpTime,
+			&occurrence.DoorTime,
+			&occurrence.LoadOutTime,
+			&occurrence.CallTime,
 			&occurrence.SoundCheckTime,
 			&occurrence.SetTime,
 			&occurrence.CreatedAt,
@@ -642,6 +687,10 @@ func EventsTableGetAllEventsByBandIDAndUserID(bandID, userID string) ([]models.E
 			e.time_zone,
 			e.set_location,
 			e.load_in_time,
+			e.load_up_time,
+			e.door_time,
+			e.load_out_time,
+			e.call_time,
 			COALESCE(e.load_in_instructions, ''),
 			e.sound_check_time,
 			e.set_time,
@@ -728,6 +777,10 @@ func EventsTableGetAllEventsByBandIDAndUserID(bandID, userID string) ([]models.E
 			&event.Timezone,
 			&event.SetLocation,
 			&event.LoadInTime,
+			&event.LoadUpTime,
+			&event.DoorTime,
+			&event.LoadOutTime,
+			&event.CallTime,
 			&event.LoadInInstructions,
 			&event.SoundCheckTime,
 			&event.SetTime,
@@ -774,7 +827,11 @@ func EventsTableGetAllCalendarEventsByBandIDAndUserID(bandID, userID string) ([]
 			e.end_date,
 			e.start_time,
 			e.end_time,
-			e.time_zone
+			e.time_zone,
+			e.load_up_time,
+			e.door_time,
+			e.load_out_time,
+			e.call_time
 		FROM events e
 		LEFT JOIN setlists s
 			ON s.setlist_id = e.setlist_id
@@ -811,6 +868,10 @@ func EventsTableGetAllCalendarEventsByBandIDAndUserID(bandID, userID string) ([]
 			&event.StartTime,
 			&event.EndTime,
 			&event.Timezone,
+			&event.LoadUpTime,
+			&event.DoorTime,
+			&event.LoadOutTime,
+			&event.CallTime,
 		)
 		if err != nil {
 			return []models.Event{}, fmt.Errorf("EventsTableGetAllCalendarEventsByBandIDAndUserID - scan:  %w", err)
@@ -886,6 +947,10 @@ func EventsTableGetEventByEventIDAndBandID(eventID, bandID string) (models.Event
 			e.time_zone,
 			COALESCE(e.set_location, ''),
 			e.load_in_time,
+			e.load_up_time,
+			e.door_time,
+			e.load_out_time,
+			e.call_time,
 			COALESCE(e.load_in_instructions, ''),
 			e.sound_check_time,
 			e.set_time,
@@ -958,6 +1023,10 @@ func EventsTableGetEventByEventIDAndBandID(eventID, bandID string) (models.Event
 		&event.Timezone,
 		&event.SetLocation,
 		&event.LoadInTime,
+		&event.LoadUpTime,
+		&event.DoorTime,
+		&event.LoadOutTime,
+		&event.CallTime,
 		&event.LoadInInstructions,
 		&event.SoundCheckTime,
 		&event.SetTime,
@@ -1077,7 +1146,11 @@ func eventsTableUpdateEvent(db eventQueryRower, event models.Event) (models.Even
 			link_two = $37,
 			event_status = $38,
 			updated_at = CURRENT_TIMESTAMP,
-			updated_by = $39
+			updated_by = $39,
+			load_up_time = $42,
+			door_time = $43,
+			load_out_time = $44,
+			call_time = $45
 		WHERE event_id = $40
 			AND band_id = $41
 		RETURNING id, created_at, updated_at
@@ -1133,6 +1206,10 @@ func eventsTableUpdateEvent(db eventQueryRower, event models.Event) (models.Even
 		event.UpdatedBy,
 		event.EventID,
 		event.BandID,
+		nullableTime(event.LoadUpTime),
+		nullableTime(event.DoorTime),
+		nullableTime(event.LoadOutTime),
+		nullableTime(event.CallTime),
 	).Scan(
 		&event.ID,
 		&event.CreatedAt,
@@ -1205,6 +1282,10 @@ func EventsTableGetNextEvent(ctx context.Context, bandID, userID string) (models
 			e.time_zone,
 			COALESCE(e.set_location, ''),
 			e.load_in_time,
+			e.load_up_time,
+			e.door_time,
+			e.load_out_time,
+			e.call_time,
 			COALESCE(e.load_in_instructions, ''),
 			e.sound_check_time,
 			e.set_time,
@@ -1274,6 +1355,10 @@ func EventsTableGetNextEvent(ctx context.Context, bandID, userID string) (models
 		&event.Timezone,
 		&event.SetLocation,
 		&event.LoadInTime,
+		&event.LoadUpTime,
+		&event.DoorTime,
+		&event.LoadOutTime,
+		&event.CallTime,
 		&event.LoadInInstructions,
 		&event.SoundCheckTime,
 		&event.SetTime,

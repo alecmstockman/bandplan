@@ -53,10 +53,15 @@ func TestApplyEventSchedulePreservesLocalTimeAcrossDST(t *testing.T) {
 
 	eventDate := time.Date(2026, time.March, 1, 0, 0, 0, 0, location)
 	start := time.Date(2026, time.March, 1, 19, 30, 0, 0, location)
+	loadOut := time.Date(2026, time.March, 2, 1, 0, 0, 0, location)
 	template := models.Event{
-		EventDate: eventDate,
-		StartTime: &start,
-		Timezone:  "America/New_York",
+		EventDate:   eventDate,
+		StartTime:   &start,
+		LoadUpTime:  &start,
+		DoorTime:    &start,
+		LoadOutTime: &loadOut,
+		CallTime:    &start,
+		Timezone:    "America/New_York",
 	}
 	occurrenceDate := time.Date(2026, time.March, 15, 0, 0, 0, 0, location)
 
@@ -71,5 +76,19 @@ func TestApplyEventSchedulePreservesLocalTimeAcrossDST(t *testing.T) {
 	}
 	if event.StartTime.Location().String() != location.String() {
 		t.Fatalf("start location = %v; want %v", event.StartTime.Location(), location)
+	}
+	for name, got := range map[string]*time.Time{
+		"load up": event.LoadUpTime,
+		"doors":   event.DoorTime,
+		"call":    event.CallTime,
+	} {
+		want := time.Date(2026, time.March, 15, 19, 30, 0, 0, location)
+		if got == nil || !got.Equal(want) {
+			t.Errorf("%s time = %v; want %v", name, got, want)
+		}
+	}
+	wantLoadOut := time.Date(2026, time.March, 16, 1, 0, 0, 0, location)
+	if event.LoadOutTime == nil || !event.LoadOutTime.Equal(wantLoadOut) {
+		t.Errorf("load out time = %v; want %v", event.LoadOutTime, wantLoadOut)
 	}
 }

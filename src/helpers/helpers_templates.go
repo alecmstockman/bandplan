@@ -40,9 +40,14 @@ var funcMap = template.FuncMap{
 		}
 		return releaseDate.Format("2006-01-02")
 	},
-	"formatDateValue": func(value *time.Time) string {
+	"formatDateValue": func(value *time.Time, timeZone ...string) string {
 		if value == nil || value.IsZero() {
 			return ""
+		}
+		if len(timeZone) > 0 {
+			if location, err := time.LoadLocation(timeZone[0]); err == nil {
+				return value.In(location).Format("2006-01-02")
+			}
 		}
 		return value.Format("2006-01-02")
 	},
@@ -448,17 +453,21 @@ var funcMap = template.FuncMap{
 		}
 		return notifDate.In(location).Format("Jan 2")
 	},
-	"formatTimeInput": func(value *time.Time, timeZone string) string {
+	"formatTimeInput": func(value *time.Time, timeZone string, layouts ...string) string {
 
 		if value == nil || value.IsZero() {
 			return ""
 		}
+		layout := "3:04 PM"
+		if len(layouts) > 0 {
+			layout = layouts[0]
+		}
 		location, err := time.LoadLocation(timeZone)
 		if err != nil {
-			return value.Format("3:04 PM")
+			return value.Format(layout)
 		}
 
-		return value.In(location).Format("3:04 PM")
+		return value.In(location).Format(layout)
 	},
 	"formatTimeValue": func(value *time.Time, timeZone string) string {
 		if value == nil || value.IsZero() {

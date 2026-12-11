@@ -37,11 +37,17 @@ type CreateEventInput struct {
 	ChecklistID string
 
 	SetLocation        string
+	LoadUpDate         string
+	LoadUpTime         string
+	CallTime           string
 	LoadInTime         string
 	LoadInInstructions string
 	SoundCheckTime     string
+	DoorTime           string
 	SetTime            string
 	SetLength          string
+	LoadOutDate        string
+	LoadOutTime        string
 
 	VenueName  string
 	AddressOne string
@@ -376,6 +382,54 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 		}
 	}
 
+	loadUpDate := event.LoadUpDate
+	if loadUpDate == "" {
+		loadUpDate = event.EventDate
+	}
+	parsedLoadUpTime, err := helpers.ParseEventTimeInLocation(event.LoadUpTime, loadUpDate, location)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-load-up-time",
+			Message: "Invalid load-up time",
+			Err:     err,
+		}
+	}
+	if event.LoadUpDate == "" && parsedLoadUpTime != nil && parsedStartTime != nil && parsedLoadUpTime.After(*parsedStartTime) {
+		adjusted := parsedLoadUpTime.AddDate(0, 0, -1)
+		parsedLoadUpTime = &adjusted
+	}
+	parsedDoorTime, err := helpers.ParseEventTimeInLocation(event.DoorTime, event.EventDate, location)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-door-time",
+			Message: "Invalid door time",
+			Err:     err,
+		}
+	}
+	loadOutDate := event.LoadOutDate
+	if loadOutDate == "" {
+		loadOutDate = event.EventDate
+	}
+	parsedLoadOutTime, err := helpers.ParseEventTimeInLocation(event.LoadOutTime, loadOutDate, location)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-load-out-time",
+			Message: "Invalid load-out time",
+			Err:     err,
+		}
+	}
+	if event.LoadOutDate == "" && parsedLoadOutTime != nil && parsedStartTime != nil && parsedLoadOutTime.Before(*parsedStartTime) {
+		adjusted := parsedLoadOutTime.AddDate(0, 0, 1)
+		parsedLoadOutTime = &adjusted
+	}
+	parsedCallTime, err := helpers.ParseEventTimeInLocation(event.CallTime, event.EventDate, location)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-call-time",
+			Message: "Invalid call time",
+			Err:     err,
+		}
+	}
 	parsedLoadInTime, err := helpers.ParseEventTimeInLocation(event.LoadInTime, event.EventDate, location)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
@@ -526,6 +580,10 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 
 		SetLocation:        event.SetLocation,
 		LoadInTime:         parsedLoadInTime,
+		LoadUpTime:         parsedLoadUpTime,
+		DoorTime:           parsedDoorTime,
+		LoadOutTime:        parsedLoadOutTime,
+		CallTime:           parsedCallTime,
 		SoundCheckTime:     parsedSoundCheckTime,
 		SetTime:            parsedSetTime,
 		LoadInInstructions: event.LoadInInstructions,
@@ -874,6 +932,54 @@ func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput,
 		}
 	}
 
+	loadUpDate := event.LoadUpDate
+	if loadUpDate == "" {
+		loadUpDate = event.EventDate
+	}
+	parsedLoadUpTime, err := helpers.ParseEventTimeInLocation(event.LoadUpTime, loadUpDate, location)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-load-up-time",
+			Message: "Invalid load-up time",
+			Err:     err,
+		}
+	}
+	if event.LoadUpDate == "" && parsedLoadUpTime != nil && parsedStartTime != nil && parsedLoadUpTime.After(*parsedStartTime) {
+		adjusted := parsedLoadUpTime.AddDate(0, 0, -1)
+		parsedLoadUpTime = &adjusted
+	}
+	parsedDoorTime, err := helpers.ParseEventTimeInLocation(event.DoorTime, event.EventDate, location)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-door-time",
+			Message: "Invalid door time",
+			Err:     err,
+		}
+	}
+	loadOutDate := event.LoadOutDate
+	if loadOutDate == "" {
+		loadOutDate = event.EventDate
+	}
+	parsedLoadOutTime, err := helpers.ParseEventTimeInLocation(event.LoadOutTime, loadOutDate, location)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-load-out-time",
+			Message: "Invalid load-out time",
+			Err:     err,
+		}
+	}
+	if event.LoadOutDate == "" && parsedLoadOutTime != nil && parsedStartTime != nil && parsedLoadOutTime.Before(*parsedStartTime) {
+		adjusted := parsedLoadOutTime.AddDate(0, 0, 1)
+		parsedLoadOutTime = &adjusted
+	}
+	parsedCallTime, err := helpers.ParseEventTimeInLocation(event.CallTime, event.EventDate, location)
+	if err != nil {
+		return models.Event{}, &EventValidationError{
+			Field:   "event-call-time",
+			Message: "Invalid call time",
+			Err:     err,
+		}
+	}
 	parsedLoadInTime, err := helpers.ParseEventTimeInLocation(event.LoadInTime, event.EventDate, location)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
@@ -1048,6 +1154,10 @@ func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput,
 
 	updatedEvent.SetLocation = event.SetLocation
 	updatedEvent.LoadInTime = parsedLoadInTime
+	updatedEvent.LoadUpTime = parsedLoadUpTime
+	updatedEvent.DoorTime = parsedDoorTime
+	updatedEvent.LoadOutTime = parsedLoadOutTime
+	updatedEvent.CallTime = parsedCallTime
 	updatedEvent.SoundCheckTime = parsedSoundCheckTime
 	updatedEvent.SetTime = parsedSetTime
 	updatedEvent.LoadInInstructions = event.LoadInInstructions

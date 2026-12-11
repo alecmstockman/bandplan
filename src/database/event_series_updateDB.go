@@ -359,6 +359,10 @@ func applyEventSchedule(event *models.Event, template models.Event, occurrenceDa
 	event.StartTime = shiftOptionalTime(template.StartTime, template.EventDate, occurrenceDate, template.Timezone)
 	event.EndTime = shiftOptionalTime(template.EndTime, template.EventDate, occurrenceDate, template.Timezone)
 	event.LoadInTime = shiftOptionalTime(template.LoadInTime, template.EventDate, occurrenceDate, template.Timezone)
+	event.LoadUpTime = shiftOptionalTime(template.LoadUpTime, template.EventDate, occurrenceDate, template.Timezone)
+	event.DoorTime = shiftOptionalTime(template.DoorTime, template.EventDate, occurrenceDate, template.Timezone)
+	event.LoadOutTime = shiftOptionalTime(template.LoadOutTime, template.EventDate, occurrenceDate, template.Timezone)
+	event.CallTime = shiftOptionalTime(template.CallTime, template.EventDate, occurrenceDate, template.Timezone)
 	event.SoundCheckTime = shiftOptionalTime(template.SoundCheckTime, template.EventDate, occurrenceDate, template.Timezone)
 	event.SetTime = shiftOptionalTime(template.SetTime, template.EventDate, occurrenceDate, template.Timezone)
 }

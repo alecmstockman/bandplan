@@ -5,3 +5,109 @@
 #event-edit-form .event-create-notes-input {
     field-sizing: content;
 }
+
+#event-recurrence-dialog {
+    width: min(440px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    padding: 24px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--bg-panel);
+    color: var(--text-primary);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
+}
+
+#event-recurrence-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(3px);
+}
+
+#event-recurrence-dialog h2 {
+    margin: 0 0 20px;
+    font-size: 23px;
+}
+
+#event-recurrence-dialog fieldset {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.event-recurrence-legend {
+    margin-bottom: 12px;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.event-recurrence-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-card);
+    cursor: pointer;
+}
+
+.event-recurrence-option:has(:checked) {
+    border-color: var(--color-primary);
+}
+
+.event-recurrence-option:has(:disabled) {
+    color: var(--text-muted);
+    cursor: not-allowed;
+}
+
+.event-recurrence-option input {
+    flex-shrink: 0;
+    margin: 0;
+    accent-color: var(--color-primary);
+}
+
+.event-recurrence-option small {
+    display: block;
+    margin-top: 4px;
+    color: var(--text-muted);
+}
+
+#event-recurrence-explanation {
+    margin: 0 0 4px;
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.event-recurrence-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.event-recurrence-actions button {
+    flex: 1;
+    min-height: 44px;
+    padding: 10px;
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#event-recurrence-save {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+}
+
+#event-recurrence-save:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

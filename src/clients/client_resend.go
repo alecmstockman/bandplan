@@ -400,15 +400,19 @@ var eventEmailTemplate = template.Must(
 			}
 			return fmt.Sprintf("%s – %s", start.Format("Jan 2, 2006"), end.Format("Jan 2, 2006"))
 		},
-		"formatEventTime": func(value *time.Time, timezone string) string {
+		"formatEventTime": func(value *time.Time, timezone string, layouts ...string) string {
 			if value == nil || value.IsZero() {
 				return ""
 			}
+			layout := "3:04 PM"
+			if len(layouts) > 0 {
+				layout = layouts[0]
+			}
 			location, err := time.LoadLocation(timezone)
 			if err != nil {
-				return value.Format("3:04 PM")
+				return value.Format(layout)
 			}
-			return value.In(location).Format("3:04 PM")
+			return value.In(location).Format(layout)
 		},
 		"humanize": func(value any) string {
 			text := fmt.Sprint(value)

@@ -212,11 +212,15 @@ type Event struct {
 	Timezone  string     `json:"timezone"`
 
 	SetLocation        string     `json:"set_location"`
+	LoadUpTime         *time.Time `json:"load_up_time"`
+	CallTime           *time.Time `json:"call_time"`
 	LoadInTime         *time.Time `json:"load_in_time"`
 	LoadInInstructions string     `json:"load_in_instructions"`
 	SoundCheckTime     *time.Time `json:"sound_check_time"`
+	DoorTime           *time.Time `json:"door_time"`
 	SetTime            *time.Time `json:"set_time"`
 	SetLengthSeconds   int        `json:"set_length_seconds"`
+	LoadOutTime        *time.Time `json:"load_out_time"`
 
 	VenueName  string `json:"venue_name"`
 	AddressOne string `json:"address_one"`

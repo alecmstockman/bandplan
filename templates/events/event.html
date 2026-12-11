@@ -72,6 +72,14 @@
               <span class="event-header-icon">{{ template "svg_event_calendar" . }}</span>
               {{ eventDateRange .Event.EventDate .Event.EndDate }}
             </h3>
+            {{ if .Event.StartTime }}
+              <h3>
+                <span class="event-header-icon">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clock-7"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l-2 4"/></svg>
+                </span>
+                {{ eventStartTime .Event.StartTime .Event.Timezone }}{{ if .Event.EndTime }} - {{ eventEndTime .Event.EndTime .Event.Timezone }}{{ end }} {{ formatTimeInput .Event.StartTime .Event.Timezone "MST" }}
+              </h3>
+            {{ end }}
             {{ if .Event.City }}
               <h3>
                 <span class="event-header-icon">{{ template "svg_event_location" . }}</span>
@@ -100,8 +108,8 @@
           <dl class="event-stat">
             <dt>Doors</dt>
             <dd>
-              {{ if .Event.StartTime }}
-                {{ formatTimeInput .Event.StartTime .Event.Timezone }}
+              {{ if .Event.DoorTime }}
+                {{ formatTimeInput .Event.DoorTime .Event.Timezone }}
               {{ else }}
                 <span>-</span>
               {{ end }}
@@ -201,9 +209,16 @@
             <dt>Date:</dt>
             <dd>
               {{ if .Event.EventDate }}
-                {{ eventDateRange .Event.EventDate .Event.EndDate }}
+                {{ eventDateRange .Event.EventDate .Event.EndDate }}{{ if .Event.StartTime }} - {{ formatTimeInput .Event.StartTime .Event.Timezone "3:04 PM MST" }}{{ end }}
               {{ end }}
             </dd>
+
+            {{ if .Event.EndDate }}
+              <dt>End Date:</dt>
+              <dd>
+                {{ .Event.EndDate.Format "Jan 2, 2006" }}{{ if .Event.EndTime }} - {{ formatTimeInput .Event.EndTime .Event.Timezone "3:04 PM MST" }}{{ end }}
+              </dd>
+            {{ end }}
 
             <dt>Status:</dt>
             <dd>
@@ -379,52 +394,75 @@
             </h3>
 
             <dl class="event-schedule">
-              <dt>Load-in:</dt>
-              <dd>
-                {{ if .Event.LoadInTime }}
-                  {{ formatTimeInput .Event.LoadInTime .Event.Timezone }}
-                {{ end }}
-              </dd>
+              {{ if .Event.LoadUpTime }}
+                <dt>Load-up:</dt>
+                <dd>
+                  {{ formatTimeInput .Event.LoadUpTime .Event.Timezone "Jan 2, 2006 - 3:04 PM MST" }}
+                </dd>
+              {{ end }}
 
-              <dt>Sound Check:</dt>
-              <dd>
-                {{ if .Event.SoundCheckTime }}
-                  {{ formatTimeInput .Event.SoundCheckTime .Event.Timezone }}
-                {{ end }}
-              </dd>
+              {{ if .Event.LoadInTime }}
+                <dt>Load-in:</dt>
+                <dd>
+                  {{ formatTimeInput .Event.LoadInTime .Event.Timezone "3:04 PM MST" }}
+                </dd>
+              {{ end }}
 
-              <dt>Doors:</dt>
-              <dd>
-                {{ if .Event.StartTime }}
-                  {{ formatTimeInput .Event.StartTime .Event.Timezone }}
-                {{ end }}
-              </dd>
+              {{ if .Event.CallTime }}
+                <dt>Call Time:</dt>
+                <dd>
+                  {{ formatTimeInput .Event.CallTime .Event.Timezone "3:04 PM MST" }}
+                </dd>
+              {{ end }}
 
-              <dt>Set Time:</dt>
-              <dd>
-                {{ if .Event.SetTime }}
-                  {{ formatTimeInput .Event.SetTime .Event.Timezone }}
-                {{ end }}
-              </dd>
+              {{ if .Event.SoundCheckTime }}
+                <dt>Sound Check:</dt>
+                <dd>
+                  {{ formatTimeInput .Event.SoundCheckTime .Event.Timezone "3:04 PM MST" }}
+                </dd>
+              {{ end }}
 
-              <dt>Set Length:</dt>
-              <dd>
-                {{ if .Event.SetLengthSeconds }}
+              {{ if .Event.DoorTime }}
+                <dt>Doors:</dt>
+                <dd>
+                  {{ formatTimeInput .Event.DoorTime .Event.Timezone "3:04 PM MST" }}
+                </dd>
+              {{ end }}
+
+              {{ if .Event.SetTime }}
+                <dt>Set Time:</dt>
+                <dd>
+                  {{ formatTimeInput .Event.SetTime .Event.Timezone "3:04 PM MST" }}
+                </dd>
+              {{ end }}
+
+              {{ if .Event.SetLengthSeconds }}
+                <dt>Set Length:</dt>
+                <dd>
                   {{ formatMinutes .Event.SetLengthSeconds }} min
-                {{ end }}
-              </dd>
+                </dd>
+              {{ end }}
 
-              <dt>Event End:</dt>
-              <dd>
-                {{ if .Event.EndDate }}
-                  {{ formatDateValue .Event.EndDate }}
-                {{ end }}
-                {{ if .Event.EndTime }}
-                  {{ formatTimeInput .Event.EndTime .Event.Timezone }}
-                {{ end }}
-              </dd>
+              {{ if or .Event.EndDate .Event.EndTime }}
+                <dt>Event End:</dt>
+                <dd>
+                  {{ if .Event.EndDate }}
+                    {{ .Event.EndDate.Format "Jan 2, 2006" }}{{ if .Event.EndTime }} - {{ end }}
+                  {{ end }}
+                  {{ if .Event.EndTime }}
+                    {{ formatTimeInput .Event.EndTime .Event.Timezone "3:04 PM MST" }}
+                  {{ end }}
+                </dd>
+              {{ end }}
 
-            <dl>
+              {{ if .Event.LoadOutTime }}
+                <dt>Load-out:</dt>
+                <dd>
+                  {{ formatTimeInput .Event.LoadOutTime .Event.Timezone "Jan 2, 2006 - 3:04 PM MST" }}
+                </dd>
+              {{ end }}
+
+            </dl>
           </section>
 
           <section id="event-schedule" class="event-display-card">

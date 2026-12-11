@@ -59,10 +59,16 @@
         {{ end }}
       {{ end }}
 
-      {{ if or .Event.LoadInTime .Event.LoadInInstructions .Event.SoundCheckTime .Event.SetTime .Event.SetLengthSeconds }}
+      {{ if or .Event.LoadUpTime .Event.LoadInTime .Event.CallTime .Event.LoadInInstructions .Event.SoundCheckTime .Event.DoorTime .Event.SetTime .Event.SetLengthSeconds .Event.LoadOutTime }}
         <p style="margin: 18px 0 6px; font-weight: bold; text-decoration: underline;">Schedule &amp; Logistics</p>
+        {{ with formatEventTime .Event.LoadUpTime .Event.Timezone "Jan 2, 2006 - 3:04 PM" }}
+          <p style="margin: 0 0 4px;"><strong>Load Up:</strong> {{ . }}</p>
+        {{ end }}
         {{ with formatEventTime .Event.LoadInTime .Event.Timezone }}
           <p style="margin: 0 0 4px;"><strong>Load In:</strong> {{ . }}</p>
+        {{ end }}
+        {{ with formatEventTime .Event.CallTime .Event.Timezone }}
+          <p style="margin: 0 0 4px;"><strong>Call Time:</strong> {{ . }}</p>
         {{ end }}
         {{ if .Event.LoadInInstructions }}
           <p style="margin: 0 0 4px; white-space: pre-line;"><strong>Load In Instructions:</strong> {{ .Event.LoadInInstructions }}</p>
@@ -70,11 +76,17 @@
         {{ with formatEventTime .Event.SoundCheckTime .Event.Timezone }}
           <p style="margin: 0 0 4px;"><strong>Soundcheck:</strong> {{ . }}</p>
         {{ end }}
+        {{ with formatEventTime .Event.DoorTime .Event.Timezone }}
+          <p style="margin: 0 0 4px;"><strong>Doors:</strong> {{ . }}</p>
+        {{ end }}
         {{ with formatEventTime .Event.SetTime .Event.Timezone }}
           <p style="margin: 0 0 4px;"><strong>Set Time:</strong> {{ . }}</p>
         {{ end }}
         {{ if .Event.SetLengthSeconds }}
           <p style="margin: 0 0 4px;"><strong>Set Length:</strong> {{ formatDuration .Event.SetLengthSeconds }}</p>
+        {{ end }}
+        {{ with formatEventTime .Event.LoadOutTime .Event.Timezone "Jan 2, 2006 - 3:04 PM" }}
+          <p style="margin: 0 0 4px;"><strong>Load Out:</strong> {{ . }}</p>
         {{ end }}
       {{ end }}
 

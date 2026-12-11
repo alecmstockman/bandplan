@@ -8,7 +8,6 @@
       const recurrence = document.getElementById("event-recurrence");
       const recurrenceCountRow = document.getElementById("event-recurrence-count-row");
       const recurrenceCount = document.getElementById("event-recurrence-count");
-      const recurrenceUpdate = document.getElementById("event-recurrence-update");
 
       function adjustEndSchedule() {
         const startDay = startDate.valueAsNumber;
@@ -29,19 +28,11 @@
         recurrenceCount.disabled = !repeats;
       }
 
-      function updateRecurrenceScope() {
-        if (recurrenceUpdate) {
-          recurrenceUpdate.value = "future";
-        }
-      }
-
       startDate.addEventListener("change", adjustEndSchedule);
       startTime.addEventListener("change", adjustEndSchedule);
       recurrence.addEventListener("change", () => {
         updateRecurrenceCount();
-        updateRecurrenceScope();
       });
-      recurrenceCount.addEventListener("change", updateRecurrenceScope);
       updateRecurrenceCount();
     })();
   </script>

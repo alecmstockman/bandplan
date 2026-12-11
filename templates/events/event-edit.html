@@ -277,21 +277,7 @@
                 </select>
               </div>
 
-              {{ if .Event.SeriesID }}
-                <div class="event-create-time-row">
-                  <label class="event-create-time-label" for="event-recurrence-update">Apply changes to: </label>
-                  <select
-                    id="event-recurrence-update"
-                    class="event-field-row-input event-create-timezone-select"
-                    name="event-recurrence-update">
-                    <option value="this">This event</option>
-                    <option value="future">This and future events</option>
-                    <option value="all">All events</option>
-                  </select>
-                </div>
-              {{ else }}
-                <input type="hidden" name="event-recurrence-update" value="this">
-              {{ end }}
+              <input id="event-recurrence-update" type="hidden" name="event-recurrence-update" value="this">
 
               <div class="event-create-time-row">
                 <label class="event-create-time-label" for="event-ages">Ages: </label>
@@ -485,6 +471,26 @@
                   maxlength="120">
 
                 <div class="event-create-time-row">
+                  <label class="event-create-time-label" for="event-load-up-date">Load-up Date: </label>
+                  <input
+                    id="event-load-up-date"
+                    class="setlist-field-row-input"
+                    type="date"
+                    name="event-load-up-date"
+                    value="{{ formatDateValue .Event.LoadUpTime .Event.Timezone }}">
+                </div>
+
+                <div class="event-create-time-row">
+                  <label class="event-create-time-label" for="event-load-up-time">Load-up Time: </label>
+                  <input
+                    id="event-load-up-time"
+                    class="setlist-field-row-input"
+                    type="time"
+                    name="event-load-up-time"
+                    value="{{ if .Event.LoadUpTime }}{{ formatTimeValue .Event.LoadUpTime .Event.Timezone }}{{ end }}">
+                </div>
+
+                <div class="event-create-time-row">
                   <label class="event-create-time-label" for="event-load-in-time">Load-in Time: </label>
                   <input
                     id="event-load-in-time"
@@ -495,6 +501,16 @@
                 </div>
 
                 <div class="event-create-time-row">
+                  <label class="event-create-time-label" for="event-call-time">Call Time: </label>
+                  <input
+                    id="event-call-time"
+                    class="setlist-field-row-input"
+                    type="time"
+                    name="event-call-time"
+                    value="{{ if .Event.CallTime }}{{ formatTimeValue .Event.CallTime .Event.Timezone }}{{ end }}">
+                </div>
+
+                <div class="event-create-time-row">
                   <label class="event-create-time-label" for="event-sound-check-time">Sound Check Time: </label>
                   <input
                     id="event-sound-check-time"
@@ -502,6 +518,16 @@
                     type="time"
                     name="event-sound-check-time"
                     value="{{ if .Event.SoundCheckTime }}{{ formatTimeValue .Event.SoundCheckTime .Event.Timezone }}{{ end }}">
+                </div>
+
+                <div class="event-create-time-row">
+                  <label class="event-create-time-label" for="event-door-time">Doors: </label>
+                  <input
+                    id="event-door-time"
+                    class="setlist-field-row-input"
+                    type="time"
+                    name="event-door-time"
+                    value="{{ if .Event.DoorTime }}{{ formatTimeValue .Event.DoorTime .Event.Timezone }}{{ end }}">
                 </div>
 
                 <div class="event-create-time-row">
@@ -529,6 +555,26 @@
                       placeholder="0">
                     <span id="event-set-length-unit">min</span>
                   </div>
+                </div>
+
+                <div class="event-create-time-row">
+                  <label class="event-create-time-label" for="event-load-out-date">Load-out Date: </label>
+                  <input
+                    id="event-load-out-date"
+                    class="setlist-field-row-input"
+                    type="date"
+                    name="event-load-out-date"
+                    value="{{ formatDateValue .Event.LoadOutTime .Event.Timezone }}">
+                </div>
+
+                <div class="event-create-time-row">
+                  <label class="event-create-time-label" for="event-load-out-time">Load-out Time: </label>
+                  <input
+                    id="event-load-out-time"
+                    class="setlist-field-row-input"
+                    type="time"
+                    name="event-load-out-time"
+                    value="{{ if .Event.LoadOutTime }}{{ formatTimeValue .Event.LoadOutTime .Event.Timezone }}{{ end }}">
                 </div>
 
                 <textarea
@@ -596,12 +642,45 @@
       </div>
     </div>
 
+    {{ if .Event.SeriesID }}
+      <dialog
+        id="event-recurrence-dialog"
+        aria-labelledby="event-recurrence-dialog-title">
+        <h2 id="event-recurrence-dialog-title">Apply changes to…</h2>
+        <form id="event-recurrence-dialog-form">
+          <fieldset>
+            <legend class="event-recurrence-legend">Choose which events to update</legend>
+            <label class="event-recurrence-option">
+              <input type="radio" name="scope" value="this" aria-describedby="event-recurrence-explanation" checked required>
+              <span>This event only</span>
+            </label>
+            <p id="event-recurrence-explanation" hidden>
+              Repeat settings affect the series. Choose this and future events or all events.
+            </p>
+            <label class="event-recurrence-option">
+              <input type="radio" name="scope" value="future" required>
+              <span>This and future events</span>
+            </label>
+            <label class="event-recurrence-option">
+              <input type="radio" name="scope" value="all" required>
+              <span>All events in this series <small>Including past events</small></span>
+            </label>
+          </fieldset>
+          <div class="event-recurrence-actions">
+            <button id="event-recurrence-cancel" type="button">Cancel</button>
+            <button id="event-recurrence-save" type="submit">Save changes</button>
+          </div>
+        </form>
+      </dialog>
+    {{ end }}
+
     {{ template "left_sidebar_menu" .}}
     {{ template "right-sidebar" . }}
     {{ template "backdrop" . }}
     {{ template "sidebar_scripts" . }}
     {{ template "event-invite-script" }}
     {{ template "event-schedule-script" }}
+    <script src="/static/js/event-recurrence-dialog.js"></script>
 
     <script>
       document.addEventListener("input", function (event) {
