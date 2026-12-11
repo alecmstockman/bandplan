@@ -18,12 +18,17 @@
     background-color: rgba(0, 0, 0, 1);
 }
 
+/* An opaque sticky header gives iOS Safari a solid top edge. */
 .header {
+    position: sticky;
+    top: 0;
+
     display: grid;
     grid-template-columns: 60px 56px minmax(0, 1fr) 56px 60px;
     flex-shrink: 0;
 
     flex-direction: row;
+    background-color: #000;
     border-bottom: 1px solid #444444;
 }
 
