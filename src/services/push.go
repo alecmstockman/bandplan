@@ -72,8 +72,7 @@ func (s Service) SendPushToUserWithContent(ctx context.Context, userID string, p
 		)
 	}()
 	for i, sub := range subscriptions {
-		subLogger := logger.With("subscription_index", i+1,
-			"endpoint_id", pushdiagnostics.EndpointID(sub.Endpoint))
+		subLogger := logger.With("subscription_index", i+1)
 		if err := ctx.Err(); err != nil {
 			logger.Warn("push dispatch canceled", "reason", err.Error())
 			return errors.Join(sendErr, err)
@@ -108,13 +107,15 @@ func (s Service) SendPushToUserWithContent(ctx context.Context, userID string, p
 func sendPush(ctx context.Context, endpoint, p256dh, auth, title string, body models.PushNotifBody, urlPath string) error {
 
 	u, err := url.Parse(endpoint)
+	if err != nil {
+		return errors.New("unsupported push endpoint")
+	}
 	host := strings.ToLower(u.Hostname())
 
 	isFCM := host == "fcm.googleapis.com"
 	isApplePush := host == "push.apple.com" ||
 		strings.HasSuffix(host, ".push.apple.com")
-	if err != nil ||
-		u.Scheme != "https" ||
+	if u.Scheme != "https" ||
 		u.User != nil ||
 		(!isFCM && !isApplePush) {
 		return fmt.Errorf("unsupported push endpoint")
@@ -158,33 +159,30 @@ func sendPush(ctx context.Context, endpoint, p256dh, auth, title string, body mo
 		},
 	)
 	if err != nil {
-		slog.Error(
-			"unable to send push notification",
-			"error", err,
-		)
-		return err
+		// HTTP client errors can include the full subscription URL.
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		var requestErr *url.Error
+		if errors.As(err, &requestErr) && requestErr.Timeout() {
+			return errors.New("push provider request timed out")
+		}
+		return errors.New("unable to send push notification")
 	}
 	defer resp.Body.Close()
 	slog.Info("push provider response", "provider_host", host, "status_code", resp.StatusCode)
 
-	responseBody, readErr := io.ReadAll(io.LimitReader(resp.Body, 4<<10))
-	if readErr != nil {
-		return fmt.Errorf(
-			"read push provider response: %w",
-			readErr,
-		)
-	}
-
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf(
-			"push provider returned HTTP %d: %s",
-			resp.StatusCode,
-			strings.TrimSpace(string(responseBody)),
-		)
+	// Drain small responses for connection reuse without retaining provider data.
+	_, readErr := io.Copy(io.Discard, io.LimitReader(resp.Body, 4<<10))
+	if resp.StatusCode == http.StatusGone {
+		return fmt.Errorf("push provider returned HTTP %d: subscription no longer registered", resp.StatusCode)
 	}
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return fmt.Errorf("push provider returned HTTP %d", resp.StatusCode)
+	}
+	if readErr != nil {
+		return errors.New("unable to read push provider response")
 	}
 	return nil
 }

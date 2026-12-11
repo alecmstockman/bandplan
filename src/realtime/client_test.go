@@ -4,12 +4,42 @@ import (
 	"bandplan/src/database"
 	"bandplan/src/helpers"
 	"bandplan/src/models"
+	"bytes"
 	"context"
+	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/DATA-DOG/go-sqlmock"
+	"github.com/gorilla/websocket"
 )
+
+func TestLogReadErrorCountsAbnormalDisconnectWithoutLoggingCloseText(t *testing.T) {
+	var output bytes.Buffer
+	previousLogger := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&output, &slog.HandlerOptions{Level: slog.LevelDebug})))
+	t.Cleanup(func() { slog.SetDefault(previousLogger) })
+
+	hub := NewHub()
+	client := &Client{hub: hub, clientType: notificationClient}
+	client.logReadError(context.Background(), &websocket.CloseError{Code: websocket.CloseNormalClosure})
+	if output.Len() != 0 || hub.abnormalDisconnects.Load() != 0 {
+		t.Fatal("normal closure should be silent")
+	}
+
+	client.logReadError(context.Background(), &websocket.CloseError{Code: websocket.CloseAbnormalClosure, Text: "unexpected EOF"})
+	if !strings.Contains(output.String(), "level=DEBUG") || hub.abnormalDisconnects.Load() != 1 {
+		t.Fatalf("abnormal closure should be counted and logged at debug level: %s", &output)
+	}
+
+	output.Reset()
+	client.logReadError(context.Background(), &websocket.CloseError{Code: websocket.CloseProtocolError, Text: "private close text"})
+	log := output.String()
+	if !strings.Contains(log, "level=ERROR") || !strings.Contains(log, "close_code=1002") || strings.Contains(log, "private close text") {
+		t.Fatalf("protocol closure should log its code without the peer's close text: %s", log)
+	}
+}
 
 func TestCreateChatNotificationsDispatchesPush(t *testing.T) {
 	db, mock, err := sqlmock.New()
