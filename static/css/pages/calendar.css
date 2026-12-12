@@ -87,15 +87,16 @@
     gap: 4px;
 }
 
-/* Top row: month/year, previous, next, Today, + Event */
+/* Top row: previous, weekday/month/year, next */
 #calendar .fc-header-toolbar .fc-toolbar-chunk:first-child {
     display: flex;
     width: 100%;
     box-sizing: border-box;
     padding-block: 4px;
+    height: 48px;
+    flex-shrink: 0;
     align-items: center;
     gap: 8px;
-    flex-wrap: wrap;
 }
 
 /* Remove default spacing between top-row elements */
@@ -104,7 +105,21 @@
 }
 
 #calendar .fc-header-toolbar .fc-toolbar-chunk:nth-child(2) {
-    display: none;
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+    padding-block: 4px;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+#calendar .fc-header-toolbar .fc-toolbar-chunk:nth-child(2) > * {
+    margin: 0;
+}
+
+#calendar .fc-header-toolbar #open-calendar-filter {
+    margin-right: 4px;
 }
 
 #calendar .fc-header-toolbar .fc-toolbar-chunk:last-child {
@@ -112,7 +127,7 @@
     width: 100%;
 }
 
-/* Month/year heading */
+/* Weekday/month/year heading */
 #calendar .fc-toolbar-title {
     display: flex;
     justify-content: center;
@@ -134,6 +149,20 @@
   border-radius: 8px;
   padding: 6px 12px;
   box-shadow: none;
+}
+
+#calendar .fc-button-group > .fc-button {
+    border-radius: 0;
+}
+
+#calendar .fc-button-group > .fc-button:first-child {
+    border-top-left-radius: 8px;
+    border-bottom-left-radius: 8px;
+}
+
+#calendar .fc-button-group > .fc-button:last-child {
+    border-top-right-radius: 8px;
+    border-bottom-right-radius: 8px;
 }
 
 #calendar .fc-prev-button,

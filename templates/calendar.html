@@ -245,7 +245,6 @@
           views: {
             dayGridMonth: {
               displayEventTime: false,
-              titleFormat: { month: "long", year: "2-digit" },
             },
           },
 
@@ -255,8 +254,8 @@
           eventDisplay: "block",
 
           headerToolbar: {
-            left: "title prev next today",
-            center: "",
+            left: "prev title next",
+            center: "today",
             right: "dayGridMonth,timeGridWeek,timeGridDay,listMonth",
           },
           buttonText: {
@@ -288,6 +287,15 @@
           },
 
           datesSet({ view }) {
+              const date = view.calendar.getDate();
+              const weekday = view.calendar.formatDate(date, { weekday: "long" });
+              const monthYear = view.calendar.formatDate(date, {
+                  month: "short",
+                  year: "numeric",
+              });
+              calendarEl.querySelector(".fc-toolbar-title").textContent =
+                  `${weekday}, ${monthYear}`;
+
               const state = {
                   type: view.type,
                   date: view.calendar.formatIso(view.calendar.getDate(), true),
@@ -303,18 +311,13 @@
 
         calendarInstance.render();
 
-        const toolbarLeft = calendarEl.querySelector(
-          ".fc-header-toolbar .fc-toolbar-chunk:first-child"
+        const toolbarActions = calendarEl.querySelector(
+          ".fc-header-toolbar .fc-toolbar-chunk:nth-child(2)"
         );
-        const newEventButton = document.getElementById("calendar-new-event");
-        toolbarLeft.appendChild(newEventButton);
-
-        const toolbarRight = calendarEl.querySelector(
-          ".fc-header-toolbar .fc-toolbar-chunk:last-child"
-        );
-
         const filterButton = document.getElementById("open-calendar-filter");
-        toolbarRight.appendChild(filterButton);
+        toolbarActions.appendChild(filterButton);
+        const newEventButton = document.getElementById("calendar-new-event");
+        toolbarActions.appendChild(newEventButton);
 
       });
 

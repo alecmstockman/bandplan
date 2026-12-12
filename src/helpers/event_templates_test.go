@@ -41,9 +41,11 @@ func TestCalendarProfileStyleHeader(t *testing.T) {
 		`id="calendar-new-event"`,
 		`href="events/create?return=/calendar"`,
 		`+ Event`,
-		`toolbarLeft.appendChild(newEventButton)`,
-		`toolbarRight.appendChild(filterButton)`,
-		`titleFormat: { month: "long", year: "2-digit" }`,
+		`toolbarActions.appendChild(newEventButton)`,
+		`toolbarActions.appendChild(filterButton)`,
+		`left: "prev title next"`,
+		`center: "today"`,
+		"`${weekday}, ${monthYear}`",
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("calendar toolbar missing %s", want)
