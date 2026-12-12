@@ -177,7 +177,7 @@ func RequestLogging(next http.Handler) http.Handler {
 
 // Subscription URLs are bearer credentials; never include their tokens in logs.
 func safeRequestLogPath(r *http.Request) string {
-	if strings.HasPrefix(r.URL.Path, "/calendar/feeds/") {
+	if strings.HasPrefix(r.URL.Path, "/calendar/feed/") || strings.HasPrefix(r.URL.Path, "/calendar/feeds/") {
 		return "/calendar/feeds/[redacted]"
 	}
 	return r.URL.Path
