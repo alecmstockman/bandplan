@@ -21,7 +21,7 @@ func TestCalendarProfileStyleHeader(t *testing.T) {
 	header := regexp.MustCompile(`(?s)<header class="chat-main-header"[^>]*>.*?</header>`).FindString(html)
 	for _, want := range []string{
 		`<a class="chat-main-header-left bp-button" href="/" aria-label="Back to home">`,
-		`<div class="chat-main-header-center"></div>`,
+		`<div class="chat-main-header-center">Calendar</div>`,
 		`class="chat-main-header-right bp-button"`,
 		`id="open-page-options"`,
 		`aria-label="Calendar options"`,
@@ -32,20 +32,25 @@ func TestCalendarProfileStyleHeader(t *testing.T) {
 			t.Errorf("profile-style header missing %s", want)
 		}
 	}
-	originalHeader := regexp.MustCompile(`(?s)<header class="calendar-page-header">.*?</header>`).FindString(html)
+	if strings.Contains(html, `class="calendar-page-header"`) {
+		t.Error("redundant calendar heading row must be removed")
+	}
 	for _, want := range []string{
-		`class="events-page-title">Calendar</span>`,
-		`Manage your band's calendar`,
+		`id="calendar-toolbar-actions" hidden`,
 		`id="open-calendar-filter"`,
+		`id="calendar-new-event"`,
 		`href="events/create?return=/calendar"`,
-		`New Event`,
+		`+ Event`,
+		`toolbarLeft.appendChild(newEventButton)`,
+		`toolbarRight.appendChild(filterButton)`,
+		`titleFormat: { month: "long", year: "2-digit" }`,
 	} {
-		if !strings.Contains(originalHeader, want) {
-			t.Errorf("original calendar header missing %s", want)
+		if !strings.Contains(html, want) {
+			t.Errorf("calendar toolbar missing %s", want)
 		}
 	}
-	if header == "" || strings.Index(html, header) > strings.Index(html, originalHeader) {
-		t.Error("profile-style header must be above the original calendar header")
+	if header == "" {
+		t.Error("missing profile-style header")
 	}
 	dialog := regexp.MustCompile(`(?s)<dialog id="page-options-dialog"[^>]*>.*?</dialog>`).FindString(html)
 	for _, want := range []string{`aria-label="Calendar options"`, `id="page-copy-link"`, `<span aria-live="polite">Copy Link</span>`} {

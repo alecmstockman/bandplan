@@ -10,16 +10,26 @@
 
       {{ template "bandplan_header" . }}
 
-      {{ template "page_options_header" "Calendar" }}
+      <header class="chat-main-header" aria-label="Calendar">
+        <a class="chat-main-header-left bp-button" href="/" aria-label="Back to home">
+          {{ template "svg_back" }}
+        </a>
+        <div class="chat-main-header-center">Calendar</div>
+        <button
+          id="open-page-options"
+          class="chat-main-header-right bp-button"
+          type="button"
+          aria-label="Calendar options"
+          aria-haspopup="dialog"
+          aria-controls="page-options-dialog"
+          aria-expanded="false">
+          {{ template "svg_options" }}
+        </button>
+      </header>
 
       <div class="calendar-box">
 
-        <header class="calendar-page-header">
-          <div class="events-page-heading">
-            <span class="events-page-title">Calendar</span>
-            <span class="events-page-subtitle">Manage your band's calendar</span>
-          </div>
-
+        <div id="calendar-toolbar-actions" hidden>
           <a
             id="open-calendar-filter"
             class="event-filter-button">
@@ -27,12 +37,12 @@
           </a>
 
           <a
+            id="calendar-new-event"
             class="events-add-button"
-            type="button"
             href="events/create?return=/calendar">
-            New Event
+            + Event
           </a>
-        </header>
+        </div>
 
         <div class="calendar-viewport">
           <div id="calendar"
@@ -235,6 +245,7 @@
           views: {
             dayGridMonth: {
               displayEventTime: false,
+              titleFormat: { month: "long", year: "2-digit" },
             },
           },
 
@@ -244,7 +255,7 @@
           eventDisplay: "block",
 
           headerToolbar: {
-            left: "prev title next today",
+            left: "title prev next today",
             center: "",
             right: "dayGridMonth,timeGridWeek,timeGridDay,listMonth",
           },
@@ -291,6 +302,20 @@
         });
 
         calendarInstance.render();
+
+        const toolbarLeft = calendarEl.querySelector(
+          ".fc-header-toolbar .fc-toolbar-chunk:first-child"
+        );
+        const newEventButton = document.getElementById("calendar-new-event");
+        toolbarLeft.appendChild(newEventButton);
+
+        const toolbarRight = calendarEl.querySelector(
+          ".fc-header-toolbar .fc-toolbar-chunk:last-child"
+        );
+
+        const filterButton = document.getElementById("open-calendar-filter");
+        toolbarRight.appendChild(filterButton);
+
       });
 
       const filterPopup = document.getElementById("calendar-filter-popup")
