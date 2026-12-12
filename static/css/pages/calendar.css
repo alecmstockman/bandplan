@@ -118,6 +118,18 @@
     margin: 0;
 }
 
+#calendar .fc-header-toolbar .fc-toolbar-chunk:nth-child(2) > .fc-today-button {
+    margin-right: auto;
+    color: #ffffff;
+    opacity: 1;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+#calendar .fc-header-toolbar .fc-toolbar-chunk:nth-child(2) > .fc-today-button:disabled {
+    color: #c92a2a;
+}
+
 #calendar .fc-header-toolbar #open-calendar-filter {
     margin-right: 4px;
 }
