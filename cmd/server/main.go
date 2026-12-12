@@ -389,11 +389,11 @@ func main() {
 	handleAuth(mux, "GET /calendar", h.HandlerCalendar)
 	handleAuth(mux, "GET /calendar/subscribe", h.HandlerCalendarSubscribe)
 	handleAuth(mux, "GET /calendar/events", h.HandlerCalendarEvents)
-	mux.Handle("GET /calendar/feeds/{token}",
-		middleware.RequestID(middleware.MiddlewareRecover(middleware.RequestLogging(
-			http.HandlerFunc(h.HandleCalendarFeed),
-		))),
-	)
+	calendarFeed := middleware.RequestID(middleware.MiddlewareRecover(middleware.RequestLogging(
+		http.HandlerFunc(h.HandleCalendarFeed),
+	)))
+	mux.Handle("GET /calendar/feed/{token}", calendarFeed)
+	mux.Handle("GET /calendar/feeds/{token}", calendarFeed)
 	handleAuth(mux, "POST /api/calendar/feeds", h.HandleCalendarFeeds)
 
 	handleAuth(mux, "GET /promotion", h.HandlerPromotion)
