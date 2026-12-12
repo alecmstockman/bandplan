@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+  {{ template "head" . }}
+  <body>
+    <link rel="stylesheet" href="/static/css/components/calendar-subscription.css">
+    <div class="content-box calendar-subscription-layout">
+      <header class="settings-header">
+        <a class="settings-header-back-button" href="{{ .BackURL }}" aria-label="Back to {{ if eq .BackURL "/events" }}events{{ else }}calendar{{ end }}">
+          {{ template "svg_back" . }}
+        </a>
+        <h1 class="settings-header-title">Calendar</h1>
+        <div class="settings-header-right"></div>
+      </header>
+      <div class="calendar-subscription-scroll">
+        <main class="calendar-subscription-page" aria-labelledby="calendar-subscription-title">
+          <h2 id="calendar-subscription-title" class="share-options-title">Subscribe in Google Calendar</h2>
+          <p class="calendar-subscription-description">Choose what to include from {{ .Band.Name }}.</p>
+          <form id="calendar-subscription-form" class="share-options-form">
+            <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
+            <fieldset id="calendar-subscription-filters">
+              <legend>Include in your calendar</legend>
+              <label class="calendar-filter-label">
+                <input type="checkbox" name="include_shows" checked>
+                <span>Shows (including gigs and festivals)</span>
+              </label>
+              <label class="calendar-filter-label">
+                <input type="checkbox" name="include_rehearsals" checked>
+                <span>Rehearsals (including practices)</span>
+              </label>
+              <label class="calendar-filter-label">
+                <input type="checkbox" name="include_other" checked>
+                <span>Other events</span>
+              </label>
+              <label class="calendar-filter-label">
+                <input type="checkbox" name="include_tasks">
+                <span>Tasks</span>
+              </label>
+            </fieldset>
+            <p class="calendar-subscription-warning">Keep this link private. Anyone with it can view the included calendar details.</p>
+            <p id="calendar-subscription-error" role="alert" hidden></p>
+            <div class="setlist-item-card-actions">
+              <button id="generate-calendar-subscription" class="setlist-item-card-button save" type="submit">Generate subscription link</button>
+            </div>
+          </form>
+          <section id="calendar-subscription-result" aria-label="Your subscription link" hidden>
+            <p role="status">Your subscription link is ready.</p>
+            <label for="calendar-subscription-url">Subscription link</label>
+            <div class="calendar-subscription-link-row">
+              <input id="calendar-subscription-url" type="url" readonly spellcheck="false">
+              <button id="copy-calendar-subscription" class="setlist-item-card-button edit" type="button">
+                <span aria-live="polite">Copy Link</span>
+              </button>
+            </div>
+            <p class="calendar-subscription-description">Copy this link before leaving the page. It cannot be retrieved later.</p>
+            <h3>Add it to Google Calendar</h3>
+            <ol>
+              <li>Open Google Calendar in a desktop browser. Once subscribed, you can view it in the mobile app too.</li>
+              <li>Next to <strong>Other calendars</strong>, click <strong>+</strong>, then <strong>From URL</strong>.</li>
+              <li>Paste your subscription link and click <strong>Add calendar</strong>.</li>
+            </ol>
+            <p class="calendar-subscription-description">This is a one-way subscription. Google refreshes it periodically; changes may not appear immediately. Edits in Google Calendar do not update Bandplan.</p>
+            <div class="setlist-item-card-actions">
+              <a class="setlist-item-card-button edit calendar-subscription-back" href="{{ .BackURL }}">Back</a>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+    <script src="/static/js/copy-link-feedback.js"></script>
+    <script src="/static/js/calendar-subscription.js"></script>
+  </body>
+</html>

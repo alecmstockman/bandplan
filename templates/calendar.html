@@ -10,6 +10,8 @@
 
       {{ template "bandplan_header" . }}
 
+      {{ template "page_options_header" "Calendar" }}
+
       <div class="calendar-box">
 
         <header class="calendar-page-header">
@@ -46,6 +48,8 @@
     {{ template "right-sidebar" . }}
     {{ template "backdrop" . }}
     {{ template "sidebar_scripts" . }}
+
+    {{ template "page_options_dialog" "Calendar" }}
 
     <dialog id="calendar-filter-popup"
       class="event-filter-popup"

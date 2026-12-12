@@ -1,0 +1,123 @@
+.calendar-subscription-layout {
+    max-width: 640px;
+}
+
+.calendar-subscription-layout .settings-header {
+    flex-shrink: 0;
+}
+
+.calendar-subscription-layout .settings-header-title {
+    margin: 0;
+    font-weight: 600;
+}
+
+.calendar-subscription-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.calendar-subscription-page {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 588px;
+    margin: 0 auto;
+    padding: 24px 24px 40px;
+    color: var(--text-primary);
+}
+
+.calendar-subscription-page h2 {
+    margin-top: 0;
+}
+
+.calendar-subscription-description,
+.calendar-subscription-warning {
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.calendar-subscription-page fieldset {
+    min-width: 0;
+    margin: 12px 0;
+    padding: 0;
+    border: 0;
+}
+
+.calendar-subscription-page legend {
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+
+.calendar-subscription-page input[type="checkbox"] {
+    flex-shrink: 0;
+}
+
+.calendar-subscription-page .setlist-item-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.calendar-subscription-page .setlist-item-card-button {
+    padding: 10px 16px;
+}
+
+.calendar-subscription-page .setlist-item-card-actions button {
+    flex: 1;
+}
+
+.calendar-subscription-back {
+    flex: 1;
+}
+
+.calendar-subscription-page [hidden] {
+    display: none;
+}
+
+.calendar-subscription-page button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.calendar-subscription-page input:focus-visible,
+.calendar-subscription-page button:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 3px;
+}
+
+#calendar-subscription-error {
+    color: var(--danger);
+}
+
+#calendar-subscription-result {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+}
+
+.calendar-subscription-link-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+#calendar-subscription-url {
+    flex: 1;
+    min-width: 0;
+    padding: 10px;
+    color: var(--text-primary);
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font: inherit;
+}
+
+.calendar-subscription-link-row button {
+    flex-shrink: 0;
+}
+
+.calendar-subscription-page ol {
+    padding-left: 24px;
+    line-height: 1.6;
+}

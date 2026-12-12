@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"runtime/debug"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -104,7 +105,7 @@ func MiddlewareRecover(next http.Handler) http.Handler {
 					"panic recovered",
 					"request_id", requestlog.GetRequestID(r.Context()),
 					"method", r.Method,
-					"path", r.URL.Path,
+					"path", safeRequestLogPath(r),
 					"panic", recovered,
 					"stack", string(debug.Stack()),
 				)
@@ -159,7 +160,7 @@ func RequestLogging(next http.Handler) http.Handler {
 		requestID := requestlog.GetRequestID(r.Context())
 
 		if _, ok := r.Context().Value(handlers.AuthContextKey).(handlers.AuthContext); ok {
-			slog.Info(r.Method+" "+r.URL.Path+"  started - ", "request_id", requestID)
+			slog.Info(r.Method+" "+safeRequestLogPath(r)+"  started - ", "request_id", requestID)
 		}
 
 		next.ServeHTTP(w, r)
@@ -167,9 +168,17 @@ func RequestLogging(next http.Handler) http.Handler {
 		duration := time.Since(start).Round(100 * time.Microsecond)
 
 		slog.Info(
-			r.Method+" "+r.URL.Path+"  completed - ",
+			r.Method+" "+safeRequestLogPath(r)+"  completed - ",
 			"request_id", requestID,
 			"duration", duration,
 		)
 	})
+}
+
+// Subscription URLs are bearer credentials; never include their tokens in logs.
+func safeRequestLogPath(r *http.Request) string {
+	if strings.HasPrefix(r.URL.Path, "/calendar/feeds/") {
+		return "/calendar/feeds/[redacted]"
+	}
+	return r.URL.Path
 }

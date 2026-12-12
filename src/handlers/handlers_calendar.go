@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"bandplan/src/database"
+	"bandplan/src/helpers"
 	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
 	"encoding/json"
@@ -9,9 +10,11 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/gorilla/csrf"
 )
 
@@ -50,6 +53,40 @@ func (h Handler) HandlerCalendar(w http.ResponseWriter, r *http.Request) {
 	}
 
 	err = h.Tmpl.ExecuteTemplate(w, "calendar.html", data)
+}
+
+func (h Handler) HandlerCalendarSubscribe(w http.ResponseWriter, r *http.Request) {
+	auth, err := HelperGetAuthContext(r)
+	if err != nil {
+		slog.Error("unable to load auth context",
+			"request_id", requestlog.GetRequestID(r.Context()), "error", err)
+		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	backURL := "/calendar"
+	if r.URL.Query().Get("return") == "/events" {
+		backURL = "/events"
+	}
+
+	data := struct {
+		models.MenuPageData
+		BackURL string
+	}{
+		MenuPageData: models.MenuPageData{
+			CSRFToken: csrf.Token(r),
+			User:      auth.User,
+			Band:      auth.CurrentBand,
+		},
+		BackURL: backURL,
+	}
+
+	w.Header().Set("Cache-Control", "no-store")
+	if err := h.Tmpl.ExecuteTemplate(w, "calendar-subscribe.html", data); err != nil {
+		slog.Error("unable to render calendar subscription page",
+			"request_id", requestlog.GetRequestID(r.Context()), "error", err)
+		http.Error(w, "Unable to load calendar subscription page", http.StatusInternalServerError)
+	}
 }
 
 func (h *Handler) HandlerCalendarEvents(w http.ResponseWriter, r *http.Request) {
@@ -234,4 +271,84 @@ func calendarEventFromTodoItem(task models.ToDoItem) models.CalendarEvent {
 	ce.URL = "/todo/item/page?" + query.Encode()
 
 	return ce
+}
+
+func (h Handler) HandleCalendarFeeds(w http.ResponseWriter, r *http.Request) {
+
+	auth, err := HelperGetAuthContext(r)
+	if err != nil {
+		slog.Error(
+			"unable to load auth context",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
+		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	user := auth.User
+	band := auth.CurrentBand
+
+	filters := models.CalendarFeedFilters{
+		IncludeShows:      true,
+		IncludeRehearsals: true,
+		IncludeOther:      true,
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&filters); err != nil {
+		http.Error(w, "Invalid calendar subscription filters", http.StatusBadRequest)
+		return
+	}
+	if !filters.IncludeShows && !filters.IncludeRehearsals && !filters.IncludeOther && !filters.IncludeTasks {
+		http.Error(w, "Choose at least one calendar category", http.StatusBadRequest)
+		return
+	}
+
+	baseURL := strings.TrimRight(strings.TrimSpace(os.Getenv("APP_BASE_URL")), "/")
+	appURL, err := url.Parse(baseURL)
+	if err != nil || appURL.Host == "" || (appURL.Scheme != "https" && appURL.Scheme != "http") || appURL.RawQuery != "" || appURL.Fragment != "" {
+		http.Error(w, "Calendar subscription URL is not configured", http.StatusInternalServerError)
+		return
+	}
+
+	token, err := helpers.GenerateSessionToken()
+	if err != nil {
+		slog.Error(
+			"unable to generate session token",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
+		http.Error(w, "Unable to create google calendar feed", http.StatusInternalServerError)
+		return
+	}
+
+	tokenHash := helpers.HashSessionToken(token)
+
+	calendarFeedID := uuid.New().String()
+
+	err = database.CalendarFeedsTableCreateFeed(r.Context(), calendarFeedID, user.UserID, band.BandID, tokenHash, filters)
+	if err != nil {
+		slog.Error(
+			"unable to create google calendar feed",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"user_id", user.UserID,
+			"band_id", band.BandID,
+			"error", err,
+		)
+		http.Error(w, "Unable to create calendar subscription", http.StatusInternalServerError)
+		return
+	}
+
+	feedURL := baseURL + "/calendar/feed/" + token + ".ics"
+
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+
+	if err := json.NewEncoder(w).Encode(map[string]string{"url": feedURL}); err != nil {
+		slog.Error(
+			"unable to encode calendar feed response",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
+	}
 }
