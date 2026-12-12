@@ -8,6 +8,58 @@ import (
 	"testing"
 )
 
+func TestCalendarProfileStyleHeader(t *testing.T) {
+	t.Chdir("../..")
+	tmpl := HelperParseTemplates()
+	var output bytes.Buffer
+	if err := tmpl.ExecuteTemplate(&output, "calendar.html", models.CalendarPageData{
+		User: models.User{TimeZone: "UTC"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	html := output.String()
+	header := regexp.MustCompile(`(?s)<header class="chat-main-header"[^>]*>.*?</header>`).FindString(html)
+	for _, want := range []string{
+		`<a class="chat-main-header-left bp-button" href="/" aria-label="Back to home">`,
+		`<div class="chat-main-header-center"></div>`,
+		`class="chat-main-header-right bp-button"`,
+		`id="open-page-options"`,
+		`aria-label="Calendar options"`,
+		`aria-haspopup="dialog"`,
+		`aria-controls="page-options-dialog"`,
+	} {
+		if !strings.Contains(header, want) {
+			t.Errorf("profile-style header missing %s", want)
+		}
+	}
+	originalHeader := regexp.MustCompile(`(?s)<header class="calendar-page-header">.*?</header>`).FindString(html)
+	for _, want := range []string{
+		`class="events-page-title">Calendar</span>`,
+		`Manage your band's calendar`,
+		`id="open-calendar-filter"`,
+		`href="events/create?return=/calendar"`,
+		`New Event`,
+	} {
+		if !strings.Contains(originalHeader, want) {
+			t.Errorf("original calendar header missing %s", want)
+		}
+	}
+	if header == "" || strings.Index(html, header) > strings.Index(html, originalHeader) {
+		t.Error("profile-style header must be above the original calendar header")
+	}
+	dialog := regexp.MustCompile(`(?s)<dialog id="page-options-dialog"[^>]*>.*?</dialog>`).FindString(html)
+	for _, want := range []string{`aria-label="Calendar options"`, `id="page-copy-link"`, `<span aria-live="polite">Copy Link</span>`} {
+		if !strings.Contains(dialog, want) {
+			t.Errorf("options dialog missing %s", want)
+		}
+	}
+	for _, script := range []string{"copy-link-feedback.js", "page-options.js"} {
+		if !strings.Contains(html, `src="/static/js/`+script+`"`) {
+			t.Errorf("missing script %s", script)
+		}
+	}
+}
+
 func TestEventPermissionButtons(t *testing.T) {
 	t.Chdir("../..")
 	tmpl := HelperParseTemplates()

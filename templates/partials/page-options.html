@@ -1,0 +1,33 @@
+{{ define "page_options_header" }}
+  <header class="chat-main-header" aria-label="{{ . }}">
+    <a class="chat-main-header-left bp-button" href="/" aria-label="Back to home">
+      {{ template "svg_back" }}
+    </a>
+    <div class="chat-main-header-center"></div>
+    <button
+      id="open-page-options"
+      class="chat-main-header-right bp-button"
+      type="button"
+      aria-label="{{ . }} options"
+      aria-haspopup="dialog"
+      aria-controls="page-options-dialog"
+      aria-expanded="false">
+      {{ template "svg_options" }}
+    </button>
+  </header>
+{{ end }}
+
+{{ define "page_options_dialog" }}
+  <dialog id="page-options-dialog" class="song-popup-menu" aria-label="{{ . }} options">
+    <button id="page-copy-link" class="song-popup-item bp-button" type="button">
+      <span aria-live="polite">Copy Link</span>
+    </button>
+    {{ if or (eq . "Calendar") (eq . "Events") }}
+      <a class="song-popup-item bp-button" href="/calendar/subscribe?return={{ if eq . "Events" }}/events{{ else }}/calendar{{ end }}">
+        <span>Subscribe in Google Calendar</span>
+      </a>
+    {{ end }}
+  </dialog>
+  <script src="/static/js/copy-link-feedback.js"></script>
+  <script src="/static/js/page-options.js"></script>
+{{ end }}

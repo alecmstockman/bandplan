@@ -8,6 +8,8 @@
 
       {{ template "bandplan_header" . }}
 
+      {{ template "page_options_header" "Events" }}
+
       <main class="events-page">
         <header class="events-page-header">
           <div class="events-page-heading">
@@ -252,6 +254,8 @@
     {{ template "right-sidebar" . }}
     {{ template "backdrop" . }}
     {{ template "sidebar_scripts" . }}
+
+    {{ template "page_options_dialog" "Events" }}
 
     <dialog
       id="event-options-dialog"
