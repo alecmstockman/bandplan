@@ -1,9 +1,9 @@
 package handlers
 
 import (
+	"bandplan/internal/auth"
 	"bandplan/src/models"
 	"bytes"
-	"context"
 	"html/template"
 	"io"
 	"mime/multipart"
@@ -82,9 +82,8 @@ func TestHandlerSongsAdd_CreatePermissionRequired(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			request := httptest.NewRequest(http.MethodPost, "/song/save", nil)
-			request = request.WithContext(context.WithValue(
+			request = request.WithContext(auth.WithContext(
 				request.Context(),
-				AuthContextKey,
 				AuthContext{User: models.User{IsAdmin: isAdmin}},
 			))
 			recorder := httptest.NewRecorder()
@@ -109,9 +108,8 @@ func TestHandlerSongDelete_DeletePermissionRequired(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			request := httptest.NewRequest(http.MethodPost, "/songs/song/delete", nil)
-			request = request.WithContext(context.WithValue(
+			request = request.WithContext(auth.WithContext(
 				request.Context(),
-				AuthContextKey,
 				AuthContext{User: models.User{IsAdmin: isAdmin}},
 			))
 			recorder := httptest.NewRecorder()
@@ -130,9 +128,8 @@ func TestHandlerSongDelete_DeletePermissionRequired(t *testing.T) {
 
 func TestHandlerSongDelete_WithPermissionValidatesSongID(t *testing.T) {
 	request := httptest.NewRequest(http.MethodPost, "/songs/song/delete", nil)
-	request = request.WithContext(context.WithValue(
+	request = request.WithContext(auth.WithContext(
 		request.Context(),
-		AuthContextKey,
 		AuthContext{User: models.User{Permissions: models.Permissions{DeleteSongs: true}}},
 	))
 	recorder := httptest.NewRecorder()
@@ -162,9 +159,8 @@ func TestHandlerSongsAdd_MissingSongTitle(t *testing.T) {
 
 	request.Header.Set("Content-Type", form.FormDataContentType())
 
-	ctx := context.WithValue(
+	ctx := auth.WithContext(
 		request.Context(),
-		AuthContextKey,
 		AuthContext{
 			User: models.User{
 				Permissions: models.Permissions{CreateSongs: true},
@@ -237,9 +233,8 @@ func TestHandlerSongsAdd_InvalidReleaseDate(t *testing.T) {
 
 	request.Header.Set("Content-Type", form.FormDataContentType())
 
-	ctx := context.WithValue(
+	ctx := auth.WithContext(
 		request.Context(),
-		AuthContextKey,
 		AuthContext{
 			User: models.User{
 				Permissions: models.Permissions{CreateSongs: true},
@@ -301,7 +296,7 @@ func TestITunesSearchWithNoResultsKeepsSearchForm(t *testing.T) {
 			}
 			request := httptest.NewRequest(http.MethodGet, "/songs/itunes/download?"+query.Encode(), nil)
 			request.Header.Set("HX-Request", "true")
-			request = request.WithContext(context.WithValue(request.Context(), AuthContextKey, AuthContext{}))
+			request = request.WithContext(auth.WithContext(request.Context(), AuthContext{}))
 			recorder := httptest.NewRecorder()
 
 			handler.HandlerSongsITunesQuery(recorder, request)

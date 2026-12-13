@@ -1,8 +1,8 @@
 package handlers
 
 import (
+	"bandplan/internal/auth"
 	"bytes"
-	"context"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -43,7 +43,7 @@ func TestHandlerBandPageMissingAuthContext(t *testing.T) {
 
 func TestHandlerBandPageMissingBandID(t *testing.T) {
 	request := httptest.NewRequest(http.MethodGet, "/band", nil)
-	request = request.WithContext(context.WithValue(request.Context(), AuthContextKey, AuthContext{}))
+	request = request.WithContext(auth.WithContext(request.Context(), AuthContext{}))
 	recorder := httptest.NewRecorder()
 
 	handler := Handler{}
@@ -96,7 +96,7 @@ func TestHandlerBandImageAddMissingBandID(t *testing.T) {
 
 	request := httptest.NewRequest(http.MethodPost, "/band/image/add", &body)
 	request.Header.Set("Content-Type", writer.FormDataContentType())
-	request = request.WithContext(context.WithValue(request.Context(), AuthContextKey, AuthContext{}))
+	request = request.WithContext(auth.WithContext(request.Context(), AuthContext{}))
 	recorder := httptest.NewRecorder()
 
 	handler := Handler{}
@@ -144,7 +144,7 @@ func TestHandlerProfileFeedbackRejectsBlankFeedback(t *testing.T) {
 	form := url.Values{"feedback": {"   "}}
 	request := httptest.NewRequest(http.MethodPost, "/profile/feedback", strings.NewReader(form.Encode()))
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	request = request.WithContext(context.WithValue(request.Context(), AuthContextKey, AuthContext{}))
+	request = request.WithContext(auth.WithContext(request.Context(), AuthContext{}))
 	recorder := httptest.NewRecorder()
 
 	handler := Handler{}
@@ -162,7 +162,7 @@ func TestHandlerProfileFeedbackRejectsLongFeedback(t *testing.T) {
 	form := url.Values{"feedback": {strings.Repeat("a", 4001)}}
 	request := httptest.NewRequest(http.MethodPost, "/profile/feedback", strings.NewReader(form.Encode()))
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	request = request.WithContext(context.WithValue(request.Context(), AuthContextKey, AuthContext{}))
+	request = request.WithContext(auth.WithContext(request.Context(), AuthContext{}))
 	recorder := httptest.NewRecorder()
 
 	handler := Handler{}

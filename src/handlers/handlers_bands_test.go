@@ -1,7 +1,7 @@
 package handlers
 
 import (
-	"context"
+	"bandplan/internal/auth"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -24,7 +24,7 @@ func TestHandlerBandEditPageMissingAuthContext(t *testing.T) {
 
 func TestHandlerBandEditPageMissingBandID(t *testing.T) {
 	request := httptest.NewRequest(http.MethodGet, "/band/edit", nil)
-	request = request.WithContext(context.WithValue(request.Context(), AuthContextKey, AuthContext{}))
+	request = request.WithContext(auth.WithContext(request.Context(), AuthContext{}))
 	recorder := httptest.NewRecorder()
 
 	Handler{}.HandlerBandEditPage(recorder, request)
@@ -53,7 +53,7 @@ func TestHandlerBandUpdateMissingBandID(t *testing.T) {
 	form := url.Values{"band-name": {"Band"}, "timezone": {"UTC"}}
 	request := httptest.NewRequest(http.MethodPost, "/band/update", strings.NewReader(form.Encode()))
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	request = request.WithContext(context.WithValue(request.Context(), AuthContextKey, AuthContext{}))
+	request = request.WithContext(auth.WithContext(request.Context(), AuthContext{}))
 	recorder := httptest.NewRecorder()
 
 	Handler{}.HandlerBandUpdate(recorder, request)

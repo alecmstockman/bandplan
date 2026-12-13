@@ -1,7 +1,7 @@
 package handlers
 
 import (
-	"context"
+	"bandplan/internal/auth"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -24,7 +24,7 @@ func TestHandlerToDoListDeleteMissingAuthContext(t *testing.T) {
 
 func TestHandlerToDoListDeleteMissingListID(t *testing.T) {
 	request := httptest.NewRequest(http.MethodPost, "/todo/delete", nil)
-	request = request.WithContext(context.WithValue(request.Context(), AuthContextKey, AuthContext{}))
+	request = request.WithContext(auth.WithContext(request.Context(), AuthContext{}))
 	recorder := httptest.NewRecorder()
 
 	handler := Handler{}

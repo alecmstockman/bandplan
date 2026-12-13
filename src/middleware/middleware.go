@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"bandplan/internal/auth"
 	"bandplan/src/handlers"
 	"bandplan/src/helpers"
 	requestlog "bandplan/src/logging"
@@ -45,16 +46,12 @@ func RequireAuth(next http.Handler) http.Handler {
 			http.Redirect(w, r, "/login", http.StatusSeeOther)
 			return
 		}
-		auth := handlers.AuthContext{
+		authContext := auth.Context{
 			User:        user,
 			CurrentBand: band,
 		}
 
-		ctx := context.WithValue(
-			r.Context(),
-			handlers.AuthContextKey,
-			auth,
-		)
+		ctx := auth.WithContext(r.Context(), authContext)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
@@ -78,8 +75,7 @@ func RequireUser(next http.Handler) http.Handler {
 			return
 		}
 
-		auth := handlers.AuthContext{User: user}
-		ctx := context.WithValue(r.Context(), handlers.AuthContextKey, auth)
+		ctx := auth.WithContext(r.Context(), auth.Context{User: user})
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
@@ -159,7 +155,7 @@ func RequestLogging(next http.Handler) http.Handler {
 		start := time.Now()
 		requestID := requestlog.GetRequestID(r.Context())
 
-		if _, ok := r.Context().Value(handlers.AuthContextKey).(handlers.AuthContext); ok {
+		if _, err := auth.FromContext(r.Context()); err == nil {
 			slog.Info(r.Method+" "+safeRequestLogPath(r)+"  started - ", "request_id", requestID)
 		}
 

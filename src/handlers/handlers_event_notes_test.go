@@ -1,9 +1,9 @@
 package handlers
 
 import (
+	"bandplan/internal/auth"
 	"bandplan/src/database"
 	"bandplan/src/models"
-	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -15,7 +15,7 @@ import (
 func eventNotesRequest(method, target, body string) *http.Request {
 	r := httptest.NewRequest(method, target, strings.NewReader(body))
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	return r.WithContext(context.WithValue(r.Context(), AuthContextKey, AuthContext{
+	return r.WithContext(auth.WithContext(r.Context(), AuthContext{
 		User: models.User{
 			UserID: "user-id", Permissions: models.Permissions{EditEvents: true},
 		},

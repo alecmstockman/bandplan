@@ -1,7 +1,7 @@
 package handlers
 
 import (
-	"bandplan/src/models"
+	"bandplan/internal/auth"
 	"bandplan/src/realtime"
 	"bandplan/src/services"
 	"bandplan/src/storage"
@@ -18,11 +18,5 @@ type Handler struct {
 	SessionCookieSecure bool
 }
 
-type contextKey string
-
-const AuthContextKey contextKey = "auth-context"
-
-type AuthContext struct {
-	User        models.User
-	CurrentBand models.Band
-}
+// AuthContext is retained for handlers that have not migrated to internal/auth.
+type AuthContext = auth.Context

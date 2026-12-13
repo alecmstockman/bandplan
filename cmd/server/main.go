@@ -3,6 +3,7 @@ package main
 import (
 	"bandplan/internal/health"
 	"bandplan/internal/help"
+	"bandplan/internal/notificationsettings"
 	"bandplan/internal/pages"
 	"bandplan/src/database"
 	"bandplan/src/handlers"
@@ -452,8 +453,11 @@ func main() {
 	handleAuth(mux, "POST /admin/access-code", h.HandlerCreateAccessCode)
 
 	handleAuth(mux, "GET /settings", h.HandlerSettingsPage)
-	handleAuth(mux, "GET /settings/notifications", h.HandlerNotificationSettingsPage)
-	handleAuth(mux, "POST /settings/notifications", h.HandlerNotificationSettingsUpdate)
+
+	notificationSettings := notificationsettings.NewHandler(tmpl)
+	handleAuth(mux, "GET /settings/notifications", notificationSettings.Page)
+	handleAuth(mux, "POST /settings/notifications", notificationSettings.Update)
+
 	handleAuth(mux, "GET /settings/password", h.HandlerPasswordSettingsPage)
 	handleAuth(mux, "POST /settings/password", h.HandlerPasswordSettingsUpdate)
 

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"bandplan/internal/auth"
 	"errors"
 	"net/http"
 	"net/url"
@@ -25,12 +26,7 @@ func writeImageUploadError(w http.ResponseWriter, err error) {
 }
 
 func HelperGetAuthContext(r *http.Request) (AuthContext, error) {
-
-	auth, ok := r.Context().Value(AuthContextKey).(AuthContext)
-	if !ok {
-		return AuthContext{}, errors.New("auth context missing from request")
-	}
-	return auth, nil
+	return auth.FromContext(r.Context())
 }
 
 func HelperGetAuthenticatedUser(r *http.Request) (models.User, error) {

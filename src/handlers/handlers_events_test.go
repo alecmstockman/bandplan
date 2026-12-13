@@ -1,8 +1,8 @@
 package handlers
 
 import (
+	"bandplan/internal/auth"
 	"bandplan/src/models"
-	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -31,8 +31,8 @@ func TestEventHandlersRequirePermission(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			for _, isAdmin := range []bool{false, true} {
 				request := httptest.NewRequest(test.method, "/", nil)
-				request = request.WithContext(context.WithValue(
-					request.Context(), AuthContextKey,
+				request = request.WithContext(auth.WithContext(
+					request.Context(),
 					AuthContext{User: models.User{IsAdmin: isAdmin}},
 				))
 				recorder := httptest.NewRecorder()
@@ -65,8 +65,8 @@ func TestEventHandlersWithPermissionReachValidation(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			request := httptest.NewRequest(http.MethodPost, "/", nil)
-			request = request.WithContext(context.WithValue(
-				request.Context(), AuthContextKey,
+			request = request.WithContext(auth.WithContext(
+				request.Context(),
 				AuthContext{User: models.User{Permissions: test.permissions}},
 			))
 			recorder := httptest.NewRecorder()
