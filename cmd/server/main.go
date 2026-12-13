@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bandplan/internal/health"
 	"bandplan/internal/help"
+	"bandplan/internal/pages"
 	"bandplan/src/database"
 	"bandplan/src/handlers"
 	"bandplan/src/helpers"
@@ -140,7 +142,7 @@ func main() {
 	fs := http.FileServer(http.Dir("./static"))
 	mux.Handle("/static/", http.StripPrefix("/static/", fs))
 
-	mux.HandleFunc("GET /health", h.HandlerHealth)
+	mux.HandleFunc("GET /health", health.Check)
 
 	key, err := hex.DecodeString(os.Getenv("CSRF_AUTH_KEY"))
 	if err != nil || len(key) != 32 {
@@ -190,9 +192,10 @@ func main() {
 	})
 	handleAuth(mux, "POST /push/subscription", h.HandlerPushSubscription)
 
-	mux.HandleFunc("GET  /terms", h.HandlerTermsPage)
-	mux.HandleFunc("GET  /privacy", h.HandlerPrivacyPage)
-	mux.HandleFunc("GET  /install", h.HandlerDownloadInstructions)
+	publicPages := pages.NewHandler(tmpl)
+	mux.HandleFunc("GET  /terms", publicPages.Terms)
+	mux.HandleFunc("GET  /privacy", publicPages.Privacy)
+	mux.HandleFunc("GET  /install", publicPages.Install)
 
 	mux.HandleFunc("GET  /password/reset", h.HandlerPasswordResetSendEmailPage)
 	mux.HandleFunc("POST /password/reset", h.HandlerPasswordResetSendEmail)
@@ -316,6 +319,10 @@ func main() {
 	handleAuth(mux, "GET  /setlist/{id}/export/pdf", h.HandlerPrintSetist)
 
 	handleAuth(mux, "GET  /transition", h.HandlerTransitionPage)
+	handleAuth(mux, "GET  /transition/lyrics", h.HandlerTransitionLyrics)
+	handleAuth(mux, "GET  /transition/notes", h.HandlerTransitionNotes)
+	handleAuth(mux, "GET  /transition/text/edit", h.HandlerTransitionTextEdit)
+	handleAuth(mux, "POST /transition/text/edit", h.HandlerTransitionTextEdit)
 	handleAuth(mux, "GET  /transition/create", h.HandlerTransitionCreatePage)
 	handleAuth(mux, "POST /transition/save", h.HandlerTransitionSave)
 	handleAuth(mux, "GET  /transition/edit", h.HandlerTransitionEditPage)
@@ -323,6 +330,9 @@ func main() {
 	handleAuth(mux, "POST /transition/delete", h.HandlerDeleteTransition)
 
 	handleAuth(mux, "GET  /break", h.HandlerBreakPage)
+	handleAuth(mux, "GET  /break/notes", h.HandlerBreakNotes)
+	handleAuth(mux, "GET  /break/notes/edit", h.HandlerBreakNotesEdit)
+	handleAuth(mux, "POST /break/notes/edit", h.HandlerBreakNotesEdit)
 	handleAuth(mux, "GET  /break/create", h.HandlerBreakCreatePage)
 	handleAuth(mux, "POST /break/save", h.HandlerBreakSave)
 	handleAuth(mux, "GET  /break/edit", h.HandlerBreakEditPage)

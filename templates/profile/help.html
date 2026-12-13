@@ -6,7 +6,7 @@
   <body>
     <div class="content-box">
       <header class="settings-header">
-        {{ if .Topic }}
+        {{ if and .Topic (not .BackToFeature) }}
           <a class="settings-header-back-button" href="{{ .HelpURL }}" aria-label="Back to Help">
             {{ template "svg_back" . }}
           </a>
@@ -29,7 +29,15 @@
             <section class="settings-section">
               <h2 class="settings-section-title">{{ .Title }}</h2>
               <div class="settings-section-card">
-                <p class="help-section-body">{{ .Body }}</p>
+                {{ if .Bullets }}
+                  <ul class="help-section-body">
+                    {{ range .Bullets }}
+                      <li>{{ . }}</li>
+                    {{ end }}
+                  </ul>
+                {{ else }}
+                  <p class="help-section-body">{{ .Body }}</p>
+                {{ end }}
               </div>
             </section>
           {{ end }}

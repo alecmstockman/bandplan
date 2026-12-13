@@ -14,6 +14,13 @@ type helpSection struct {
 	Body  string
 }
 
+func (s helpSection) Bullets() []string {
+	if !strings.Contains(s.Body, "\n") {
+		return nil
+	}
+	return strings.Split(s.Body, "\n")
+}
+
 type helpTopic struct {
 	Slug     string
 	Title    string
@@ -56,6 +63,9 @@ var helpTopics = []helpTopic{
 		Sections: []helpSection{
 			{"Build a setlist", "Create a setlist, then open it and select Add to include songs, transitions, or breaks. Select Order and drag items by their handles, then save the new order."},
 			{"Save a PDF", "Open the setlist and select Share. Choose the PDF option, select the details you want to include, then export the file."},
+			{"Setlist options", "Open the options button at the top right of a setlist to edit or delete it, depending on your permissions.\nChoose Help at the bottom of the menu to open this guide. The back button returns to your setlist."},
+			{"Check duration and pause time", "Open the setlist Info page to see the total duration and the song, transition, and break totals.\nPause Time adds up the Pause After values across all items. These pauses are already included in the duration totals; do not add Pause Time again.\nAdjust an item's Pause After value to allow extra time between items."},
+			{"View break notes", "Open a break from your setlist to see its duration, links, and notes.\nChoose View beside Notes to read the full notes. The back button returns to the break and preserves your setlist context."},
 		},
 	},
 	{
@@ -74,6 +84,7 @@ var helpTopics = []helpTopic{
 		Sections: []helpSection{
 			{"Find an upcoming event", "Open Calendar in the left sidebar under Schedule. Tap a date in the month view to see that day's schedule. Select an event from the day view to open its details."},
 			{"Change the view", "Use the calendar controls to switch between month, week, day, and list views."},
+			{"Subscribe in Google Calendar", "Open Calendar's options menu and choose Subscribe in Google Calendar.\nSelect which events and tasks to include, then generate and copy your subscription link before leaving the page.\nIn Google Calendar on a desktop browser, click + next to Other calendars, choose From URL, paste the link, and click Add calendar.\nOnce subscribed, you can also view it in the Google Calendar mobile app.\nKeep the link private: anyone with it can view the included calendar details.\nThis is a one-way subscription. Google refreshes it periodically, so changes may not appear immediately. Edits in Google Calendar do not update BandPlan."},
 		},
 	},
 	{
@@ -106,11 +117,12 @@ func NewHandler(tmpl *template.Template) *Handler {
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	data := struct {
-		BackURL  string
-		HelpURL  string
-		ReturnTo string
-		Topics   []helpTopic
-		Topic    *helpTopic
+		BackToFeature bool
+		BackURL       string
+		HelpURL       string
+		ReturnTo      string
+		Topics        []helpTopic
+		Topic         *helpTopic
 	}{
 		BackURL: "/",
 		HelpURL: "/help",
@@ -137,6 +149,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 			return
 		}
+		data.BackToFeature = data.Topic.Slug == "calendar" && data.ReturnTo == "/calendar" ||
+			data.Topic.Slug == "setlists" && data.ReturnTo != "" && returnTo.Path == "/setlist"
 	}
 
 	var page bytes.Buffer

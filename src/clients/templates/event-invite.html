@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+  <body style="margin: 0; padding: 16px; background-color: #ffffff; color: #111111; font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 1.5;">
+    <p style="margin: 0 0 16px;">Hi{{ with .Recipient.FirstName }} {{ . }}{{ end }},</p>
+    <p style="margin: 0 0 16px;">You’ve been invited to <strong>{{ .Event.Name }}</strong> with {{ .Band.Name }}.</p>
+    <p style="margin: 0 0 16px;">
+      <strong>When:</strong> {{ .When }}<br>
+      <strong>Where:</strong> {{ .Where }}
+    </p>
+    <p style="margin: 0 0 16px;"><a href="{{ .EventURL }}" style="color: #c92a2a;">View event and RSVP</a></p>
+    <p style="margin: 0;">— BandPlan</p>
+  </body>
+</html>

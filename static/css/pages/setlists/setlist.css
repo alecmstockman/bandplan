@@ -1207,3 +1207,8 @@ button:disabled {
     color: var(--text-primary);
     font-size: 20px;
 }
+
+.setlist-page-options-menu {
+    transform: none;
+    overflow-y: auto;
+}

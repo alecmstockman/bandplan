@@ -69,6 +69,61 @@ func (h Handler) HandlerBreakPage(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func (h Handler) HandlerBreakNotes(w http.ResponseWriter, r *http.Request) {
+	auth, err := HelperGetAuthContext(r)
+	if err != nil {
+		slog.Error("unable to load auth context",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
+		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	breakID := strings.TrimSpace(r.URL.Query().Get("break-id"))
+	if breakID == "" {
+		http.Error(w, "Missing break ID", http.StatusBadRequest)
+		return
+	}
+
+	breakItem, err := database.BreaksTableGetBreakByID(breakID, auth.CurrentBand.BandID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			http.NotFound(w, r)
+			return
+		}
+		slog.Error("unable to load break notes",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"break_id", breakID,
+			"error", err,
+		)
+		http.Error(w, "Unable to load break notes", http.StatusInternalServerError)
+		return
+	}
+
+	setlistID := strings.TrimSpace(r.URL.Query().Get("setlist-id"))
+	params := url.Values{"break-id": {breakID}}
+	if setlistID != "" {
+		params.Set("from", "setlist")
+		params.Set("setlist-id", setlistID)
+	}
+	data := models.BreakPageData{
+		SetlistID: setlistID,
+		BackURL:   "/break?" + params.Encode(),
+		User:      auth.User,
+		Band:      auth.CurrentBand,
+		Break:     breakItem,
+	}
+	if err := h.Tmpl.ExecuteTemplate(w, "break-notes.html", data); err != nil {
+		slog.Error("unable to render break notes",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"break_id", breakID,
+			"error", err,
+		)
+		http.Error(w, "Unable to load break notes", http.StatusInternalServerError)
+	}
+}
+
 func (h Handler) HandlerBreakCreatePage(w http.ResponseWriter, r *http.Request) {
 
 	auth, err := HelperGetAuthContext(r)

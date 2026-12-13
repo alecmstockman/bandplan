@@ -65,8 +65,13 @@ func TestHelpTopics(t *testing.T) {
 			}
 			body := html.UnescapeString(w.Body.String())
 			for _, section := range topic.Sections {
-				if !strings.Contains(body, section.Title) || !strings.Contains(body, section.Body) {
+				if !strings.Contains(body, section.Title) {
 					t.Errorf("missing section %q", section.Title)
+				}
+				for _, paragraph := range strings.Split(section.Body, "\n") {
+					if !strings.Contains(body, paragraph) {
+						t.Errorf("missing content in section %q", section.Title)
+					}
 				}
 			}
 			if !strings.Contains(body, `href="`+topic.Feature+`"`) {

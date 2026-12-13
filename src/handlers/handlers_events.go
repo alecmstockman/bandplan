@@ -973,6 +973,7 @@ func (h Handler) HandlerEventUpdate(w http.ResponseWriter, r *http.Request) {
 		EditAttendance:   editAttendance,
 	}
 
+	previousStatus := event.EventStatus
 	event, err = h.Services.EventsUpdateEvent(r.Context(), eventInput, event, band, user.UserID)
 	if err != nil {
 		if newImageID != "" {
@@ -1025,12 +1026,21 @@ func (h Handler) HandlerEventUpdate(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	notificationType := models.NotificationEventUpdated
+	notificationBody := models.NotifBodyEventUpdated
+	pushType := models.PushEventUpdated
+	if previousStatus != models.EventStatusCancelled && event.EventStatus == models.EventStatusCancelled {
+		notificationType = models.NotificationEventCancelled
+		notificationBody = models.NotifBodyEventCancelled
+		pushType = models.PushEventCancelled
+	}
+
 	notification := models.Notification{
 		BandID:     &band.BandID,
 		UserID:     user.UserID,
-		Type:       models.NotificationEventUpdated,
+		Type:       notificationType,
 		ItemID:     event.EventID,
-		Body:       models.NotifBodyEventUpdated,
+		Body:       notificationBody,
 		ParentName: event.Name,
 		DueDate:    &event.EventDate,
 		CreatedBy:  user.UserID,
@@ -1056,20 +1066,21 @@ func (h Handler) HandlerEventUpdate(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-		go func(userIDs []string) {
+		go func(userIDs []string, pushType models.PushNotifType) {
 			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.Services.SendPushToUser(ctx, userID, models.PushEventUpdated, eventID, band.BandID); err != nil {
+				if err := h.Services.SendPushToUser(ctx, userID, pushType, eventID, band.BandID); err != nil {
 					slog.Warn(
-						"unable to send event updated push",
+						"unable to send event push",
 						"user_id", userID,
+						"type", pushType,
 						"error", err,
 					)
 				}
 			}
-		}(recipientIDs)
+		}(recipientIDs, pushType)
 	}
 
 	params := url.Values{"event-id": {eventID}}

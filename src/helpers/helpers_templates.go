@@ -325,6 +325,14 @@ var funcMap = template.FuncMap{
 		return fmt.Sprintf("%d:%02d", minutes, seconds)
 	},
 
+	"setlistPauseTime": func(items []models.SetlistItem) string {
+		total := 0
+		for _, item := range items {
+			total += item.PauseAfterSeconds
+		}
+		return fmt.Sprintf("%d:%02d", total/60, total%60)
+	},
+
 	"lengthSongs": func(songs []models.SongSummary) int {
 		return len(songs)
 	},

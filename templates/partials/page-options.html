@@ -27,6 +27,11 @@
         <span>Subscribe in Google Calendar</span>
       </a>
     {{ end }}
+    {{ if eq . "Calendar" }}
+      <a class="song-popup-item bp-button" href="/help/calendar?return=/calendar">
+        <span>Help</span>
+      </a>
+    {{ end }}
   </dialog>
   <script src="/static/js/copy-link-feedback.js"></script>
   <script src="/static/js/page-options.js"></script>

@@ -82,6 +82,13 @@ type EventEmailData struct {
 	Setlist *Setlist
 }
 
+type EventInviteEmailData struct {
+	Inviter   User
+	Recipient User
+	Band      Band
+	Event     Event
+}
+
 type EventEmailShareData struct {
 	CSRFToken string
 	User      User

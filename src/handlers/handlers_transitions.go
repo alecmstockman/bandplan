@@ -72,6 +72,74 @@ func (h Handler) HandlerTransitionPage(w http.ResponseWriter, r *http.Request) {
 	return
 }
 
+func (h Handler) HandlerTransitionLyrics(w http.ResponseWriter, r *http.Request) {
+	h.handlerTransitionTextPage(w, r, "Lyrics")
+}
+
+func (h Handler) HandlerTransitionNotes(w http.ResponseWriter, r *http.Request) {
+	h.handlerTransitionTextPage(w, r, "Notes")
+}
+
+func (h Handler) handlerTransitionTextPage(w http.ResponseWriter, r *http.Request, label string) {
+	auth, err := HelperGetAuthContext(r)
+	if err != nil {
+		slog.Error("unable to load auth context",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
+		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	transitionID := strings.TrimSpace(r.URL.Query().Get("transition-id"))
+	if transitionID == "" {
+		http.Error(w, "Missing transition ID", http.StatusBadRequest)
+		return
+	}
+
+	transition, err := database.TransitionsTableGetTransitionByID(transitionID, auth.CurrentBand.BandID, auth.User.UserID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			http.NotFound(w, r)
+			return
+		}
+		slog.Error("unable to load transition text",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"transition_id", transitionID,
+			"error", err,
+		)
+		http.Error(w, "Unable to load transition", http.StatusInternalServerError)
+		return
+	}
+
+	setlistID := strings.TrimSpace(r.URL.Query().Get("setlist-id"))
+	params := url.Values{"transition-id": {transitionID}}
+	if setlistID != "" {
+		params.Set("setlist-id", setlistID)
+	}
+	data := struct {
+		models.TransitionPageData
+		Label string
+	}{
+		TransitionPageData: models.TransitionPageData{
+			SetlistID:  setlistID,
+			BackURL:    "/transition?" + params.Encode(),
+			User:       auth.User,
+			Band:       auth.CurrentBand,
+			Transition: transition,
+		},
+		Label: label,
+	}
+	if err := h.Tmpl.ExecuteTemplate(w, "transition-text.html", data); err != nil {
+		slog.Error("unable to render transition text",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"transition_id", transitionID,
+			"error", err,
+		)
+		http.Error(w, "Unable to load transition text", http.StatusInternalServerError)
+	}
+}
+
 func (h Handler) HandlerTransitionCreatePage(w http.ResponseWriter, r *http.Request) {
 
 	auth, err := HelperGetAuthContext(r)

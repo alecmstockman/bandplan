@@ -175,14 +175,7 @@
             <span class="song-display-label-full-title">Lyrics:</span>
             <a 
               class="song-display-label-full-view"
-              hx-get="/song/lyrics"
-              hx-target=".song-info-display"
-              hx-vals='{
-                "song-id": "{{ .Transition.Lyrics }}"
-              }'
-              hx-swap="outerHTML"
-              hx-push-url="true"
-              onclick="document.getElementById('left-menu').classList.remove('toggle')">
+              href="/transition/lyrics?transition-id={{ .Transition.TransitionID }}{{ with .SetlistID }}&amp;setlist-id={{ . }}{{ end }}">
               View
             </a>
             <button
@@ -207,7 +200,7 @@
         <div class="song-display-card song-display-lyrics-card">
           <div class="song-display-text-full">
             <span class="song-display-label-full-title">Notes:</span>
-            <a class="song-display-label-full-view">View</a>
+            <a class="song-display-label-full-view" href="/transition/notes?transition-id={{ .Transition.TransitionID }}{{ with .SetlistID }}&amp;setlist-id={{ . }}{{ end }}">View</a>
               <button
                 type="button"
                 class="song-display-field-copy"

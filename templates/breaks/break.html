@@ -134,7 +134,7 @@
         <div class="song-display-card song-display-lyrics-card">
           <div class="song-display-text-full">
             <span class="song-display-label-full-title">Notes:</span>
-            <a class="song-display-label-full-view">View</a>
+            <a class="song-display-label-full-view" href="/break/notes?break-id={{ .Break.BreakID }}{{ with .SetlistID }}&amp;setlist-id={{ . }}{{ end }}">View</a>
               <button
                 type="button"
                 class="song-display-field-copy"

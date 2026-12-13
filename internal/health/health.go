@@ -1,21 +1,18 @@
-package handlers
+package health
 
 import (
-	"log"
+	"log/slog"
 	"net/http"
 )
 
-func (h Handler) HandlerHealth(w http.ResponseWriter, r *http.Request) {
-	log.Println("- HandlerHealth")
-
+func Check(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
 	w.WriteHeader(http.StatusOK)
-
 	if _, err := w.Write([]byte("ok")); err != nil {
-		log.Println("Unable to write health-check response:", err)
+		slog.Error("unable to write health-check response", "error", err)
 	}
 }

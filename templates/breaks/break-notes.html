@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+  {{ template "head" . }}
+  <body>
+    <div class="content-box">
+      <header id="page-primary-header" class="song-text-header">
+        <a
+          id="page-primary-header-back"
+          class="bp-button"
+          href="{{ .BackURL }}"
+          aria-label="Back to break">
+          {{ template "svg_back" . }}
+        </a>
+        <h1>Notes</h1>
+        <div id="page-primary-header-right">
+          {{ if .User.Permissions.EditSetlists }}
+            <a class="page-header-button bp-button"
+              href="/break/notes/edit?break-id={{ .Break.BreakID }}{{ with .SetlistID }}&amp;setlist-id={{ . }}{{ end }}"
+              aria-label="Edit Notes">{{ template "svg_edit" . }}</a>
+          {{ end }}
+        </div>
+      </header>
+      <main class="lyrics-page">
+        <h2 class="song-text-song-title">{{ .Break.Title }}</h2>
+        <div class="lyrics-lyric-box">{{ linkifyNotes .Break.Notes }}</div>
+      </main>
+    </div>
+  </body>
+</html>

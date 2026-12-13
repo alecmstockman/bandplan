@@ -911,54 +911,6 @@ func (h Handler) HandlerUserAgreement(w http.ResponseWriter, r *http.Request) {
 	return
 }
 
-func (h Handler) HandlerTermsPage(w http.ResponseWriter, r *http.Request) {
-	err := h.Tmpl.ExecuteTemplate(w, "terms.html", nil)
-	if err != nil {
-		slog.Error("unable to render terms page",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-		http.Error(
-			w,
-			"Unable to load page",
-			http.StatusInternalServerError,
-		)
-	}
-	return
-}
-
-func (h Handler) HandlerDownloadInstructions(w http.ResponseWriter, r *http.Request) {
-	err := h.Tmpl.ExecuteTemplate(w, "webapp-instructions.html", nil)
-	if err != nil {
-		slog.Error("unable to render webapp-instructions.html",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-		http.Error(
-			w,
-			"Unable to load page",
-			http.StatusInternalServerError,
-		)
-	}
-	return
-}
-
-func (h Handler) HandlerPrivacyPage(w http.ResponseWriter, r *http.Request) {
-
-	err := h.Tmpl.ExecuteTemplate(w, "privacy.html", nil)
-	if err != nil {
-		slog.Error(
-			"unable to load privacy.html",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "Unable to load privacy page", http.StatusInternalServerError)
-		return
-	}
-}
-
 func (h Handler) HandlerCreateAccessCode(w http.ResponseWriter, r *http.Request) {
 	slog.Debug("HandlerCreateAccessCode", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
 
