@@ -242,11 +242,12 @@ type ChecklistItemPage struct {
 }
 
 type Checklist struct {
-	ID          int
-	ChecklistID string
-	UserID      *string
-	BandID      *string
-	IsTemplate  bool
+	ID               int
+	ChecklistID      string
+	UserID           *string
+	BandID           *string
+	IsTemplate       bool
+	SourceTemplateID *string
 
 	Name           string
 	Description    string

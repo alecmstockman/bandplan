@@ -109,13 +109,13 @@
         {{ end }}
       {{ end }}
 
-      {{ if or .Event.TodoListName .Event.ChecklistName }}
+      {{ if or .Event.TodoListName .Checklists }}
         <p style="margin: 18px 0 6px; font-weight: bold; text-decoration: underline;">Attached Lists</p>
         {{ if .Event.TodoListName }}
           <p style="margin: 0 0 4px;"><strong>To-do List:</strong> {{ .Event.TodoListName }}</p>
         {{ end }}
-        {{ if .Event.ChecklistName }}
-          <p style="margin: 0 0 4px;"><strong>Checklist:</strong> {{ .Event.ChecklistName }}</p>
+        {{ range .Checklists }}
+          <p style="margin: 0 0 4px;"><strong>Checklist:</strong> {{ .Name }} ({{ .CompletedCount }}/{{ .ItemCount }})</p>
         {{ end }}
       {{ end }}
 

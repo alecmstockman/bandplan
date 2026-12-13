@@ -1,0 +1,131 @@
+{{ define "event-checklist-create-picker" }}
+  <section class="event-checklist-picker">
+    <h3>Checklists from Templates</h3>
+    {{ if and .User.Permissions.EditEvents .User.Permissions.CreateTodos }}
+      {{ if .Checklists }}
+        <p>Each event occurrence gets fresh, unchecked copies. Names are optional.</p>
+        <div id="event-checklist-picker-rows"></div>
+        <template id="event-checklist-picker-row">
+          <div class="event-checklist-picker-row">
+            <label>Template
+              <select class="event-field-row-input" name="event-checklist-template" required>
+                <option value="">Choose a template</option>
+                {{ range .Checklists }}<option value="{{ .ChecklistID }}">{{ .Name }}</option>{{ end }}
+              </select>
+            </label>
+            <label>Checklist name
+              <input class="event-field-row-input" name="event-checklist-name" maxlength="120" placeholder="Use template name">
+            </label>
+            <button class="bp-button" type="button" onclick="this.closest('.event-checklist-picker-row').remove()">Remove</button>
+          </div>
+        </template>
+        <button id="event-add-template-row" class="bp-button" type="button">Add from Template</button>
+        <script>
+          (() => {
+            const rows = document.getElementById("event-checklist-picker-rows")
+            const template = document.getElementById("event-checklist-picker-row")
+            document.getElementById("event-add-template-row").addEventListener("click", () => {
+              if (rows.children.length >= 32) return
+              rows.appendChild(template.content.cloneNode(true))
+            })
+          })()
+        </script>
+      {{ else }}
+        <p>No band templates yet. <a href="/checklists?view=templates">Create a checklist template</a> first.</p>
+      {{ end }}
+    {{ else }}
+      <p>Adding checklists requires event-edit and checklist-create permission.</p>
+    {{ end }}
+  </section>
+{{ end }}
+
+{{ define "event-checklists" }}
+  <section id="event-checklists" class="event-display-card">
+    <h3>Checklists</h3>
+    <ul class="event-checklist-list">
+      {{ range .EventChecklists }}
+        <li class="event-checklist-entry">
+          <a class="event-link" href="/checklist?checklist-id={{ .ChecklistID }}&return={{ urlquery (printf "/event?event-id=%s" $.Event.EventID) }}">
+            <span>{{ .Name }}</span>
+            <span class="event-checklist-progress">{{ .CompletedCount }}/{{ .ItemCount }}{{ if .IsComplete }} · Completed{{ end }}</span>
+          </a>
+          {{ if and $.User.Permissions.EditEvents $.User.Permissions.DeleteTodos }}
+            <form method="post" action="/event/checklists/delete" onsubmit="return confirm('Permanently delete this checklist and all its items? This does not delete the template or checklists on other events.')">
+              <input type="hidden" name="gorilla.csrf.Token" value="{{ $.CSRFToken }}">
+              <input type="hidden" name="event-id" value="{{ $.Event.EventID }}">
+              <input type="hidden" name="checklist-id" value="{{ .ChecklistID }}">
+              <button class="bp-button danger" type="submit">Delete Checklist</button>
+            </form>
+          {{ end }}
+        </li>
+      {{ else }}
+        <li>No checklists attached yet.</li>
+      {{ end }}
+    </ul>
+
+    {{ if and .User.Permissions.EditEvents .User.Permissions.CreateTodos }}
+      <details class="event-checklist-add">
+        <summary>Add from Template</summary>
+        {{ if .Checklists }}
+          <form class="event-checklist-form" method="post" action="/event/checklists/add">
+            <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
+            <input type="hidden" name="event-id" value="{{ .Event.EventID }}">
+            <label>Template
+              <select class="event-field-row-input" name="template-id" required>
+                <option value="">Choose a template</option>
+                {{ range .Checklists }}<option value="{{ .ChecklistID }}">{{ .Name }}</option>{{ end }}
+              </select>
+            </label>
+            <label>Checklist name
+              <input class="event-field-row-input" name="checklist-name" maxlength="120" placeholder="Use template name">
+            </label>
+            {{ if .Event.SeriesID }}
+              <label>Apply to
+                <select class="event-field-row-input" name="scope">
+                  <option value="this">This event only</option>
+                  <option value="future">This and future events</option>
+                  <option value="all">Entire series</option>
+                </select>
+              </label>
+              <p>Series changes skip past, completed, and cancelled events. Newly generated occurrences use the latest template contents.</p>
+            {{ end }}
+            <button class="bp-button" type="submit">Create Checklist Copies</button>
+          </form>
+        {{ else }}
+          <p>No band templates available. <a href="/checklists?view=templates">Manage templates</a>.</p>
+        {{ end }}
+      </details>
+    {{ end }}
+
+    {{ if .SeriesChecklistTemplates }}
+      <details class="event-checklist-add">
+        <summary>Templates for New Series Occurrences</summary>
+        <p>Stopping a template preserves every checklist already created. Delete individual checklists separately.</p>
+        <ul class="event-checklist-list">
+          {{ range .SeriesChecklistTemplates }}
+            <li class="event-checklist-entry">
+              <div>
+                <strong>{{ if .Name }}{{ .Name }}{{ else }}{{ .TemplateName }}{{ end }}</strong>
+                <small>From {{ .TemplateName }}{{ with .StartsOn }} · From {{ .Format "Jan 2, 2006" }}{{ end }}{{ with .EndsBefore }} · Stops before {{ .Format "Jan 2, 2006" }}{{ end }}</small>
+              </div>
+              {{ if and $.User.Permissions.EditEvents $.User.Permissions.EditTodos }}
+                <form class="event-checklist-form" method="post" action="/event/checklists/template/remove" onsubmit="return confirm('Stop creating copies from this template? Existing checklists will be preserved.')">
+                  <input type="hidden" name="gorilla.csrf.Token" value="{{ $.CSRFToken }}">
+                  <input type="hidden" name="event-id" value="{{ $.Event.EventID }}">
+                  <input type="hidden" name="attachment-id" value="{{ .AttachmentID }}">
+                  <label>Stop using template
+                    <select class="event-field-row-input" name="scope">
+                      <option value="future">From this event onward</option>
+                      <option value="all">For the entire series</option>
+                    </select>
+                  </label>
+                  <button class="bp-button" type="submit">Stop Using Template</button>
+                </form>
+              {{ end }}
+            </li>
+          {{ end }}
+        </ul>
+      </details>
+    {{ end }}
+  </section>
+{{ end }}

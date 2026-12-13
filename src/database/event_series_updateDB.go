@@ -22,7 +22,6 @@ type eventSeriesOccurrence struct {
 	CreatedAt    time.Time
 	CreatedBy    string
 	TodoListID   string
-	ChecklistID  string
 }
 
 func EventsTableUpdateEventSeries(
@@ -38,6 +37,9 @@ func EventsTableUpdateEventSeries(
 		return models.Event{}, fmt.Errorf("EventsTableUpdateEventSeries - begin: %w", err)
 	}
 	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, original.SeriesID); err != nil {
+		return models.Event{}, err
+	}
 
 	rows, err := tx.QueryContext(ctx, `
 		SELECT
@@ -47,8 +49,7 @@ func EventsTableUpdateEventSeries(
 			er.recurrence_id,
 			e.created_at,
 			e.created_by,
-			COALESCE(e.todo_list_id, ''),
-			COALESCE(e.checklist_id, '')
+			COALESCE(e.todo_list_id, '')
 		FROM events e
 		JOIN event_recurrence er
 			ON er.event_id = e.event_id
@@ -73,7 +74,6 @@ func EventsTableUpdateEventSeries(
 			&occurrence.CreatedAt,
 			&occurrence.CreatedBy,
 			&occurrence.TodoListID,
-			&occurrence.ChecklistID,
 		); err != nil {
 			rows.Close()
 			return models.Event{}, fmt.Errorf("EventsTableUpdateEventSeries - scan series: %w", err)
@@ -104,6 +104,17 @@ func EventsTableUpdateEventSeries(
 		affected = series[targetIndex:]
 		desiredTargetIndex = 0
 		seriesID = uuid.NewString()
+		// Carry configuration forward when an event edit splits a series.
+		if target.Recurrence != models.EventRecurrenceNone {
+			if _, err := tx.ExecContext(ctx, `
+			INSERT INTO event_series_checklist_templates
+				(attachment_id, band_id, series_id, template_id, name, starts_on, ends_before, created_by)
+			SELECT gen_random_uuid()::text, band_id, $1, template_id, name, starts_on, ends_before, $2
+			FROM event_series_checklist_templates WHERE band_id = $3 AND series_id = $4
+			`, seriesID, target.UpdatedBy, target.BandID, original.SeriesID); err != nil {
+				return models.Event{}, err
+			}
+		}
 	}
 
 	desiredCount := len(affected)
@@ -210,7 +221,6 @@ func EventsTableUpdateEventSeries(
 		if isTarget {
 			event.Slug = target.Slug
 			event.TodoListID = target.TodoListID
-			event.ChecklistID = target.ChecklistID
 		} else {
 			if isNew || nameChanged {
 				event.Slug = fmt.Sprintf("%s-%s", target.Slug, occurrence.EventID[:8])
@@ -219,10 +229,8 @@ func EventsTableUpdateEventSeries(
 			}
 			if isNew {
 				event.TodoListID = ""
-				event.ChecklistID = ""
 			} else {
 				event.TodoListID = occurrence.TodoListID
-				event.ChecklistID = occurrence.ChecklistID
 			}
 		}
 
@@ -236,6 +244,11 @@ func EventsTableUpdateEventSeries(
 		}
 		if err != nil {
 			return models.Event{}, fmt.Errorf("EventsTableUpdateEventSeries - save occurrence: %w", err)
+		}
+		if isNew {
+			if err := createNewOccurrenceChecklists(tx, event, target.UpdatedBy); err != nil {
+				return models.Event{}, fmt.Errorf("create occurrence checklists: %w", err)
+			}
 		}
 
 		updatedIDs = append(updatedIDs, event.EventID)

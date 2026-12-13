@@ -15,17 +15,23 @@ func EventsTableCreateEvent(event models.Event) (models.Event, error) {
 	}
 	defer tx.Rollback()
 
+	var created []models.Event
 	if event.Recurrence != models.EventRecurrenceNone && event.RecurrenceCount > 0 {
 		events, createErr := eventsTableCreateRecurringEvent(tx, event)
 		if createErr != nil {
 			return models.Event{}, createErr
 		}
 		event = events[0]
+		created = events
 	} else {
 		event, err = eventsTableCreateEvent(tx, event)
 		if err != nil {
 			return models.Event{}, err
 		}
+		created = []models.Event{event}
+	}
+	if err := createInitialEventChecklists(tx, created); err != nil {
+		return models.Event{}, err
 	}
 
 	if err := tx.Commit(); err != nil {
@@ -81,7 +87,6 @@ func eventsTableCreateEvent(db eventQueryRower, event models.Event) (models.Even
 			ticket_link,
 			setlist_id,
 			todo_list_id,
-			checklist_id,
 			notes,
 			link_one_name,
 			link_one,
@@ -99,8 +104,8 @@ func eventsTableCreateEvent(db eventQueryRower, event models.Event) (models.Even
 			$11, $12, $13, $14, $15, $16, $17, $18, $19, $20,
 			$21, $22, $23, $24, $25, $26, $27, $28, NULLIF($29, '')::NUMERIC,
 			NULLIF($30, '')::NUMERIC, $31, NULLIF($32, ''), NULLIF($33, ''),
-			NULLIF($34, ''), $35, $36, $37, $38, $39, $40, $41, $42,
-			$43, $44, $45, $46
+			$34, $35, $36, $37, $38, $39, $40, $41,
+			$42, $43, $44, $45
 		)
 		RETURNING id, created_at, updated_at
 	`
@@ -147,7 +152,6 @@ func eventsTableCreateEvent(db eventQueryRower, event models.Event) (models.Even
 		event.TicketLink,
 		event.SetlistID,
 		event.TodoListID,
-		event.ChecklistID,
 		event.Notes,
 		event.LinkOneName,
 		event.LinkOne,
@@ -193,7 +197,7 @@ func eventsTableCreateRecurringEvent(db eventQueryer, event models.Event) ([]mod
 			SELECT
 				n,
 				CASE WHEN n = 0 THEN $1 ELSE gen_random_uuid()::text END AS event_id,
-				CASE WHEN n = 0 THEN $44 ELSE gen_random_uuid()::text END AS recurrence_id,
+				CASE WHEN n = 0 THEN $43 ELSE gen_random_uuid()::text END AS recurrence_id,
 				CASE $11::text
 					WHEN 'daily' THEN n * INTERVAL '1 day'
 					WHEN 'weekly' THEN n * INTERVAL '1 week'
@@ -202,7 +206,7 @@ func eventsTableCreateRecurringEvent(db eventQueryer, event models.Event) ([]mod
 					WHEN 'yearly' THEN n * INTERVAL '1 year'
 					ELSE INTERVAL '0'
 				END AS recurrence_offset
-			FROM generate_series(0, $43::integer - 1) AS occurrence(n)
+			FROM generate_series(0, $42::integer - 1) AS occurrence(n)
 		),
 		occurrences AS (
 			SELECT
@@ -251,7 +255,6 @@ func eventsTableCreateRecurringEvent(db eventQueryer, event models.Event) ([]mod
 				ticket_link,
 				setlist_id,
 				todo_list_id,
-				checklist_id,
 				notes,
 				link_one_name,
 				link_one,
@@ -317,7 +320,7 @@ func eventsTableCreateRecurringEvent(db eventQueryer, event models.Event) ([]mod
 				$31,
 				NULLIF($32, ''),
 				CASE WHEN o.n = 0 THEN NULLIF($33, '') ELSE NULL END,
-				CASE WHEN o.n = 0 THEN NULLIF($34, '') ELSE NULL END,
+				$34,
 				$35,
 				$36,
 				$37,
@@ -325,7 +328,10 @@ func eventsTableCreateRecurringEvent(db eventQueryer, event models.Event) ([]mod
 				$39,
 				$40,
 				$41,
-				$42,
+				CASE
+					WHEN $45::timestamptz IS NULL THEN NULL
+					ELSE (($45::timestamptz AT TIME ZONE $16) + o.recurrence_offset) AT TIME ZONE $16
+				END,
 				CASE
 					WHEN $46::timestamptz IS NULL THEN NULL
 					ELSE (($46::timestamptz AT TIME ZONE $16) + o.recurrence_offset) AT TIME ZONE $16
@@ -337,10 +343,6 @@ func eventsTableCreateRecurringEvent(db eventQueryer, event models.Event) ([]mod
 				CASE
 					WHEN $48::timestamptz IS NULL THEN NULL
 					ELSE (($48::timestamptz AT TIME ZONE $16) + o.recurrence_offset) AT TIME ZONE $16
-				END,
-				CASE
-					WHEN $49::timestamptz IS NULL THEN NULL
-					ELSE (($49::timestamptz AT TIME ZONE $16) + o.recurrence_offset) AT TIME ZONE $16
 				END
 			FROM occurrences o
 			RETURNING
@@ -375,12 +377,12 @@ func eventsTableCreateRecurringEvent(db eventQueryer, event models.Event) ([]mod
 			SELECT
 				$2,
 				o.recurrence_id,
-				$45,
+				$44,
 				o.event_id,
 				$11,
-				$43,
-				$41,
-				$42
+				$42,
+				$40,
+				$41
 			FROM occurrences o
 			JOIN inserted_events ie ON ie.event_id = o.event_id
 			RETURNING event_id
@@ -451,7 +453,6 @@ func eventsTableCreateRecurringEvent(db eventQueryer, event models.Event) ([]mod
 		event.TicketLink,
 		event.SetlistID,
 		event.TodoListID,
-		event.ChecklistID,
 		event.Notes,
 		event.LinkOneName,
 		event.LinkOne,
@@ -967,8 +968,6 @@ func EventsTableGetEventByEventIDAndBandID(eventID, bandID string) (models.Event
 			COALESCE(e.setlist_id, ''),
 			COALESCE(e.todo_list_id, ''),
 			COALESCE(tl.name, ''),
-			COALESCE(e.checklist_id, ''),
-			COALESCE(cl.name, ''),
 			COALESCE(e.notes, ''),
 			COALESCE(e.link_one_name, ''),
 			COALESCE(e.link_one, ''),
@@ -988,8 +987,6 @@ func EventsTableGetEventByEventIDAndBandID(eventID, bandID string) (models.Event
 			AND s.band_id = e.band_id
 		LEFT JOIN todo_lists tl
 			ON tl.todo_list_id = e.todo_list_id
-		LEFT JOIN checklist_lists cl
-			ON cl.checklist_id = e.checklist_id
 		WHERE e.event_id = $1
 			AND e.band_id = $2
 	`
@@ -1043,8 +1040,6 @@ func EventsTableGetEventByEventIDAndBandID(eventID, bandID string) (models.Event
 		&event.SetlistID,
 		&event.TodoListID,
 		&event.TodoListName,
-		&event.ChecklistID,
-		&event.ChecklistName,
 		&event.Notes,
 		&event.LinkOneName,
 		&event.LinkOne,
@@ -1138,21 +1133,20 @@ func eventsTableUpdateEvent(db eventQueryRower, event models.Event) (models.Even
 			ticket_link = $29,
 			setlist_id = NULLIF($30, ''),
 			todo_list_id = NULLIF($31, ''),
-			checklist_id = NULLIF($32, ''),
-			notes = $33,
-			link_one_name = $34,
-			link_one = $35,
-			link_two_name = $36,
-			link_two = $37,
-			event_status = $38,
+			notes = $32,
+			link_one_name = $33,
+			link_one = $34,
+			link_two_name = $35,
+			link_two = $36,
+			event_status = $37,
 			updated_at = CURRENT_TIMESTAMP,
-			updated_by = $39,
-			load_up_time = $42,
-			door_time = $43,
-			load_out_time = $44,
-			call_time = $45
-		WHERE event_id = $40
-			AND band_id = $41
+			updated_by = $38,
+			load_up_time = $41,
+			door_time = $42,
+			load_out_time = $43,
+			call_time = $44
+		WHERE event_id = $39
+			AND band_id = $40
 		RETURNING id, created_at, updated_at
 	`
 
@@ -1196,7 +1190,6 @@ func eventsTableUpdateEvent(db eventQueryRower, event models.Event) (models.Even
 		event.TicketLink,
 		event.SetlistID,
 		event.TodoListID,
-		event.ChecklistID,
 		event.Notes,
 		event.LinkOneName,
 		event.LinkOne,

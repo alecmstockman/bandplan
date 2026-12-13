@@ -32,9 +32,9 @@ type CreateEventInput struct {
 	Recurrence      models.EventRecurrence
 	RecurrenceCount string
 
-	SetlistID   string
-	TodoListID  string
-	ChecklistID string
+	SetlistID          string
+	TodoListID         string
+	ChecklistTemplates []models.EventChecklistTemplate
 
 	SetLocation        string
 	LoadUpDate         string
@@ -144,7 +144,7 @@ func (s *Service) EventCreatePage(ctx context.Context, userID string, band model
 		return models.EventCreatePageData{}, fmt.Errorf("load event-create todo lists: %w", err)
 	}
 
-	checklists, err := database.ChecklistListsTableGetChecklists(userID, band.BandID)
+	checklists, err := database.EventChecklistTemplatesGetBand(band.BandID)
 	if err != nil {
 		return models.EventCreatePageData{}, fmt.Errorf("load event-create checklists: %w", err)
 	}
@@ -311,19 +311,8 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 		}
 	}
 
-	checklistID := strings.TrimSpace(event.ChecklistID)
-	if checklistID != "" {
-		_, err := database.ChecklistListsTableGetChecklistByID(checklistID, userID, band.BandID)
-		if errors.Is(err, database.ErrChecklistNotFound) {
-			return models.Event{}, &EventValidationError{
-				Field:   "event-checklist",
-				Message: "Invalid checklist",
-				Err:     err,
-			}
-		}
-		if err != nil {
-			return models.Event{}, fmt.Errorf("validate event checklist: %w", err)
-		}
+	if err := validateEventChecklistTemplates(event.ChecklistTemplates, userID, band.BandID); err != nil {
+		return models.Event{}, err
 	}
 
 	if len([]rune(event.VenueName)) > eventVenueNameMaxLength {
@@ -567,9 +556,9 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 		Recurrence:      validatedRecurrence,
 		RecurrenceCount: recurrenceCount,
 
-		SetlistID:   setlistID,
-		TodoListID:  todoListID,
-		ChecklistID: checklistID,
+		SetlistID:          setlistID,
+		TodoListID:         todoListID,
+		ChecklistTemplates: event.ChecklistTemplates,
 
 		VenueName:  event.VenueName,
 		AddressOne: event.AddressOne,
@@ -670,7 +659,7 @@ func (s *Service) EventEditPage(ctx context.Context, userID, eventID string, ban
 		return models.EventEditPageData{}, fmt.Errorf("load event-edit todo lists: %w", err)
 	}
 
-	checklists, err := database.ChecklistListsTableGetChecklists(userID, band.BandID)
+	checklists, err := database.EventChecklistTemplatesGetBand(band.BandID)
 	if err != nil {
 		return models.EventEditPageData{}, fmt.Errorf("load event-edit checklists: %w", err)
 	}
@@ -858,21 +847,6 @@ func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput,
 		}
 		if err != nil {
 			return models.Event{}, fmt.Errorf("validate event todo list: %w", err)
-		}
-	}
-
-	checklistID := strings.TrimSpace(event.ChecklistID)
-	if checklistID != "" {
-		_, err := database.ChecklistListsTableGetChecklistByID(checklistID, userID, band.BandID)
-		if errors.Is(err, database.ErrChecklistNotFound) {
-			return models.Event{}, &EventValidationError{
-				Field:   "event-checklist",
-				Message: "Invalid checklist",
-				Err:     err,
-			}
-		}
-		if err != nil {
-			return models.Event{}, fmt.Errorf("validate event checklist: %w", err)
 		}
 	}
 
@@ -1143,7 +1117,6 @@ func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput,
 
 	updatedEvent.SetlistID = setlistID
 	updatedEvent.TodoListID = todoListID
-	updatedEvent.ChecklistID = checklistID
 
 	updatedEvent.VenueName = event.VenueName
 	updatedEvent.AddressOne = event.AddressOne

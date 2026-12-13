@@ -318,16 +318,8 @@
               </div>
 
               <div class="event-create-time-row">
-                <label class="event-create-time-label" for="event-checklist">Checklist: </label>
-                <select
-                  id="event-checklist"
-                  class="event-field-row-input event-create-timezone-select"
-                  name="event-checklist">
-                  <option value="" {{ if not .Event.ChecklistID }}selected{{ end }}>None</option>
-                  {{ range .Checklists }}
-                    <option value="{{ .ChecklistID }}" {{ if eq $.Event.ChecklistID .ChecklistID }}selected{{ end }}>{{ .Name }}</option>
-                  {{ end }}
-                </select>
+                <span class="event-create-time-label">Checklists:</span>
+                <a class="event-link" href="/event?event-id={{ .Event.EventID }}#event-checklists">Manage checklists on the event page</a>
               </div>
 
               <div class="card-divider-horizontal"></div>

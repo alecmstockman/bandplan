@@ -205,6 +205,11 @@ func (h Handler) HandlerEventSave(w http.ResponseWriter, r *http.Request) {
 	}
 	defer r.MultipartForm.RemoveAll()
 
+	checklistTemplates := readEventChecklistTemplates(r)
+	if len(checklistTemplates) > 0 && (!user.Permissions.EditEvents || !user.Permissions.CreateTodos) {
+		http.Error(w, "Adding checklists requires event-edit and checklist-create permission", http.StatusForbidden)
+		return
+	}
 	inviteeIDs, ok := readEventInvitees(w, r, user.UserID, band.BandID, user.UserID, r.PostFormValue("invite-band") == "true")
 	if !ok {
 		return
@@ -261,7 +266,8 @@ func (h Handler) HandlerEventSave(w http.ResponseWriter, r *http.Request) {
 	}
 
 	eventInput := services.CreateEventInput{
-		Name: strings.TrimSpace(r.FormValue("event-name")),
+		ChecklistTemplates: checklistTemplates,
+		Name:               strings.TrimSpace(r.FormValue("event-name")),
 
 		ImageID:   imageID,
 		ImagePath: imagePath,
@@ -278,9 +284,8 @@ func (h Handler) HandlerEventSave(w http.ResponseWriter, r *http.Request) {
 		Recurrence:      models.EventRecurrence(strings.TrimSpace(r.FormValue("event-recurrence"))),
 		RecurrenceCount: strings.TrimSpace(r.FormValue("event-recurrence-count")),
 
-		SetlistID:   strings.TrimSpace(r.FormValue("event-setlist")),
-		TodoListID:  strings.TrimSpace(r.FormValue("event-todo-list")),
-		ChecklistID: strings.TrimSpace(r.FormValue("event-checklist")),
+		SetlistID:  strings.TrimSpace(r.FormValue("event-setlist")),
+		TodoListID: strings.TrimSpace(r.FormValue("event-todo-list")),
 
 		SetLocation:        strings.TrimSpace(r.FormValue("event-set-location")),
 		LoadInTime:         strings.TrimSpace(r.FormValue("event-load-in-time")),
@@ -329,6 +334,14 @@ func (h Handler) HandlerEventSave(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
+		if errors.Is(err, database.ErrEventChecklistForbidden) {
+			http.Error(w, database.ErrEventChecklistForbidden.Error(), http.StatusForbidden)
+			return
+		}
+		if errors.Is(err, database.ErrInvalidEventChecklist) {
+			http.Error(w, "A selected band template is no longer available", http.StatusBadRequest)
+			return
+		}
 		var validationErr *services.EventValidationError
 
 		if errors.As(err, &validationErr) {
@@ -613,6 +626,18 @@ func (h Handler) HandlerEventPage(w http.ResponseWriter, r *http.Request) {
 		CurrentAttendance: currentAttendance,
 		ConfirmedCount:    confirmedCount,
 		AttendanceCount:   len(attendance),
+	}
+	data.EventChecklists, err = database.EventChecklistsGet(eventID, band.BandID)
+	if err == nil {
+		data.Checklists, err = database.EventChecklistTemplatesGetBand(band.BandID)
+	}
+	if err == nil && event.SeriesID != "" {
+		data.SeriesChecklistTemplates, err = database.EventSeriesChecklistTemplatesGet(band.BandID, event.SeriesID)
+	}
+	if err != nil {
+		slog.Error("unable to load event checklists", "event_id", eventID, "error", err)
+		http.Error(w, "Unable to load event checklists", http.StatusInternalServerError)
+		return
 	}
 
 	if returnTo == "calendar" {
@@ -931,9 +956,8 @@ func (h Handler) HandlerEventUpdate(w http.ResponseWriter, r *http.Request) {
 			Recurrence:      models.EventRecurrence(strings.TrimSpace(r.FormValue("event-recurrence"))),
 			RecurrenceCount: strings.TrimSpace(r.FormValue("event-recurrence-count")),
 
-			SetlistID:   strings.TrimSpace(r.FormValue("event-setlist")),
-			TodoListID:  strings.TrimSpace(r.FormValue("event-todo-list")),
-			ChecklistID: strings.TrimSpace(r.FormValue("event-checklist")),
+			SetlistID:  strings.TrimSpace(r.FormValue("event-setlist")),
+			TodoListID: strings.TrimSpace(r.FormValue("event-todo-list")),
 
 			SetLocation:        strings.TrimSpace(r.FormValue("event-set-location")),
 			LoadInTime:         strings.TrimSpace(r.FormValue("event-load-in-time")),
@@ -988,6 +1012,14 @@ func (h Handler) HandlerEventUpdate(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
+		if errors.Is(err, database.ErrEventChecklistForbidden) {
+			http.Error(w, database.ErrEventChecklistForbidden.Error(), http.StatusForbidden)
+			return
+		}
+		if errors.Is(err, database.ErrInvalidEventChecklist) {
+			http.Error(w, "A selected band template is no longer available", http.StatusBadRequest)
+			return
+		}
 		var validationErr *services.EventValidationError
 		if errors.As(err, &validationErr) {
 			http.Error(w, validationErr.Message, http.StatusBadRequest)
@@ -1420,12 +1452,19 @@ func (h Handler) HandlerEventShareEmail(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	checklists, err := database.EventChecklistsGet(event.EventID, bandDB.BandID)
+	if err != nil {
+		slog.Error("unable to load event email checklists", "event_id", event.EventID, "error", err)
+		http.Error(w, "Unable to load event checklists", http.StatusInternalServerError)
+		return
+	}
 	data := models.EventEmailData{
-		User:    user,
-		Band:    bandDB,
-		Emails:  emails,
-		Event:   event,
-		Setlist: setlist,
+		Checklists: checklists,
+		User:       user,
+		Band:       bandDB,
+		Emails:     emails,
+		Event:      event,
+		Setlist:    setlist,
 	}
 
 	if err := clients.SendEventEmail(data); err != nil {

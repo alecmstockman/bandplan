@@ -75,11 +75,12 @@ type EventsPageData struct {
 }
 
 type EventEmailData struct {
-	User    User
-	Band    Band
-	Emails  []string
-	Event   Event
-	Setlist *Setlist
+	Checklists []Checklist
+	User       User
+	Band       Band
+	Emails     []string
+	Event      Event
+	Setlist    *Setlist
 }
 
 type EventInviteEmailData struct {
@@ -98,21 +99,32 @@ type EventEmailShareData struct {
 }
 
 type EventPageData struct {
-	CSRFToken         string
-	BackURL           string
-	User              User
-	Band              Band
-	Event             Event
-	Setlists          []Setlist
-	TodoLists         []ToDoList
-	Checklists        []Checklist
-	Time              time.Time
-	Notifications     []Notification
-	GoogleCalendarURL string
-	Attendance        []EventAttendance
-	CurrentAttendance *EventAttendance
-	ConfirmedCount    int
-	AttendanceCount   int
+	EventChecklists          []Checklist
+	SeriesChecklistTemplates []EventChecklistTemplate
+	CSRFToken                string
+	BackURL                  string
+	User                     User
+	Band                     Band
+	Event                    Event
+	Setlists                 []Setlist
+	TodoLists                []ToDoList
+	Checklists               []Checklist
+	Time                     time.Time
+	Notifications            []Notification
+	GoogleCalendarURL        string
+	Attendance               []EventAttendance
+	CurrentAttendance        *EventAttendance
+	ConfirmedCount           int
+	AttendanceCount          int
+}
+
+type EventChecklistTemplate struct {
+	AttachmentID string
+	TemplateID   string
+	TemplateName string
+	Name         string
+	StartsOn     *time.Time
+	EndsBefore   *time.Time
 }
 
 type EventCreatePageData struct {
@@ -240,13 +252,12 @@ type Event struct {
 	TicketPrice        string `json:"ticket_price"`
 	TicketLink         string `json:"ticket_link"`
 
-	SetlistID     string `json:"setlist_id"`
-	SetlistName   string `json:"setlist_name"`
-	TodoListID    string `json:"todo_list_id"`
-	TodoListName  string `json:"todo_list_name"`
-	ChecklistID   string `json:"checklist_id"`
-	ChecklistName string `json:"checklist_name"`
-	Notes         string `json:"notes"`
+	SetlistID          string                   `json:"setlist_id"`
+	SetlistName        string                   `json:"setlist_name"`
+	TodoListID         string                   `json:"todo_list_id"`
+	TodoListName       string                   `json:"todo_list_name"`
+	ChecklistTemplates []EventChecklistTemplate `json:"-"`
+	Notes              string                   `json:"notes"`
 
 	LinkOneName string `json:"link_one_name"`
 	LinkOne     string `json:"link_one"`

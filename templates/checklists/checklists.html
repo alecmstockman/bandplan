@@ -56,7 +56,7 @@
                    data-is-template="{{ .IsTemplate }}"
                   data-can-edit="{{ or .UserID $.User.Permissions.EditTodos }}"
                   data-can-create="{{ or .UserID $.User.Permissions.CreateTodos }}"
-                  data-can-delete="{{ or .UserID $.User.Permissions.DeleteTodos }}"
+                   data-can-delete="{{ and (or .UserID $.User.Permissions.DeleteTodos) (or (not .EventID) $.User.Permissions.EditEvents) }}"
                   aria-label="Options for {{ .Name }}">
                   {{ template "svg_options" . }}
                 </button>

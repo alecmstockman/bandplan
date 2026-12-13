@@ -58,7 +58,8 @@ func ChecklistListsTableCreateChecklist(checklist models.Checklist, requesterUse
 			due_timezone,
 			created_by,
 			updated_by,
-			is_template
+			is_template,
+			source_template_id
 		)
 		SELECT
 			$1,
@@ -75,7 +76,8 @@ func ChecklistListsTableCreateChecklist(checklist models.Checklist, requesterUse
 			NULLIF($12::text, ''),
 			$13,
 			$13,
-			$15
+			$15,
+			NULLIF($16, '')
 		WHERE EXISTS (
 			SELECT 1
 			FROM band_members requester
@@ -150,6 +152,7 @@ func ChecklistListsTableCreateChecklist(checklist models.Checklist, requesterUse
 		requesterUserID,
 		currentBandID,
 		checklist.IsTemplate,
+		sourceID,
 	)
 	if err != nil {
 		return fmt.Errorf("ChecklistListsTableCreateChecklist - create checklist:  %w", err)
@@ -196,6 +199,7 @@ func ChecklistListsTableGetChecklists(userID, bandID string) ([]models.Checklist
 			cl.due_timezone,
 			cl.is_complete,
 			cl.is_template,
+			cl.source_template_id,
 			cl.completed_at,
 			cl.completed_by,
 			cl.created_at,
@@ -246,6 +250,7 @@ func ChecklistListsTableGetChecklists(userID, bandID string) ([]models.Checklist
 			&checklist.DueTimezone,
 			&checklist.IsComplete,
 			&checklist.IsTemplate,
+			&checklist.SourceTemplateID,
 			&checklist.CompletedAt,
 			&checklist.CompletedBy,
 			&checklist.CreatedAt,
@@ -284,6 +289,7 @@ func ChecklistListsTableGetChecklistByID(checklistID, userID, bandID string) (mo
 			cl.due_timezone,
 			cl.is_complete,
 			cl.is_template,
+			cl.source_template_id,
 			cl.completed_at,
 			cl.completed_by,
 			cl.created_at,
@@ -323,6 +329,7 @@ func ChecklistListsTableGetChecklistByID(checklistID, userID, bandID string) (mo
 		&checklist.DueTimezone,
 		&checklist.IsComplete,
 		&checklist.IsTemplate,
+		&checklist.SourceTemplateID,
 		&checklist.CompletedAt,
 		&checklist.CompletedBy,
 		&checklist.CreatedAt,

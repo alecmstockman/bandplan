@@ -280,18 +280,7 @@
                 </select>
               </div>
 
-              <div class="event-create-time-row">
-                <label class="event-create-time-label" for="event-checklist">Checklist: </label>
-                <select
-                  id="event-checklist"
-                  class="event-field-row-input event-create-timezone-select"
-                  name="event-checklist">
-                  <option value="">None</option>
-                  {{ range .Checklists }}
-                    <option value="{{ .ChecklistID }}">{{ .Name }}</option>
-                  {{ end }}
-                </select>
-              </div>
+              {{ template "event-checklist-create-picker" . }}
 
               <div class="card-divider-horizontal"></div>
 

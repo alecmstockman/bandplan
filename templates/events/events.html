@@ -282,7 +282,7 @@
         id="event-options-delete-form"
         method="post"
         action="/event/delete"
-        onsubmit="return confirm('Delete this event?')">
+        onsubmit="return confirm('Delete this event and all its attached checklists? This cannot be undone.')">
         <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
         <button class="setlists-popup-item danger" type="submit" {{ if not .User.Permissions.DeleteEvents }}disabled{{ end }}>
           Delete Event
@@ -293,7 +293,7 @@
         id="event-options-delete-series-future-form"
         method="post"
         action="/event/delete/series/future"
-        onsubmit="return confirm('Delete this and all future events in this series?')">
+        onsubmit="return confirm('Delete this and all future events in this series, including their attached checklists? This cannot be undone.')">
         <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
         <input type="hidden" name="event-id" value="">
         <button class="setlists-popup-item danger" type="submit" {{ if not .User.Permissions.DeleteEvents }}disabled{{ end }}>
@@ -305,7 +305,7 @@
         id="event-options-delete-series-all-form"
         method="post"
         action="/event/delete/series/all"
-        onsubmit="return confirm('Delete all recurring events in this series?')">
+        onsubmit="return confirm('Delete all recurring events in this series and their attached checklists? This cannot be undone.')">
         <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
         <input type="hidden" name="event-id" value="">
         <button class="setlists-popup-item danger" type="submit" {{ if not .User.Permissions.DeleteEvents }}disabled{{ end }}>

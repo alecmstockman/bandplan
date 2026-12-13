@@ -63,7 +63,7 @@
             <div class="event-create-time-row">
               <label class="event-create-time-label" for="checklist-owner">Owner: </label>
               <select id="checklist-owner" class="event-field-row-input" name="checklist-owner" required>
-                  <option value="Personal:{{ .User.UserID }}" {{ if eq (stringValue .Checklist.UserID) .User.UserID }}selected{{ end }}>Personal</option>
+                  <option value="Personal:{{ .User.UserID }}" {{ if eq (stringValue .Checklist.UserID) .User.UserID }}selected{{ end }} {{ if .Checklist.EventID }}disabled{{ end }}>Personal</option>
                   <option value="Band:{{ .Band.BandID }}" {{ if eq (stringValue .Checklist.BandID) .Band.BandID }}selected{{ else if not .User.Permissions.CreateTodos }}disabled{{ end }}>Band</option>
               </select>
             </div>
@@ -150,13 +150,13 @@
             </div>
 
             <div class="event-create-time-row">
-              <label class="event-create-time-label" for="checklist-event">Event: </label>
-              <select id="checklist-event" class="event-field-row-input" name="checklist-event" required>
-                  <option value="none">None</option>
-                  {{ range .Events }}
-                    <option value="{{ .EventID }}" {{ if eq (stringValue $.Checklist.EventID) .EventID }}selected{{ end }}>{{ .Name }}</option>
-                  {{ end }}
-              </select>
+              <span class="event-create-time-label">Event:</span>
+              {{ if .Checklist.EventID }}
+                <input type="hidden" name="checklist-event" value="{{ stringValue .Checklist.EventID }}">
+                <a class="event-link" href="/event?event-id={{ stringValue .Checklist.EventID }}">View owning event</a>
+              {{ else }}
+                <span>Add checklists from templates on the event page.</span>
+              {{ end }}
             </div>
 
             <div class="card-divider-horizontal"></div>

@@ -291,7 +291,10 @@ func (h Handler) HandlerChecklistAdd(w http.ResponseWriter, r *http.Request) {
 	}
 	newChecklist.SongID = optionalValue("checklist-song")
 	newChecklist.SetlistID = optionalValue("checklist-setlist")
-	newChecklist.EventID = optionalValue("checklist-event")
+	if optionalValue("checklist-event") != nil {
+		http.Error(w, "Add event checklists from a template on the event page", http.StatusBadRequest)
+		return
+	}
 
 	err = database.ChecklistListsTableCreateChecklist(
 		newChecklist,
@@ -415,7 +418,9 @@ func (h Handler) HandlerChecklistPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	backURL := "/checklists"
-	if checklist.IsTemplate {
+	if checklist.EventID != nil {
+		backURL = "/event?event-id=" + url.QueryEscape(*checklist.EventID)
+	} else if checklist.IsTemplate {
 		backURL += "?view=templates"
 	} else if checklist.IsComplete {
 		backURL += "?view=completed"
@@ -559,7 +564,11 @@ func (h Handler) HandlerChecklistInfoPage(w http.ResponseWriter, r *http.Request
 		}
 	}
 
-	returnTo := internalBackURL(r.URL.Query().Get("return"), "/checklists")
+	defaultReturn := "/checklists"
+	if checklist.EventID != nil {
+		defaultReturn = "/event?event-id=" + url.QueryEscape(*checklist.EventID)
+	}
+	returnTo := internalBackURL(r.URL.Query().Get("return"), defaultReturn)
 	detailQuery := url.Values{"checklist-id": {checklistID}, "return": {returnTo}}
 	infoQuery := url.Values{"checklist-id": {checklistID}, "return": {returnTo}}
 
@@ -662,6 +671,21 @@ func (h Handler) HandlerChecklistUpdate(w http.ResponseWriter, r *http.Request) 
 	}
 	if checklist.BandID != nil && existingChecklist.BandID == nil && !auth.User.Permissions.CreateTodos {
 		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+	if existingChecklist.EventID != nil {
+		if checklist.BandID == nil || existingChecklist.BandID == nil || *checklist.BandID != *existingChecklist.BandID {
+			http.Error(w, "Event checklists must remain owned by the event's band", http.StatusBadRequest)
+			return
+		}
+		// Event attachments cannot be detached or moved through checklist editing.
+		if checklist.EventID != nil && *checklist.EventID != *existingChecklist.EventID {
+			http.Error(w, "Event checklist attachments cannot be moved", http.StatusBadRequest)
+			return
+		}
+		checklist.EventID = existingChecklist.EventID
+	} else if checklist.EventID != nil {
+		http.Error(w, "Add event checklists from a template on the event page", http.StatusBadRequest)
 		return
 	}
 
@@ -834,6 +858,10 @@ func (h Handler) HandlerChecklistDelete(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
+	if checklist.EventID != nil && !auth.User.Permissions.EditEvents {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
 
 	err = database.ChecklistListsTableDeleteChecklist(
 		checklistID,
@@ -850,6 +878,10 @@ func (h Handler) HandlerChecklistDelete(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	if checklist.EventID != nil {
+		http.Redirect(w, r, "/event?event-id="+url.QueryEscape(*checklist.EventID)+"#event-checklists", http.StatusSeeOther)
+		return
+	}
 	http.Redirect(w, r, "/checklists", http.StatusSeeOther)
 }
 

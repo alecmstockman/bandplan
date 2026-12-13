@@ -322,20 +322,11 @@
                 {{ end }}
               </dd>
 
-              <dt>Checklist:</dt>
-              <dd>
-                {{ if .Event.ChecklistName }}
-                  <a
-                    class="event-link"
-                    href="/checklist?checklist-id={{ .Event.ChecklistID }}&return={{ urlquery (printf "/event?event-id=%s" .Event.EventID) }}">
-                    {{ .Event.ChecklistName }}
-                  </a>
-                {{ end }}
-              </dd>
-            </dl>
           </dl>
 
         </section>
+
+        {{ template "event-checklists" . }}
 
         {{ if .Attendance }}
           <section id="event-attendance" class="event-display-card">
@@ -551,7 +542,7 @@
       <form
         action="/event/delete?event-id={{ .Event.EventID }}"
         method="post"
-        onsubmit="return confirm('Delete this event?')">
+        onsubmit="return confirm('Delete this event and all its attached checklists? This cannot be undone.')">
         <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
         <button class="setlist-popup-item danger" type="submit" {{ if not .User.Permissions.DeleteEvents }}disabled{{ end }}>
           Delete Event

@@ -139,7 +139,7 @@
       <form method="post" action="/checklist/delete" onsubmit="return confirm('Delete this checklist?')">
         <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
         <input type="hidden" name="checklist-id" value="{{ .Checklist.ChecklistID }}">
-        <button class="setlist-popup-item danger" type="submit" {{ if and .Checklist.BandID (not .User.Permissions.DeleteTodos) }}disabled{{ end }}>
+        <button class="setlist-popup-item danger" type="submit" {{ if or (and .Checklist.BandID (not .User.Permissions.DeleteTodos)) (and .Checklist.EventID (not .User.Permissions.EditEvents)) }}disabled{{ end }}>
           Delete
         </button>
       </form>

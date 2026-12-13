@@ -31,6 +31,9 @@ func EventsTableCreateEventWithAttendance(ctx context.Context, event models.Even
 		events = []models.Event{event}
 	}
 
+	if err := createInitialEventChecklists(tx, events); err != nil {
+		return models.Event{}, err
+	}
 	query := `
 		INSERT INTO event_attendance (
 			event_attendance_id,
