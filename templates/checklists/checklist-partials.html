@@ -41,6 +41,7 @@
             autofocus>
         </div>
 
+        {{ if not .IsTemplateChecklist }}
         <div class="event-create-time-row">
           <label class="event-create-time-label" for="checklist-item-edit-status">Status:</label>
           <select
@@ -51,6 +52,7 @@
             <option value="{{ if not .Item.IsComplete }}true{{ end }}" {{ if .Item.IsComplete }}selected{{ end }}>Complete</option>
           </select>
         </div>
+        {{ end }}
       </section>
 
       <section class="todo-item-popup-card">
@@ -157,6 +159,7 @@
 {{ end }}
 
 {{ define "checklist-item-card-inner" }}
+  {{ if not .IsTemplateChecklist }}
   <form
     method="post"
     action="/checklist/item/{{ if .Item.IsComplete }}reopen{{ else }}complete{{ end }}?item-id={{ .Item.ItemID }}&checklist-id={{ .Item.ChecklistID }}">
@@ -171,6 +174,9 @@
       {{ end }}
     </button>
   </form>
+  {{ else }}
+    <span class="checklist-template-item-marker" aria-hidden="true">•</span>
+  {{ end }}
 
   <button
     type="button"
@@ -229,7 +235,7 @@
     <div class="todo-item-popup-title-row">
       <h2 id="todo-item-popup-title">{{ .Item.Name }}</h2>
       <span id="todo-item-popup-status" class="todo-item-popup-status{{ if .Item.IsComplete }} complete{{ end }}">
-        {{ if .Item.IsComplete }}Complete{{ else }}Incomplete{{ end }}
+        {{ if .IsTemplateChecklist }}Template Item{{ else if .Item.IsComplete }}Complete{{ else }}Incomplete{{ end }}
       </span>
     </div>
 

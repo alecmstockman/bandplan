@@ -234,6 +234,7 @@ type ChecklistItemPage struct {
 	Band                Band
 	Item                ChecklistItem
 	IsPersonalChecklist bool
+	IsTemplateChecklist bool
 	Songs               []Song
 	Setlists            []Setlist
 	Events              []Event
@@ -245,6 +246,7 @@ type Checklist struct {
 	ChecklistID string
 	UserID      *string
 	BandID      *string
+	IsTemplate  bool
 
 	Name           string
 	Description    string
@@ -271,6 +273,7 @@ type Checklist struct {
 }
 
 type ChecklistsPageData struct {
+	View          string
 	CSRFToken     string
 	User          User
 	Band          Band
@@ -291,15 +294,16 @@ type ChecklistPageData struct {
 }
 
 type ChecklistCreatePageData struct {
-	CSRFToken     string
-	User          User
-	Band          Band
-	Checklist     Checklist
-	Songs         []Song
-	Setlists      []Setlist
-	Events        []Event
-	Members       []User
-	Notifications []Notification
+	SourceTemplateID string
+	CSRFToken        string
+	User             User
+	Band             Band
+	Checklist        Checklist
+	Songs            []Song
+	Setlists         []Setlist
+	Events           []Event
+	Members          []User
+	Notifications    []Notification
 }
 
 type ChecklistInfoPageData struct {

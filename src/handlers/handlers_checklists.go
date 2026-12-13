@@ -59,11 +59,24 @@ func (h Handler) HandlerChecklistsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	view := r.URL.Query().Get("view")
+	if view != "templates" && view != "completed" {
+		view = "active"
+	}
+	filtered := make([]models.Checklist, 0, len(checklists))
+	for _, checklist := range checklists {
+		if (view == "templates" && checklist.IsTemplate) ||
+			(view == "active" && !checklist.IsTemplate && !checklist.IsComplete) ||
+			(view == "completed" && !checklist.IsTemplate && checklist.IsComplete) {
+			filtered = append(filtered, checklist)
+		}
+	}
 	data := models.ChecklistsPageData{
+		View:          view,
 		CSRFToken:     csrf.Token(r),
 		User:          user,
 		Band:          band,
-		Checklists:    checklists,
+		Checklists:    filtered,
 		Notifications: notifications,
 	}
 
@@ -137,16 +150,43 @@ func (h Handler) HandlerChecklistCreatePage(w http.ResponseWriter, r *http.Reque
 		)
 	}
 
+	checklist := models.Checklist{IsTemplate: r.URL.Query().Get("template") == "true"}
+	sourceTemplateID := strings.TrimSpace(r.URL.Query().Get("source-template-id"))
+	if sourceTemplateID != "" {
+		source, err := database.ChecklistListsTableGetChecklistByID(sourceTemplateID, user.UserID, band.BandID)
+		if errors.Is(err, database.ErrChecklistNotFound) || (err == nil && !source.IsTemplate) {
+			http.NotFound(w, r)
+			return
+		}
+		if err != nil {
+			http.Error(w, "Unable to load template", http.StatusInternalServerError)
+			return
+		}
+		items, err := database.ChecklistItemsTableGetItems(sourceTemplateID)
+		if err != nil {
+			http.Error(w, "Unable to load template items", http.StatusInternalServerError)
+			return
+		}
+		checklist = models.Checklist{
+			Name: source.Name, Description: source.Description,
+			UserID: source.UserID, BandID: source.BandID, Items: items,
+		}
+		if checklist.BandID != nil && !user.Permissions.CreateTodos {
+			checklist.BandID = nil
+			checklist.UserID = &user.UserID
+		}
+	}
 	data := models.ChecklistCreatePageData{
-		CSRFToken:     csrf.Token(r),
-		User:          user,
-		Band:          band,
-		Checklist:     models.Checklist{},
-		Songs:         songs,
-		Setlists:      setlists,
-		Events:        events,
-		Members:       members,
-		Notifications: notifications,
+		SourceTemplateID: sourceTemplateID,
+		CSRFToken:        csrf.Token(r),
+		User:             user,
+		Band:             band,
+		Checklist:        checklist,
+		Songs:            songs,
+		Setlists:         setlists,
+		Events:           events,
+		Members:          members,
+		Notifications:    notifications,
 	}
 
 	err = h.Tmpl.ExecuteTemplate(w, "checklist-create.html", data)
@@ -210,6 +250,7 @@ func (h Handler) HandlerChecklistAdd(w http.ResponseWriter, r *http.Request) {
 	}
 
 	newChecklist := models.Checklist{
+		IsTemplate:  r.FormValue("is-template") == "true",
 		ChecklistID: uuid.New().String(),
 		Name:        name,
 		Description: strings.TrimSpace(r.FormValue("checklist-description")),
@@ -256,7 +297,12 @@ func (h Handler) HandlerChecklistAdd(w http.ResponseWriter, r *http.Request) {
 		newChecklist,
 		auth.User.UserID,
 		auth.CurrentBand.BandID,
+		strings.TrimSpace(r.FormValue("source-template-id")),
 	)
+	if errors.Is(err, database.ErrChecklistNotFound) {
+		http.NotFound(w, r)
+		return
+	}
 	if errors.Is(err, database.ErrInvalidChecklistReferences) {
 		http.Error(w, "Invalid checklist selection", http.StatusBadRequest)
 		return
@@ -272,8 +318,8 @@ func (h Handler) HandlerChecklistAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if newChecklist.UserID != nil {
-		http.Redirect(w, r, "/checklists", http.StatusSeeOther)
+	if newChecklist.UserID != nil || newChecklist.IsTemplate {
+		http.Redirect(w, r, "/checklist?checklist-id="+url.QueryEscape(newChecklist.ChecklistID), http.StatusSeeOther)
 		return
 	}
 
@@ -323,7 +369,7 @@ func (h Handler) HandlerChecklistAdd(w http.ResponseWriter, r *http.Request) {
 		}(recipientIDs)
 	}
 
-	http.Redirect(w, r, "/checklists", http.StatusSeeOther)
+	http.Redirect(w, r, "/checklist?checklist-id="+url.QueryEscape(newChecklist.ChecklistID), http.StatusSeeOther)
 }
 
 func (h Handler) HandlerChecklistPage(w http.ResponseWriter, r *http.Request) {
@@ -368,7 +414,13 @@ func (h Handler) HandlerChecklistPage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to load checklist", http.StatusInternalServerError)
 		return
 	}
-	data.BackURL = internalBackURL(r.URL.Query().Get("return"), "/checklists")
+	backURL := "/checklists"
+	if checklist.IsTemplate {
+		backURL += "?view=templates"
+	} else if checklist.IsComplete {
+		backURL += "?view=completed"
+	}
+	data.BackURL = internalBackURL(r.URL.Query().Get("return"), backURL)
 
 	if err := h.Tmpl.ExecuteTemplate(w, "checklist.html", data); err != nil {
 		slog.Error("unable to render checklist", "error", err)
@@ -734,6 +786,7 @@ func (h Handler) HandlerChecklistDuplicate(w http.ResponseWriter, r *http.Reques
 		checklistID,
 		auth.User.UserID,
 		auth.CurrentBand.BandID,
+		r.FormValue("save-as-template") == "true",
 	)
 	if errors.Is(err, database.ErrChecklistNotFound) {
 		http.NotFound(w, r)
@@ -948,6 +1001,7 @@ func (h Handler) HandlerChecklistItemEdit(w http.ResponseWriter, r *http.Request
 		auth.CurrentBand,
 		item,
 		checklist.UserID != nil,
+		checklist.IsTemplate,
 	)
 	if err != nil {
 		http.Error(w, "Unable to load checklist item", http.StatusInternalServerError)
@@ -1015,6 +1069,10 @@ func (h Handler) HandlerChecklistItemUpdate(w http.ResponseWriter, r *http.Reque
 		http.Error(w, "Invalid checklist item status", http.StatusBadRequest)
 		return
 	}
+	if checklist.IsTemplate && completion != nil {
+		http.Error(w, "Template items cannot be checked off", http.StatusBadRequest)
+		return
+	}
 
 	dueDate, dueTime, dueTimezone, err := helpers.ParseOptionalDueFields(
 		strings.TrimSpace(r.FormValue("checklist-item-due-date")),
@@ -1070,6 +1128,7 @@ func (h Handler) HandlerChecklistItemUpdate(w http.ResponseWriter, r *http.Reque
 		auth.CurrentBand,
 		updated,
 		checklist.UserID != nil,
+		checklist.IsTemplate,
 	)
 	if err != nil {
 		http.Error(w, "Unable to load updated checklist item", http.StatusInternalServerError)
@@ -1175,6 +1234,10 @@ func (h Handler) setChecklistItemCompletion(w http.ResponseWriter, r *http.Reque
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
+	if checklist.IsTemplate {
+		http.Error(w, "Template items cannot be checked off", http.StatusBadRequest)
+		return
+	}
 
 	err = database.ChecklistItemsTableSetCompletion(
 		itemID,
@@ -1228,6 +1291,7 @@ func loadChecklistItemPageData(
 	band models.Band,
 	item models.ChecklistItem,
 	isPersonalChecklist bool,
+	isTemplateChecklist bool,
 ) (models.ChecklistItemPage, error) {
 	songs, setlists, events, members, err := loadChecklistOptions(user, band)
 	if err != nil {
@@ -1240,6 +1304,7 @@ func loadChecklistItemPageData(
 		Band:                band,
 		Item:                item,
 		IsPersonalChecklist: isPersonalChecklist,
+		IsTemplateChecklist: isTemplateChecklist,
 		Songs:               songs,
 		Setlists:            setlists,
 		Events:              events,

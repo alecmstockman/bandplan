@@ -15,7 +15,33 @@ var ErrChecklistNotFound = errors.New("checklist not found")
 var ErrChecklistItemNotFound = errors.New("checklist item not found")
 var ErrInvalidChecklistItemReferences = errors.New("invalid checklist item references")
 
-func ChecklistListsTableCreateChecklist(checklist models.Checklist, requesterUserID, currentBandID string) error {
+func ChecklistListsTableCreateChecklist(checklist models.Checklist, requesterUserID, currentBandID string, sourceTemplateID ...string) error {
+	tx, err := DB.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	sourceID := ""
+	if len(sourceTemplateID) > 0 {
+		sourceID = sourceTemplateID[0]
+	}
+	if sourceID != "" {
+		var authorizedID string
+		err := tx.QueryRow(`
+			SELECT checklist_id FROM checklist_lists
+			WHERE checklist_id = $1 AND is_template
+				AND (user_id = $2 OR (band_id = $3 AND EXISTS (
+					SELECT 1 FROM band_members WHERE band_id = $3 AND user_id = $2
+				)))
+			FOR SHARE
+		`, sourceID, requesterUserID, currentBandID).Scan(&authorizedID)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrChecklistNotFound
+		}
+		if err != nil {
+			return err
+		}
+	}
 	query := `
 		INSERT INTO checklist_lists (
 			checklist_id,
@@ -31,7 +57,8 @@ func ChecklistListsTableCreateChecklist(checklist models.Checklist, requesterUse
 			due_time,
 			due_timezone,
 			created_by,
-			updated_by
+			updated_by,
+			is_template
 		)
 		SELECT
 			$1,
@@ -47,7 +74,8 @@ func ChecklistListsTableCreateChecklist(checklist models.Checklist, requesterUse
 			NULLIF($11::text, '')::time,
 			NULLIF($12::text, ''),
 			$13,
-			$13
+			$13,
+			$15
 		WHERE EXISTS (
 			SELECT 1
 			FROM band_members requester
@@ -105,7 +133,7 @@ func ChecklistListsTableCreateChecklist(checklist models.Checklist, requesterUse
 		dueTime = checklist.DueTime.Format("15:04:05")
 	}
 
-	result, err := DB.Exec(
+	result, err := tx.Exec(
 		query,
 		checklist.ChecklistID,
 		checklist.UserID,
@@ -121,6 +149,7 @@ func ChecklistListsTableCreateChecklist(checklist models.Checklist, requesterUse
 		checklist.DueTimezone,
 		requesterUserID,
 		currentBandID,
+		checklist.IsTemplate,
 	)
 	if err != nil {
 		return fmt.Errorf("ChecklistListsTableCreateChecklist - create checklist:  %w", err)
@@ -134,7 +163,19 @@ func ChecklistListsTableCreateChecklist(checklist models.Checklist, requesterUse
 		return ErrInvalidChecklistReferences
 	}
 
-	return nil
+	if sourceID != "" {
+		_, err = tx.Exec(`
+			INSERT INTO checklist_items (
+				item_id, checklist_id, name, position, body, created_by, updated_by
+			)
+			SELECT gen_random_uuid()::text, $1, name, position, body, $3, $3
+			FROM checklist_items WHERE checklist_id = $2
+		`, checklist.ChecklistID, sourceID, requesterUserID)
+		if err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }
 
 func ChecklistListsTableGetChecklists(userID, bandID string) ([]models.Checklist, error) {
@@ -154,6 +195,7 @@ func ChecklistListsTableGetChecklists(userID, bandID string) ([]models.Checklist
 			cl.due_time,
 			cl.due_timezone,
 			cl.is_complete,
+			cl.is_template,
 			cl.completed_at,
 			cl.completed_by,
 			cl.created_at,
@@ -203,6 +245,7 @@ func ChecklistListsTableGetChecklists(userID, bandID string) ([]models.Checklist
 			&checklist.DueTime,
 			&checklist.DueTimezone,
 			&checklist.IsComplete,
+			&checklist.IsTemplate,
 			&checklist.CompletedAt,
 			&checklist.CompletedBy,
 			&checklist.CreatedAt,
@@ -240,6 +283,7 @@ func ChecklistListsTableGetChecklistByID(checklistID, userID, bandID string) (mo
 			cl.due_time,
 			cl.due_timezone,
 			cl.is_complete,
+			cl.is_template,
 			cl.completed_at,
 			cl.completed_by,
 			cl.created_at,
@@ -278,6 +322,7 @@ func ChecklistListsTableGetChecklistByID(checklistID, userID, bandID string) (mo
 		&checklist.DueTime,
 		&checklist.DueTimezone,
 		&checklist.IsComplete,
+		&checklist.IsTemplate,
 		&checklist.CompletedAt,
 		&checklist.CompletedBy,
 		&checklist.CreatedAt,
@@ -403,7 +448,7 @@ func ChecklistListsTableUpdateChecklist(checklist models.Checklist, requesterUse
 	return nil
 }
 
-func ChecklistListsTableDuplicateChecklist(checklistID, requesterUserID, currentBandID string) (string, error) {
+func ChecklistListsTableDuplicateChecklist(checklistID, requesterUserID, currentBandID string, asTemplate ...bool) (string, error) {
 	tx, err := DB.Begin()
 	if err != nil {
 		return "", fmt.Errorf("ChecklistListsTableDuplicateChecklist - begin transaction: %w", err)
@@ -414,7 +459,7 @@ func ChecklistListsTableDuplicateChecklist(checklistID, requesterUserID, current
 	err = tx.QueryRow(`
 		SELECT
 			user_id, band_id, name, COALESCE(description, ''),
-			assigned_to, due_date, due_time, due_timezone
+			assigned_to, due_date, due_time, due_timezone, is_template
 		FROM checklist_lists
 		WHERE checklist_id = $1
 			AND (
@@ -437,6 +482,7 @@ func ChecklistListsTableDuplicateChecklist(checklistID, requesterUserID, current
 		&source.DueDate,
 		&source.DueTime,
 		&source.DueTimezone,
+		&source.IsTemplate,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", ErrChecklistNotFound
@@ -482,19 +528,23 @@ func ChecklistListsTableDuplicateChecklist(checklistID, requesterUserID, current
 		nameRunes = nameRunes[:113]
 	}
 	copyName := string(nameRunes) + " (Copy)"
+	if len(asTemplate) > 0 && asTemplate[0] {
+		source.IsTemplate = true
+	}
 	newChecklistID := uuid.NewString()
+	source.AssignedTo, source.DueDate, source.DueTime, source.DueTimezone = nil, nil, nil, nil
 	dueDate, dueTime := checklistDueValues(source.DueDate, source.DueTime)
 	_, err = tx.Exec(`
 		INSERT INTO checklist_lists (
 			checklist_id, user_id, band_id, name, description,
 			assigned_to, due_date, due_time, due_timezone,
-			created_by, updated_by
+			created_by, updated_by, is_template
 		)
 		VALUES (
 			$1, $2, $3, $4, NULLIF($5, ''),
 			NULLIF($6::text, ''), NULLIF($7::text, '')::date,
 			NULLIF($8::text, '')::time, NULLIF($9::text, ''),
-			$10, $10
+			$10, $10, $11
 		)
 	`,
 		newChecklistID,
@@ -507,12 +557,15 @@ func ChecklistListsTableDuplicateChecklist(checklistID, requesterUserID, current
 		dueTime,
 		source.DueTimezone,
 		requesterUserID,
+		source.IsTemplate,
 	)
 	if err != nil {
 		return "", fmt.Errorf("ChecklistListsTableDuplicateChecklist - insert checklist: %w", err)
 	}
 
 	for _, item := range items {
+		item.SongID, item.SetlistID, item.EventID, item.AssignedTo = nil, nil, nil, nil
+		item.DueDate, item.DueTime, item.DueTimezone = nil, nil, nil
 		itemDueDate, itemDueTime := checklistDueValues(item.DueDate, item.DueTime)
 		_, err = tx.Exec(`
 			INSERT INTO checklist_items (
@@ -773,7 +826,15 @@ func ChecklistItemsTableGetItemByID(itemID, checklistID, userID, bandID string) 
 }
 
 func ChecklistItemsTableSetCompletion(itemID, checklistID, userID, bandID string, complete bool) error {
-	result, err := DB.Exec(`
+	tx, err := DB.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := lockChecklistForItemChange(tx, checklistID, userID, bandID); err != nil {
+		return err
+	}
+	result, err := tx.Exec(`
 		UPDATE checklist_items ci
 		SET is_complete = $5,
 			completed_at = CASE WHEN $5 THEN CURRENT_TIMESTAMP END,
@@ -784,6 +845,7 @@ func ChecklistItemsTableSetCompletion(itemID, checklistID, userID, bandID string
 		WHERE ci.item_id = $1
 			AND ci.checklist_id = $2
 			AND cl.checklist_id = ci.checklist_id
+			AND NOT cl.is_template
 			AND (
 				cl.user_id = $3
 				OR (
@@ -805,7 +867,7 @@ func ChecklistItemsTableSetCompletion(itemID, checklistID, userID, bandID string
 	if affected != 1 {
 		return ErrChecklistItemNotFound
 	}
-	return nil
+	return tx.Commit()
 }
 
 func ChecklistItemsTableResetChecklist(checklistID, userID, bandID string) error {
@@ -880,6 +942,9 @@ func ChecklistItemsTableUpdateItem(item models.ChecklistItem, requesterUserID, c
 		return models.ChecklistItem{}, fmt.Errorf("ChecklistItemsTableUpdateItem - begin transaction: %w", err)
 	}
 	defer tx.Rollback()
+	if err := lockChecklistForItemChange(tx, item.ChecklistID, requesterUserID, currentBandID); err != nil {
+		return models.ChecklistItem{}, err
+	}
 
 	var itemID string
 	err = tx.QueryRow(`
@@ -983,6 +1048,24 @@ func ChecklistItemsTableUpdateItem(item models.ChecklistItem, requesterUserID, c
 
 type checklistItemScanner interface {
 	Scan(dest ...any) error
+}
+
+// Always acquire the parent lock before item locks, matching create/reset and
+// the progress triggers, so concurrent edits cannot leave stale completion.
+func lockChecklistForItemChange(tx *sql.Tx, checklistID, userID, bandID string) error {
+	var id string
+	err := tx.QueryRow(`
+		SELECT checklist_id FROM checklist_lists
+		WHERE checklist_id = $1
+			AND (user_id = $2 OR (band_id = $3 AND EXISTS (
+				SELECT 1 FROM band_members WHERE band_id = $3 AND user_id = $2
+			)))
+		FOR UPDATE
+	`, checklistID, userID, bandID).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrChecklistNotFound
+	}
+	return err
 }
 
 func scanChecklistItem(scanner checklistItemScanner, item *models.ChecklistItem) error {

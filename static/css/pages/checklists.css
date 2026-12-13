@@ -106,6 +106,13 @@
     font-weight: 600;
 }
 
+.checklist-template-item-marker {
+    display: grid;
+    width: 44px;
+    place-items: center;
+    color: var(--text-muted);
+}
+
 .checklist-empty-message,
 .checklist-items-empty {
     padding: 24px 16px;

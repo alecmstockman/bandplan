@@ -12,7 +12,7 @@
           aria-label="back to checklists">
           {{ template "svg_back" . }}
         </a>
-        <div class="settings-header-title">Checklist</div>
+        <div class="settings-header-title">{{ if .Checklist.IsTemplate }}Template{{ else }}Checklist{{ end }}</div>
         <button
           id="open-checklist-options"
           class="settings-header-right bp-button"
@@ -44,6 +44,7 @@
             <li
               id="checklist-item-{{ .ItemID }}"
               class="todo-list-item-card checklist-item-card{{ if .IsComplete }} completed{{ end }}">
+              {{ if not $.Checklist.IsTemplate }}
               <form
                 method="post"
                 action="/checklist/item/{{ if .IsComplete }}reopen{{ else }}complete{{ end }}?item-id={{ .ItemID }}&checklist-id={{ .ChecklistID }}">
@@ -58,6 +59,9 @@
                   {{ end }}
                 </button>
               </form>
+              {{ else }}
+                <span class="checklist-template-item-marker" aria-hidden="true">•</span>
+              {{ end }}
 
               <button
                 type="button"
@@ -103,8 +107,18 @@
       <a
         class="setlist-popup-item"
         href="/checklist/edit?checklist-id={{ .Checklist.ChecklistID }}">
-        Edit Checklist
+        Edit {{ if .Checklist.IsTemplate }}Template{{ else }}Checklist{{ end }}
       </a>
+      {{ end }}
+      {{ if .Checklist.IsTemplate }}
+      <a class="setlist-popup-item" href="/checklists/create?source-template-id={{ .Checklist.ChecklistID }}">Use Template</a>
+      {{ else }}
+      <form method="post" action="/checklist/duplicate">
+        <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
+        <input type="hidden" name="checklist-id" value="{{ .Checklist.ChecklistID }}">
+        <input type="hidden" name="save-as-template" value="true">
+        <button class="setlist-popup-item" type="submit" {{ if and .Checklist.BandID (not .User.Permissions.CreateTodos) }}disabled{{ end }}>Save as Template</button>
+      </form>
       {{ end }}
       <form method="post" action="/checklist/duplicate">
         <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
@@ -113,6 +127,7 @@
           Duplicate
         </button>
       </form>
+      {{ if not .Checklist.IsTemplate }}
       <form method="post" action="/checklist/reset">
         <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
         <input type="hidden" name="checklist-id" value="{{ .Checklist.ChecklistID }}">
@@ -120,6 +135,7 @@
           Unmark All Items
         </button>
       </form>
+      {{ end }}
       <form method="post" action="/checklist/delete" onsubmit="return confirm('Delete this checklist?')">
         <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
         <input type="hidden" name="checklist-id" value="{{ .Checklist.ChecklistID }}">
@@ -393,7 +409,7 @@
         )
 
         const status = document.getElementById("todo-item-popup-status")
-        status.textContent = complete ? "Complete" : "Incomplete"
+        status.textContent = {{ if .Checklist.IsTemplate }}"Template Item"{{ else }}complete ? "Complete" : "Incomplete"{{ end }}
         status.classList.toggle("complete", complete)
         document.getElementById("checklist-item-popup-id").value = item.itemId
       }

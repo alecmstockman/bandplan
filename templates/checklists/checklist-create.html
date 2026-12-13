@@ -13,6 +13,8 @@
         action="{{ if .Checklist.ChecklistID }}/checklist/update{{ else }}/checklist/add{{ end }}">
 
         <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
+        {{ if .Checklist.IsTemplate }}<input type="hidden" name="is-template" value="true">{{ end }}
+        {{ if .SourceTemplateID }}<input type="hidden" name="source-template-id" value="{{ .SourceTemplateID }}">{{ end }}
         {{ if .Checklist.ChecklistID }}
           <input type="hidden" name="checklist-id" value="{{ .Checklist.ChecklistID }}">
         {{ end }}
@@ -20,12 +22,12 @@
         <div class="setlist-add-header">
           <a
             class="setlist-add-header-left"
-            href="{{ if .Checklist.ChecklistID }}/checklist?checklist-id={{ .Checklist.ChecklistID }}{{ else }}/checklists{{ end }}"
+            href="{{ if .Checklist.ChecklistID }}/checklist?checklist-id={{ .Checklist.ChecklistID }}{{ else if or .Checklist.IsTemplate .SourceTemplateID }}/checklists?view=templates{{ else }}/checklists{{ end }}"
             aria-label="back to checklists">
             <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-left-icon lucide-chevron-left"><path d="m15 18-6-6 6-6"/></svg>
           </a>
 
-          <div class="setlist-add-header-center">{{ if .Checklist.ChecklistID }}Edit Checklist{{ else }}Create Checklist{{ end }}</div>
+          <div class="setlist-add-header-center">{{ if .Checklist.ChecklistID }}Edit{{ else }}Create{{ end }} {{ if .Checklist.IsTemplate }}Template{{ else }}Checklist{{ end }}</div>
           <button
             class="setlist-add-header-right"
             type="submit"
@@ -164,6 +166,17 @@
               class="event-create-notes-input notes-input"
               name="checklist-description"
               placeholder="Description">{{ .Checklist.Description }}</textarea>
+            {{ if .SourceTemplateID }}
+              <div class="card-divider-horizontal"></div>
+              <h2>Template Items</h2>
+              <ul>
+                {{ range .Checklist.Items }}
+                  <li><strong>{{ .Name }}</strong>{{ with .Body }}<p>{{ . }}</p>{{ end }}</li>
+                {{ else }}
+                  <li>No items in this template</li>
+                {{ end }}
+              </ul>
+            {{ end }}
           </div>
 
           <div class="add-setlist-card"></div>

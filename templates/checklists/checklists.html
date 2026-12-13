@@ -19,15 +19,21 @@
           <div class="setlists-header-right">
             <a
               class="setlists-add-setlist bp-button"
-              href="/checklists/create">
+              href="/checklists/create{{ if eq .View "templates" }}?template=true{{ end }}">
               {{ template "svg_setlists_add" . }}
-              New Checklist
+              {{ if eq .View "templates" }}New Template{{ else }}New Checklist{{ end }}
             </a>
           </div>
         </header>
 
+        <nav class="checklist-status-tabs" aria-label="Checklist filters">
+          <a class="button{{ if eq .View "templates" }} active{{ end }}" href="/checklists?view=templates" {{ if eq .View "templates" }}aria-current="page"{{ end }}>Templates</a>
+          <a class="button{{ if eq .View "active" }} active{{ end }}" href="/checklists?view=active" {{ if eq .View "active" }}aria-current="page"{{ end }}>Active</a>
+          <a class="button{{ if eq .View "completed" }} active{{ end }}" href="/checklists?view=completed" {{ if eq .View "completed" }}aria-current="page"{{ end }}>Completed</a>
+        </nav>
+
         <div class="chats-count-bar">
-          All Checklists ({{ len .Checklists }})
+          {{ if eq .View "templates" }}Templates{{ else if eq .View "completed" }}Completed Checklists{{ else }}Active Checklists{{ end }} ({{ len .Checklists }})
         </div>
 
         <section class="checklist-lists-box">
@@ -39,14 +45,15 @@
                   href="/checklist?checklist-id={{ .ChecklistID }}">
                   <h2>{{ .Name }}</h2>
                   <span class="checklist-list-progress">
-                    {{ .CompletedCount }}/{{ .ItemCount }}
+                    {{ if .IsTemplate }}{{ .ItemCount }} items{{ else }}{{ .CompletedCount }}/{{ .ItemCount }}{{ end }}
                   </span>
                 </a>
                 <button
                   class="checklist-list-options-button"
                   type="button"
                   data-checklist-id="{{ .ChecklistID }}"
-                  data-checklist-name="{{ .Name }}"
+                   data-checklist-name="{{ .Name }}"
+                   data-is-template="{{ .IsTemplate }}"
                   data-can-edit="{{ or .UserID $.User.Permissions.EditTodos }}"
                   data-can-create="{{ or .UserID $.User.Permissions.CreateTodos }}"
                   data-can-delete="{{ or .UserID $.User.Permissions.DeleteTodos }}"
@@ -56,7 +63,7 @@
               </div>
             {{ else }}
               <div class="checklist-empty-message">
-                No checklists yet
+                {{ if eq .View "templates" }}No templates yet{{ else if eq .View "completed" }}No completed checklists yet{{ else }}No active checklists yet{{ end }}
               </div>
             {{ end }}
           </div>
@@ -71,6 +78,13 @@
       <a id="checklist-list-edit" class="setlist-popup-item" href="#">
         Edit Checklist
       </a>
+      <a id="checklist-list-use-template" class="setlist-popup-item" href="#" hidden>Use Template</a>
+      <form method="post" action="/checklist/duplicate" id="checklist-list-save-template">
+        <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
+        <input class="selected-checklist-id" type="hidden" name="checklist-id">
+        <input type="hidden" name="save-as-template" value="true">
+        <button class="setlist-popup-item" type="submit">Save as Template</button>
+      </form>
       <form method="post" action="/checklist/duplicate">
         <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
         <input class="selected-checklist-id" type="hidden" name="checklist-id">
@@ -99,7 +113,15 @@
           checklistOptionsTitle.textContent = button.dataset.checklistName
           checklistEditLink.href = `/checklist/edit?checklist-id=${encodeURIComponent(checklistID)}`
           checklistEditLink.hidden = button.dataset.canEdit === "false"
-          checklistOptionsDialog.querySelector('[action="/checklist/duplicate"] button').disabled = button.dataset.canCreate === "false"
+          const isTemplate = button.dataset.isTemplate === "true"
+          checklistEditLink.textContent = isTemplate ? "Edit Template" : "Edit Checklist"
+          const useTemplateLink = document.getElementById("checklist-list-use-template")
+          useTemplateLink.hidden = !isTemplate
+          useTemplateLink.href = `/checklists/create?source-template-id=${encodeURIComponent(checklistID)}`
+          document.getElementById("checklist-list-save-template").hidden = isTemplate
+          checklistOptionsDialog.querySelectorAll('[action="/checklist/duplicate"] button').forEach((action) => {
+            action.disabled = button.dataset.canCreate === "false"
+          })
           checklistOptionsDialog.querySelector('[action="/checklist/delete"] button').disabled = button.dataset.canDelete === "false"
           checklistOptionsDialog.querySelectorAll(".selected-checklist-id").forEach((input) => {
             input.value = checklistID
