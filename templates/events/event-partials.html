@@ -98,3 +98,56 @@
     {{ end }}
   </div>
 {{ end }}
+
+{{ define "event_artwork_trigger" }}
+  <div class="event-art-display-card">
+    {{ if or .Event.ImagePath .Band.ProfileImagePath }}
+      <button
+        type="button"
+        class="artwork-trigger"
+        data-artwork-dialog-trigger
+        aria-haspopup="dialog"
+        aria-controls="event-artwork-dialog"
+        aria-label="View artwork for {{ .Event.Name }}">
+        <img
+          {{ if .Event.ImagePath }}
+          class="event-art-display event-artwork-image"
+          src="{{ mediumImagePath .Event.ImagePath }}"
+          {{ else }}
+          class="event-art-display"
+          src="{{ mediumImagePath .Band.ProfileImagePath }}"
+          {{ end }}
+          alt="">
+      </button>
+    {{ else }}
+      <div
+        class="event-art-display event-art-display-placeholder"
+        role="img"
+        aria-label="Event image placeholder">
+        {{ template "svg_events" . }}
+      </div>
+    {{ end }}
+  </div>
+{{ end }}
+
+{{ define "event_artwork_dialog" }}
+  {{ if or .Event.ImagePath .Band.ProfileImagePath }}
+    <dialog
+      id="event-artwork-dialog"
+      class="artwork-dialog event-artwork-dialog"
+      aria-labelledby="event-artwork-title">
+      <h2 id="event-artwork-title" class="artwork-dialog-title">{{ .Event.Name }}</h2>
+      <img
+        class="artwork-dialog-image"
+        {{ if .Event.ImagePath }}
+        src="{{ largeImagePath .Event.ImagePath }}"
+        alt="Artwork for {{ .Event.Name }}"
+        {{ else }}
+        src="{{ largeImagePath .Band.ProfileImagePath }}"
+        alt="Profile image for {{ .Band.Name }}"
+        {{ end }}
+        loading="lazy">
+      <button type="button" class="artwork-dialog-close" data-artwork-dialog-close autofocus>Close</button>
+    </dialog>
+  {{ end }}
+{{ end }}

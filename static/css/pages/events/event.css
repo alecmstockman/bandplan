@@ -144,6 +144,12 @@
     background: transparent;
 }
 
+.event-artwork-dialog .artwork-dialog-image {
+    height: auto;
+    max-height: var(--artwork-max-height);
+    aspect-ratio: auto;
+}
+
 .event-artwork-preview-image {
     display: block;
     width: 100%;
