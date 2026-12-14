@@ -50,7 +50,8 @@
             {{ if or .Song.ArtworkPath .Band.ProfileImagePath }}
             <button
               id="open-song-artwork"
-              class="song-artwork-trigger"
+              class="artwork-trigger"
+              data-artwork-dialog-trigger
               type="button"
               aria-haspopup="dialog"
               aria-controls="song-artwork-dialog"
@@ -518,10 +519,10 @@
     </div>
 
     {{ if or .Song.ArtworkPath .Band.ProfileImagePath }}
-      <dialog id="song-artwork-dialog" aria-labelledby="song-artwork-title">
-        <h2 id="song-artwork-title">{{ .Song.Title }}</h2>
+      <dialog id="song-artwork-dialog" class="artwork-dialog" aria-labelledby="song-artwork-title">
+        <h2 id="song-artwork-title" class="artwork-dialog-title">{{ .Song.Title }}</h2>
         <img
-          class="song-artwork-dialog-image"
+          class="artwork-dialog-image"
           {{ if .Song.ArtworkPath }}
           src="{{ songArtworkURL .Song.ArtworkPath "large" }}"
           alt="Artwork for {{ .Song.Title }}"
@@ -530,7 +531,7 @@
           alt="Profile image for {{ .Band.Name }}"
           {{ end }}
           loading="lazy">
-        <button id="close-song-artwork" type="button" autofocus>Close</button>
+        <button id="close-song-artwork" class="artwork-dialog-close" type="button" data-artwork-dialog-close autofocus>Close</button>
       </dialog>
     {{ end }}
 
@@ -731,32 +732,6 @@
         fitSongTitle();
         document.fonts.ready.then(scheduleFit);
       })();
-    </script>
-
-    <script>
-      const songArtworkDialog = document.getElementById("song-artwork-dialog");
-      const songArtworkButton = document.getElementById("open-song-artwork");
-      const closeSongArtworkButton = document.getElementById("close-song-artwork");
-
-      songArtworkButton?.addEventListener("click", () => {
-        songArtworkDialog?.showModal();
-      });
-
-      closeSongArtworkButton?.addEventListener("click", () => {
-        songArtworkDialog?.close();
-      });
-
-      songArtworkDialog?.addEventListener("click", (event) => {
-        const bounds = songArtworkDialog.getBoundingClientRect();
-        if (
-          event.clientX < bounds.left ||
-          event.clientX > bounds.right ||
-          event.clientY < bounds.top ||
-          event.clientY > bounds.bottom
-        ) {
-          songArtworkDialog.close();
-        }
-      });
     </script>
 
     <script src="/static/js/copy-link-feedback.js" defer></script>
