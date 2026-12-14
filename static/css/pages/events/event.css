@@ -137,6 +137,20 @@
     transform: scale(1.03);
 }
 
+.event-artwork-image {
+    height: auto;
+    max-height: calc(164px * 22 / 17);
+    object-fit: contain;
+    background: transparent;
+}
+
+.event-artwork-preview-image {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 16px;
+}
+
 .event-art-display-placeholder {
     display: flex;
     align-items: center;

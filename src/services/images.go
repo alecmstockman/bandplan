@@ -133,13 +133,6 @@ func (s Service) ServiceSaveTempImage(ctx context.Context, file multipart.File, 
 			"large":  {512, 512},
 		}
 
-	case "event":
-		sizes = map[string][2]int{
-			"small":  {128, 128},
-			"medium": {512, 512},
-			"large":  {1024, 1024},
-		}
-
 	default:
 		sizes = map[string][2]int{
 			"small":  {128, 128},
@@ -159,14 +152,12 @@ func (s Service) ServiceSaveTempImage(ctx context.Context, file multipart.File, 
 	}
 
 	for name, size := range sizes {
-
-		resized := imaging.Fill(
-			img,
-			size[0],
-			size[1],
-			imaging.Center,
-			imaging.Lanczos,
-		)
+		var resized *image.NRGBA
+		if format == "event" {
+			resized = imaging.Fit(img, size[0], size[1], imaging.Lanczos)
+		} else {
+			resized = imaging.Fill(img, size[0], size[1], imaging.Center, imaging.Lanczos)
+		}
 
 		var buffer bytes.Buffer
 
@@ -886,8 +877,6 @@ func (s Service) ServiceSaveEventImageVersions(ctx context.Context, file multipa
 		return "", fmt.Errorf("ServiceSaveEventImageVersions - decode image: %w", err)
 	}
 
-	img = imaging.Fill(img, 1024, 1024, imaging.Center, imaging.Lanczos)
-
 	sizes := map[string]int{
 		"small":  128,
 		"medium": 512,
@@ -895,7 +884,7 @@ func (s Service) ServiceSaveEventImageVersions(ctx context.Context, file multipa
 	}
 
 	for name, size := range sizes {
-		resized := imaging.Resize(img, size, size, imaging.Lanczos)
+		resized := imaging.Fit(img, size, size, imaging.Lanczos)
 
 		var buffer bytes.Buffer
 

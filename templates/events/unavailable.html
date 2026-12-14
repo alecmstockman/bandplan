@@ -41,7 +41,7 @@
           <div class="event-art-display-card">
             {{ if .Event.ImagePath }}
               <img
-                class="event-art-display"
+                class="event-art-display event-artwork-image"
                 src="{{ mediumImagePath .Event.ImagePath }}"
                 alt="Artwork for {{ .Event.Name }}">
             {{ else if .Band.ProfileImagePath }}
