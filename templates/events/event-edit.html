@@ -49,12 +49,10 @@
 
               {{ if .Event.ImagePath }}
                 <div id="event-image-section" class="setlists-artwork-upload">
-                  <div class="setlist-artwork-preview-frame">
-                    <img
-                      class="setlist-artwork-preview-image"
-                      src="{{ mediumImagePath .Event.ImagePath }}"
-                      alt="Event image">
-                  </div>
+                  <img
+                    class="event-artwork-preview-image"
+                    src="{{ mediumImagePath .Event.ImagePath }}"
+                    alt="Event image">
 
                   <div class="setlist-artwork-preview-actions">
                     <input
