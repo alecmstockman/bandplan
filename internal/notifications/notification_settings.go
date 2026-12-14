@@ -1,27 +1,18 @@
-package notificationsettings
+package notifications
 
 import (
 	"bandplan/internal/auth"
 	"bandplan/src/database"
 	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
-	"html/template"
 	"log/slog"
 	"net/http"
 
 	"github.com/gorilla/csrf"
 )
 
-type Handler struct {
-	tmpl *template.Template
-}
-
-func NewHandler(tmpl *template.Template) *Handler {
-	return &Handler{tmpl: tmpl}
-}
-
-func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
-	auth, err := auth.FromContext(r.Context())
+func (h *Handler) SettingsPage(w http.ResponseWriter, r *http.Request) {
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -32,9 +23,9 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	prefs, err := database.UserNotificationsGetPreferences(r.Context(), auth.User.UserID)
+	prefs, err := database.UserNotificationsGetPreferences(r.Context(), authCtx.User.UserID)
 	if err != nil {
-		slog.Error("unable to load notification preferences", "user_id", auth.User.UserID, "error", err)
+		slog.Error("unable to load notification preferences", "user_id", authCtx.User.UserID, "error", err)
 		http.Error(w, "Unable to load notification settings", http.StatusInternalServerError)
 		return
 	}
@@ -42,23 +33,15 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 	data := models.SettingsPageData{
 		CSRFToken:               csrf.Token(r),
 		NotificationPreferences: prefs,
-		User:                    auth.User,
-		CurrentBand:             auth.CurrentBand,
+		User:                    authCtx.User,
+		CurrentBand:             authCtx.CurrentBand,
 	}
 
-	if err := h.tmpl.ExecuteTemplate(w, "notification-settings.html", data); err != nil {
-		slog.Error(
-			"unable to load notification settings",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-		http.Error(w, "Unable to load notification settings", http.StatusInternalServerError)
-	}
+	h.render(w, r, "notification-settings.html", data, "Unable to load notification settings")
 }
 
 func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
-	auth, err := auth.FromContext(r.Context())
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
@@ -79,10 +62,10 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid notification setting", http.StatusBadRequest)
 		return
 	}
-	if err := database.UserNotificationsSetEnabled(r.Context(), auth.User.UserID, channel, value == "true"); err != nil {
+	if err := database.UserNotificationsSetEnabled(r.Context(), authCtx.User.UserID, channel, value == "true"); err != nil {
 		slog.Error(
 			"unable to save notification preference",
-			"user_id", auth.User.UserID,
+			"user_id", authCtx.User.UserID,
 			"channel", channel,
 			"error", err,
 		)

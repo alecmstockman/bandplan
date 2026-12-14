@@ -3,7 +3,7 @@ package main
 import (
 	"bandplan/internal/health"
 	"bandplan/internal/help"
-	"bandplan/internal/notificationsettings"
+	"bandplan/internal/notifications"
 	"bandplan/internal/pages"
 	"bandplan/src/database"
 	"bandplan/src/handlers"
@@ -191,7 +191,8 @@ func main() {
 		w.Header().Set("Cache-Control", "no-cache")
 		http.ServeFile(w, r, "./static/service-worker.js")
 	})
-	handleAuth(mux, "POST /push/subscription", h.HandlerPushSubscription)
+	notificationHandler := notifications.NewHandler(tmpl)
+	handleAuth(mux, "POST /push/subscription", notificationHandler.PushSubscription)
 
 	publicPages := pages.NewHandler(tmpl)
 	mux.HandleFunc("GET  /terms", publicPages.Terms)
@@ -417,9 +418,9 @@ func main() {
 	handleAuth(mux, "POST /files/delete", h.HandlerBandFileDelete)
 
 	handleAuth(mux, "GET /ws/notifications", h.HandlerNotificationsWebSocket)
-	handleAuth(mux, "GET /notifications", h.HandlerNotificationsPage)
-	handleAuth(mux, "POST /notification", h.HandlerNotification)
-	handleAuth(mux, "POST /notifications/mark-read", h.HandlerNotificationsMarkAllRead)
+	handleAuth(mux, "GET /notifications", notificationHandler.Page)
+	handleAuth(mux, "POST /notification", notificationHandler.Read)
+	handleAuth(mux, "POST /notifications/mark-read", notificationHandler.MarkAllRead)
 
 	handleAuth(mux, "GET /profile", h.HandlerProfilePage)
 	handleAuth(mux, "GET /profile/user", h.HandlerMemberProfilePage)
@@ -457,9 +458,8 @@ func main() {
 
 	handleAuth(mux, "GET /settings", h.HandlerSettingsPage)
 
-	notificationSettings := notificationsettings.NewHandler(tmpl)
-	handleAuth(mux, "GET /settings/notifications", notificationSettings.Page)
-	handleAuth(mux, "POST /settings/notifications", notificationSettings.Update)
+	handleAuth(mux, "GET /settings/notifications", notificationHandler.SettingsPage)
+	handleAuth(mux, "POST /settings/notifications", notificationHandler.Update)
 
 	handleAuth(mux, "GET /settings/password", h.HandlerPasswordSettingsPage)
 	handleAuth(mux, "POST /settings/password", h.HandlerPasswordSettingsUpdate)
