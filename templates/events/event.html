@@ -350,24 +350,18 @@
               {{ end }}
             </div>
 
-            <div class="event-attendance-list">
-              {{ range .Attendance }}
-                <div class="event-attendance-member">
-                  <span class="event-attendance-name">{{ .DisplayName }}</span>
-                  <span class="event-attendance-status event-attendance-status-{{ .Status }}">
-                    {{ if eq .Status "confirmed" }}
-                      Confirmed
-                    {{ else if eq .Status "maybe" }}
-                      Maybe
-                    {{ else if eq .Status "cannot" }}
-                      Can't Go
-                    {{ else }}
-                      No response
-                    {{ end }}
-                  </span>
-                </div>
-              {{ end }}
-            </div>
+            {{ if eq .ConfirmedCount .AttendanceCount }}
+              <details class="event-attendance-roster">
+                <summary class="event-attendance-summary">
+                  <span class="event-attendance-summary-check" aria-hidden="true">{{ template "svg_checkmark" . }}</span>
+                  <span>{{ if eq .AttendanceCount 1 }}1 member confirmed{{ else }}All {{ .AttendanceCount }} members confirmed{{ end }}</span>
+                  <span class="event-attendance-summary-chevron" aria-hidden="true">{{ template "svg_left_menu_open_chevron" . }}</span>
+                </summary>
+                {{ template "event_attendance_list" .Attendance }}
+              </details>
+            {{ else }}
+              {{ template "event_attendance_list" .Attendance }}
+            {{ end }}
           </section>
         {{ end }}
 

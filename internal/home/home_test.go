@@ -50,6 +50,8 @@ func TestPageRendersNotifications(t *testing.T) {
 		db.Close()
 	})
 
+	mock.MatchExpectationsInOrder(false)
+
 	rows := sqlmock.NewRows([]string{
 		"id",
 		"notification_id",
@@ -77,10 +79,10 @@ func TestPageRendersNotifications(t *testing.T) {
 		models.NotificationSongCreated,
 		"song-1",
 		"A song was added",
+		nil,
+		nil,
+		nil,
 		"",
-		nil,
-		nil,
-		nil,
 		nil,
 		nil,
 		time.Now(),
@@ -94,19 +96,25 @@ func TestPageRendersNotifications(t *testing.T) {
 		WithArgs("user-1", "band-1").
 		WillReturnRows(rows)
 
-	mock.ExpectQuery(`FROM push_subscriptions`).
-		WithArgs("user-1").
-		WillReturnRows(sqlmock.NewRows(
-			[]string{"endpoint", "p256dh", "auth"},
-		))
+	mock.ExpectQuery(`FROM messages m`).
+		WithArgs("user-1", "band-1").
+		WillReturnRows(sqlmock.NewRows([]string{"id"}))
 
-	tmpl := template.Must(template.New("notifications.html").Parse(
+	mock.ExpectQuery(`FROM events e LEFT JOIN event_recurrence`).
+		WithArgs("band-1", "user-1").
+		WillReturnRows(sqlmock.NewRows([]string{"id"}))
+
+	mock.ExpectQuery(`FROM todo_items i`).
+		WithArgs("user-1", "band-1").
+		WillReturnRows(sqlmock.NewRows([]string{"id"}))
+
+	tmpl := template.Must(template.New("index.html").Parse(
 		`{{range .Notifications}}<p>{{.Body}}</p>{{end}}`,
 	))
 	handler := NewHandler(tmpl, NewService())
 
 	request := httptest.NewRequest(
-		http.MethodGet, "/notifications", nil,
+		http.MethodGet, "/home", nil,
 	)
 	request = request.WithContext(auth.WithContext(
 		request.Context(),
