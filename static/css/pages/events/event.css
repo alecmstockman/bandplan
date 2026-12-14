@@ -530,6 +530,43 @@
     opacity: 0.8;
 }
 
+.event-attendance-summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    color: #b8efc2;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+}
+
+.event-attendance-summary::-webkit-details-marker {
+    display: none;
+}
+
+.event-attendance-summary-check,
+.event-attendance-summary-chevron {
+    display: flex;
+    flex-shrink: 0;
+}
+
+.event-attendance-summary-chevron {
+    margin-inline-start: auto;
+    color: var(--text-secondary);
+}
+
+.event-attendance-roster[open] .event-attendance-summary-chevron {
+    transform: rotate(180deg);
+}
+
+.event-attendance-roster .event-attendance-list {
+    margin-top: 8px;
+}
+
 .event-attendance-member {
     display: flex;
     justify-content: space-between;

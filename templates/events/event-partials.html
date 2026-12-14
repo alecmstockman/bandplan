@@ -77,3 +77,24 @@
     </div>
   </form>
 {{ end }}
+
+{{ define "event_attendance_list" }}
+  <div class="event-attendance-list">
+    {{ range . }}
+      <div class="event-attendance-member">
+        <span class="event-attendance-name">{{ .DisplayName }}</span>
+        <span class="event-attendance-status event-attendance-status-{{ .Status }}">
+          {{ if eq .Status "confirmed" }}
+            Confirmed
+          {{ else if eq .Status "maybe" }}
+            Maybe
+          {{ else if eq .Status "cannot" }}
+            Can't Go
+          {{ else }}
+            No response
+          {{ end }}
+        </span>
+      </div>
+    {{ end }}
+  </div>
+{{ end }}

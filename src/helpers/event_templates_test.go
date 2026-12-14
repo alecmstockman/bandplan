@@ -206,3 +206,65 @@ func TestEventNotesViewLink(t *testing.T) {
 		}
 	}
 }
+
+func TestEventAttendanceRoster(t *testing.T) {
+	t.Chdir("../..")
+	tmpl := HelperParseTemplates()
+
+	for _, test := range []struct {
+		name      string
+		total     int
+		confirmed int
+		summary   string
+	}{
+		{name: "empty"},
+		{name: "single confirmation", total: 1, confirmed: 1, summary: "1 member confirmed"},
+		{name: "everyone confirmed", total: 5, confirmed: 5, summary: "All 5 members confirmed"},
+		{name: "pending response", total: 5, confirmed: 4},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			attendance := make([]models.EventAttendance, test.total)
+			for i := range attendance {
+				attendance[i].DisplayName = "Band member"
+				attendance[i].Status = models.EventAttendanceUnseen
+				if i < test.confirmed {
+					attendance[i].Status = models.EventAttendanceConfirmed
+				}
+			}
+
+			data := models.EventPageData{
+				User:            models.User{TimeZone: "UTC"},
+				Event:           models.Event{EventID: "event-id", EventType: models.EventTypeShow},
+				Attendance:      attendance,
+				AttendanceCount: test.total,
+				ConfirmedCount:  test.confirmed,
+			}
+			if len(attendance) > 0 {
+				data.CurrentAttendance = &attendance[0]
+			}
+			var output bytes.Buffer
+			if err := tmpl.ExecuteTemplate(&output, "event.html", data); err != nil {
+				t.Fatal(err)
+			}
+
+			card := regexp.MustCompile(`(?s)<section id="event-attendance".*?</section>`).FindString(output.String())
+			if (card != "") != (test.total > 0) {
+				t.Fatal("unexpected attendance card visibility")
+			}
+			if got := strings.Count(card, `class="event-attendance-member"`); got != test.total {
+				t.Errorf("got %d attendance rows, want %d", got, test.total)
+			}
+			if strings.Contains(card, `id="open-attendance-dialog"`) != (test.total > 0) {
+				t.Error("unexpected Update button visibility")
+			}
+			if test.summary != "" {
+				roster := regexp.MustCompile(`(?s)<details class="event-attendance-roster">.*?</details>`).FindString(card)
+				if !strings.Contains(roster, test.summary) || !strings.Contains(roster, `class="event-attendance-list"`) {
+					t.Errorf("closed roster must contain the summary %q and the member list", test.summary)
+				}
+			} else if strings.Contains(card, "<details") {
+				t.Error("attendance rows must be visible when a response is pending")
+			}
+		})
+	}
+}
