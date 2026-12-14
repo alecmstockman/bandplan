@@ -29,6 +29,27 @@
     overflow-wrap: anywhere;
 }
 
+.event-checklist-delete {
+    appearance: none;
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 999px;
+    background-color: var(--color-primary-dark);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.875rem;
+}
+
+.event-checklist-delete:hover {
+    background-color: var(--color-primary);
+}
+
+.event-checklist-delete:focus-visible {
+    outline: 2px solid var(--color-primary-link);
+    outline-offset: 2px;
+}
+
 .event-checklist-progress,
 .event-checklist-entry small,
 .event-checklist-add p,

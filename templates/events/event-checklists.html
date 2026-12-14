@@ -54,7 +54,7 @@
               <input type="hidden" name="gorilla.csrf.Token" value="{{ $.CSRFToken }}">
               <input type="hidden" name="event-id" value="{{ $.Event.EventID }}">
               <input type="hidden" name="checklist-id" value="{{ .ChecklistID }}">
-              <button class="bp-button danger" type="submit">Delete Checklist</button>
+              <button class="bp-button event-checklist-delete" type="submit">Delete Checklist</button>
             </form>
           {{ end }}
         </li>
