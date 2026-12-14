@@ -3,6 +3,7 @@ package main
 import (
 	"bandplan/internal/health"
 	"bandplan/internal/help"
+	"bandplan/internal/home"
 	"bandplan/internal/notifications"
 	"bandplan/internal/pages"
 	"bandplan/src/database"
@@ -205,8 +206,11 @@ func main() {
 	mux.HandleFunc("GET /password/reset/update", h.HandlerPasswordResetPage)
 	mux.HandleFunc("POST /password/reset/update", h.HandlerPasswordReset)
 
-	handleAuth(mux, "GET /{$}", h.HandlerHome)
-	handleAuth(mux, "GET /home", h.HandlerHome)
+	homeService := home.NewService()
+	homeHandler := home.NewHandler(tmpl, homeService)
+
+	handleAuth(mux, "GET /{$}", homeHandler.Page)
+	handleAuth(mux, "GET /home", homeHandler.Page)
 
 	mux.HandleFunc("GET /register/1", h.HandlerRegisterAccessCodePage)
 	handleLimited(mux, "POST /register/1", h.HandlerRegisterAccessCodePage, regLimiter)

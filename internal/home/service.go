@@ -1,4 +1,4 @@
-package services
+package home
 
 import (
 	"bandplan/src/database"
@@ -11,7 +11,13 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
-func (s Service) HomePage(ctx context.Context, user models.User, band models.Band) (models.HomePageData, error) {
+type Service struct{}
+
+func NewService() *Service {
+	return &Service{}
+}
+
+func (s *Service) Page(ctx context.Context, user models.User, band models.Band) (models.HomePageData, error) {
 
 	var (
 		messages      []models.Message
