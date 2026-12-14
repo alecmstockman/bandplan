@@ -1,11 +1,38 @@
 package notifications
 
 import (
+	"bandplan/internal/auth"
 	"html/template"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 )
+
+func TestOpenValidatesRequestBeforeCallingService(t *testing.T) {
+	for _, tt := range []struct {
+		name     string
+		withAuth bool
+		wantCode int
+	}{
+		{name: "missing auth", wantCode: http.StatusInternalServerError},
+		{name: "missing notification ID", withAuth: true, wantCode: http.StatusBadRequest},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			handler := NewHandler(nil, nil)
+			request := httptest.NewRequest(http.MethodPost, "/notification", nil)
+			if tt.withAuth {
+				request = request.WithContext(auth.WithContext(request.Context(), auth.Context{}))
+			}
+			recorder := httptest.NewRecorder()
+
+			handler.Open(recorder, request)
+
+			if recorder.Code != tt.wantCode {
+				t.Errorf("status = %d; want %d", recorder.Code, tt.wantCode)
+			}
+		})
+	}
+}
 
 func TestRender(t *testing.T) {
 	for _, name := range []string{"notifications.html", "notification-settings.html"} {
@@ -15,7 +42,7 @@ func TestRender(t *testing.T) {
 				if fail {
 					source = `partial page {{.Missing}}`
 				}
-				handler := NewHandler(template.Must(template.New(name).Parse(source)))
+				handler := NewHandler(template.Must(template.New(name).Parse(source)), NewService())
 				recorder := httptest.NewRecorder()
 				request := httptest.NewRequest(http.MethodGet, "/", nil)
 

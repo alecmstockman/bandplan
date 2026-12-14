@@ -74,7 +74,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, "notifications.html", data, "Unable to load notifications")
 }
 
-func (h *Handler) Read(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) Open(w http.ResponseWriter, r *http.Request) {
 	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
@@ -95,7 +95,7 @@ func (h *Handler) Read(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	newNotif, err := database.NotifTableMarkNotifAsRead(r.Context(), user.UserID, band.BandID, notificationID)
+	destination, err := h.service.Open(r.Context(), user.UserID, band.BandID, notificationID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			slog.Error(
@@ -108,25 +108,13 @@ func (h *Handler) Read(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		slog.Error(
-			"unable to mark notification as read",
+			"unable to open notification",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"path", r.URL.Path,
 			"notification_id", notificationID,
 			"error", err,
 		)
-		http.Error(w, "Unable to mark notification as read", http.StatusInternalServerError)
-		return
-	}
-
-	destination, err := notificationDestination(newNotif, user.UserID, band.BandID)
-	if err != nil {
-		slog.Error(
-			"unable to load notification destination",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"notification_id", notificationID,
-			"error", err,
-		)
-		http.Error(w, "Unable to load notification destination", http.StatusInternalServerError)
+		http.Error(w, "Unable to open notification", http.StatusInternalServerError)
 		return
 	}
 

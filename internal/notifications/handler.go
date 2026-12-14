@@ -9,11 +9,12 @@ import (
 )
 
 type Handler struct {
-	tmpl *template.Template
+	tmpl    *template.Template
+	service *Service
 }
 
-func NewHandler(tmpl *template.Template) *Handler {
-	return &Handler{tmpl: tmpl}
+func NewHandler(tmpl *template.Template, service *Service) *Handler {
+	return &Handler{tmpl: tmpl, service: service}
 }
 
 func (h *Handler) render(w http.ResponseWriter, r *http.Request, name string, data any, errorMessage string) {

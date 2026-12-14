@@ -191,7 +191,8 @@ func main() {
 		w.Header().Set("Cache-Control", "no-cache")
 		http.ServeFile(w, r, "./static/service-worker.js")
 	})
-	notificationHandler := notifications.NewHandler(tmpl)
+	notificationService := notifications.NewService()
+	notificationHandler := notifications.NewHandler(tmpl, notificationService)
 	handleAuth(mux, "POST /push/subscription", notificationHandler.PushSubscription)
 
 	publicPages := pages.NewHandler(tmpl)
@@ -419,7 +420,7 @@ func main() {
 
 	handleAuth(mux, "GET /ws/notifications", h.HandlerNotificationsWebSocket)
 	handleAuth(mux, "GET /notifications", notificationHandler.Page)
-	handleAuth(mux, "POST /notification", notificationHandler.Read)
+	handleAuth(mux, "POST /notification", notificationHandler.Open)
 	handleAuth(mux, "POST /notifications/mark-read", notificationHandler.MarkAllRead)
 
 	handleAuth(mux, "GET /profile", h.HandlerProfilePage)
