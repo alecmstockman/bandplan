@@ -52,7 +52,7 @@
                   {{ if eq .PrimaryBandList.IncompleteCount 1 }}
                     <span class="todo-lists-item-card-task-label">Task</span>
                   {{ else }}
-                    <span class="todo-lists-item-card-task-label">Task</span>
+                    <span class="todo-lists-item-card-task-label">Tasks</span>
                   {{ end }}
                 </div>
 
@@ -68,7 +68,11 @@
                 href="/todo?todo-id={{ .PrimaryUserList.ToDoListID }}">
                 <div class="todo-lists-item-card-tasks">
                   <span class="todo-lists-item-card-task-count">{{ .PrimaryUserList.IncompleteCount }}</span>
-                  <span class="todo-lists-item-card-task-label">Tasks</span>
+                  {{ if eq .PrimaryBandList.IncompleteCount 1 }}
+                    <span class="todo-lists-item-card-task-label">Task</span>
+                  {{ else }}
+                    <span class="todo-lists-item-card-task-label">Tasks</span>
+                  {{ end }}
                 </div>
 
                 <div class="todo-lists-item-card-center">
@@ -92,7 +96,11 @@
                   href="/todo?todo-id={{ .ToDoListID }}">
                   <div class="todo-lists-item-card-tasks">
                     <span class="todo-lists-item-card-task-count">{{ .IncompleteCount }}</span>
-                    <span class="todo-lists-item-card-task-label">Tasks</span>
+                    {{ if eq .IncompleteCount 1 }}
+                      <span class="todo-lists-item-card-task-label">Task</span>
+                    {{ else }}
+                      <span class="todo-lists-item-card-task-label">Tasks</span>
+                    {{ end }}
                   </div>
 
                   <div class="todo-lists-item-card-center">

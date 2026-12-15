@@ -28,7 +28,7 @@
         </button>
       </header>
 
-      <header class="setlists-header">
+      <header class="setlists-header todo-list-header">
         <div class="setlists-header-left"></div>
 
         <div 
@@ -39,13 +39,11 @@
           </span>
         </div>
 
-        <div class="setlists-header-right">
-          <button
-            class="setlists-add-setlist bp-button"
-            id="todo-create-item-button" {{ if and .List.BandID (not .User.Permissions.CreateTodos) }}disabled{{ end }}>
-            {{ template "svg_setlists_add" . }} Add Item
-          </button>
-        </div>
+        <button
+          class="setlists-add-setlist bp-button"
+          id="todo-create-item-button" {{ if and .List.BandID (not .User.Permissions.CreateTodos) }}disabled{{ end }}>
+          {{ template "svg_setlists_add" . }} Item
+        </button>
 
       </header>
 

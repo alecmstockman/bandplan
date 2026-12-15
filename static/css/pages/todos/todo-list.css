@@ -1,4 +1,9 @@
 
+.setlists-header.todo-list-header {
+    padding-right: 16px;
+    gap: 4px;
+}
+
 #todo-header-name {
     color: var(--text-primary);
     font-size: 28px;
