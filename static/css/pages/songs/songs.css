@@ -532,24 +532,6 @@
     transform: scale(1.1);
 }
 
-.song-popup-menu {
-    display: none;
-    position: fixed;
-    inset: 0 auto auto 0;
-
-    box-sizing: border-box;
-    width: 200px;
-    overflow-y: auto;
-    margin: 0;
-    padding: 6px;
-
-    border-radius: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-
-    background-color: rgba(35, 35, 35, 0.96);
-    backdrop-filter: blur(20px);
-}
-
 .song-setlists-popup-menu {
     display: none;
     
@@ -589,46 +571,6 @@
 
 .song-setlists-popup-menu.open {
   display: block;
-}
-
-.song-popup-menu[open] {
-    display: flex;
-    flex-direction: column;
-}
-
-.song-popup-menu::backdrop {
-    background-color: rgba(0, 0, 0, 0.45);
-}
-
-.song-popup-item {
-    display: flex;
-    align-items: center;
-
-    width: 100%;
-    min-height: 42px;
-    padding: 16px 12px;
-
-    box-sizing: border-box;
-
-    border: none;
-    border-radius: 9px;
-    background: transparent;
-
-    color: var(--text-primary);
-    text-decoration: none;
-    font: inherit;
-    font-size: 20px;
-    text-align: left;
-
-    cursor: pointer;
-}
-
-.song-popup-item:hover {
-    background-color: rgba(255, 255, 255, 0.10);
-}
-
-.song-popup-item.danger {
-    color: #c22d22
 }
 
 .song-setlists-card-options {

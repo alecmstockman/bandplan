@@ -157,7 +157,7 @@
       </main>
     </div>
 
-    <dialog id="task-options-menu">
+    <dialog id="task-options-menu" class="options-dialog" aria-label="Task options">
       <input id="task-option-item-id" type="hidden" name="todo-item-id" value="{{ .Item.ItemID }}">
       <input id="task-option-list-id" type="hidden" name="todo-id" value="{{ .Item.ToDoListID }}">
       <input
@@ -205,18 +205,8 @@
         const optionsButton = document.getElementById("open-task-options")
         const editDialog = document.getElementById("todo-item-box-popup")
 
-        optionsButton.addEventListener("click", () => options.showModal())
+        optionsButton.addEventListener("click", () => openOptionsDialog(options, optionsButton))
 
-        options.addEventListener("click", (event) => {
-          const bounds = options.getBoundingClientRect()
-          const clickedOnBackdrop =
-            event.clientX < bounds.left ||
-            event.clientX > bounds.right ||
-            event.clientY < bounds.top ||
-            event.clientY > bounds.bottom
-
-          if (clickedOnBackdrop) options.close()
-        })
 
         editDialog.addEventListener("click", (event) => {
           if (event.target.closest("[data-todo-popup-back], [data-todo-popup-close]")) {

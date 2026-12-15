@@ -181,7 +181,7 @@
 
     </div>
 
-    <dialog id="todo-list-options-menu" class="song-popup-menu" aria-label="To-do list options">
+    <dialog id="todo-list-options-menu" class="song-popup-menu options-dialog" aria-label="To-do list options">
       <a
         class="song-popup-item bp-button"
         href="/todo/info?todo-id={{ .List.ToDoListID }}&return={{ urlquery .BackURL }}">
@@ -215,7 +215,7 @@
       {{ end }}
     </dialog>
 
-    <dialog id="todo-item-options-menu" aria-label="Task options">
+    <dialog id="todo-item-options-menu" class="options-dialog" aria-label="Task options">
       <form
         id="todo-item-delete-form"
         action="/todo/item/delete"
@@ -516,18 +516,9 @@
         document.getElementById("todo-item-delete-id").value = button.dataset.itemId
         todoItemDeleteForm.setAttribute("hx-target", `#todo-item-${CSS.escape(button.dataset.itemId)}`)
         todoItemDeleteError.hidden = true
-        todoItemOptions.showModal()
+        openOptionsDialog(todoItemOptions, button)
       })
 
-      todoItemOptions.addEventListener("click", (event) => {
-        const bounds = todoItemOptions.getBoundingClientRect()
-        if (
-          event.clientX < bounds.left ||
-          event.clientX > bounds.right ||
-          event.clientY < bounds.top ||
-          event.clientY > bounds.bottom
-        ) todoItemOptions.close()
-      })
 
       todoItemDeleteForm.addEventListener("htmx:afterRequest", (event) => {
         if (event.detail.successful) {
@@ -546,36 +537,9 @@
           copyLinkWithFeedback(link.href, copyLinkButton);
         });
 
-        const positionOptions = () => {
-          if (!options.open) return;
-          const anchor = optionsButton.getBoundingClientRect();
-          options.style.maxWidth = `${window.innerWidth - 16}px`;
-          options.style.maxHeight = `${window.innerHeight - 16}px`;
-          const bounds = options.getBoundingClientRect();
-          options.style.left = `${Math.max(8, Math.min(anchor.right - bounds.width, window.innerWidth - bounds.width - 8))}px`;
-          options.style.top = `${Math.max(8, Math.min(anchor.bottom + 6, window.innerHeight - bounds.height - 8))}px`;
-        };
-        window.addEventListener("resize", positionOptions);
-        window.addEventListener("scroll", positionOptions, true);
-
-        options.addEventListener("click", (event) => {
-          const bounds = options.getBoundingClientRect();
-
-          const clickedOnBackdrop =
-            event.clientX < bounds.left ||
-            event.clientX > bounds.right ||
-            event.clientY < bounds.top ||
-            event.clientY > bounds.bottom;
-
-          if (clickedOnBackdrop) {
-            options.close();
-          }
-        });
-
         optionsButton.addEventListener("click", ()=> {
           resetCopyLinkFeedback(copyLinkButton);
-          options.showModal();
-          positionOptions();
+          openOptionsDialog(options, optionsButton);
         });
       }
 

@@ -436,16 +436,6 @@
     font-weight: 500;
 }
 
-#task-options-menu {
-    position: fixed;
-    inset:
-        calc(env(safe-area-inset-top) + 116px)
-        16px
-        auto
-        auto;
-    margin: 0;
-}
-
 .todo-item-popup-description-card label {
     margin-bottom: 8px;
 }

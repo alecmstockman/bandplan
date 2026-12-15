@@ -535,7 +535,7 @@
       </dialog>
     {{ end }}
 
-    <dialog id="song-options-menu">
+    <dialog id="song-options-menu" class="options-dialog" aria-label="Song options">
       {{ if .User.Permissions.EditSongs }}
       <a
         class="setlist-popup-item"
@@ -791,22 +791,9 @@
       const optionsButton = document.getElementById("open-song-options")
 
       if (options && optionsButton) {
-        options.addEventListener("click", (event) => {
-          const bounds = options.getBoundingClientRect();
-
-          const clickedOnBackdrop =
-            event.clientX < bounds.left ||
-            event.clientX > bounds.right ||
-            event.clientY < bounds.top ||
-            event.clientY > bounds.bottom;
-
-          if (clickedOnBackdrop) {
-            options.close();
-          }
-        });
 
         optionsButton.addEventListener("click", ()=> {
-          options.showModal();
+          openOptionsDialog(options, optionsButton);
         });
       }
 

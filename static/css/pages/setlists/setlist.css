@@ -599,33 +599,6 @@ button:disabled {
     flex-direction: column;
 }
 
-.setlist-popup-menu {
-    display: none;
-
-    position: absolute;
-    top: calc(100% + 8px);
-    right: 0;
-    z-index: 1000;
-
-    min-width: 170px;
-    padding: 6px;
-
-    border-radius: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-
-    background-color: rgba(35, 35, 35, 0.92);
-    backdrop-filter: blur(20px);
-
-    box-shadow:
-        0 8px 24px rgba(0, 0, 0, 0.35),
-        0 1px 2px rgba(0, 0, 0, 0.25);
-}
-
-.setlist-card-options.open-upward .setlist-popup-menu {
-    top: auto;
-    bottom: calc(100% + 8px);
-}
-
 .setlist-popup-menu-add {
     display: none;
 
@@ -693,11 +666,6 @@ button:disabled {
 .setlist-popup-add-button:active {
     opacity: 0.9;
     transform: scale(0.98);
-}
-
-.setlist-card-options.open .setlist-popup-menu {
-    display: flex;
-    flex-direction: column;
 }
 
 .setlist-popup-menu-add.open {
@@ -1206,9 +1174,4 @@ button:disabled {
     text-align: center;
     color: var(--text-primary);
     font-size: 20px;
-}
-
-.setlist-page-options-menu {
-    transform: none;
-    overflow-y: auto;
 }

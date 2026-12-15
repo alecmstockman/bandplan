@@ -1,0 +1,83 @@
+dialog.options-dialog {
+    display: none;
+    position: fixed;
+    inset: 0 auto auto 0;
+
+    box-sizing: border-box;
+    width: 200px;
+    min-width: 0;
+    margin: 0;
+    padding: 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px;
+    color: var(--text-primary);
+    background: rgba(35, 35, 35, 0.96);
+    backdrop-filter: blur(20px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+dialog.options-dialog[open] {
+    display: block;
+}
+
+dialog.options-dialog:focus {
+    outline: none;
+}
+
+dialog.options-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.45);
+}
+
+.options-dialog :is(.song-popup-item, .setlist-popup-item, .setlists-popup-item, .profile-page-options-item) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 42px;
+    margin: 0;
+    padding: 16px 12px;
+
+    border: 0;
+    border-radius: 9px;
+    color: var(--text-primary);
+    background: transparent;
+    font: inherit;
+    font-size: 20px;
+    text-align: left;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.options-dialog :is(a, button).danger {
+    color: #e54847;
+}
+
+.options-dialog :is(a, button):hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.10);
+}
+
+.options-dialog :is(a, button):focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+}
+
+.options-dialog button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.options-dialog [hidden] {
+    display: none;
+}
+
+.options-dialog .popup-menu-divider {
+    width: 100%;
+    height: 1px;
+    margin: 0;
+    background: rgba(255, 255, 255, 0.10);
+}

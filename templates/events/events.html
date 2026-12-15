@@ -28,8 +28,9 @@
           {{ if .User.Permissions.CreateEvents }}
             <a
               class="events-add-button"
+              aria-label="Create event"
               href="events/create?return=/events">
-              + Event
+              {{ template "svg_setlists_add" . }}
             </a>
           {{ end }}
         </header>
@@ -250,7 +251,7 @@
 
     <dialog
       id="event-options-dialog"
-      class="setlists-popup-menu"
+      class="options-dialog"
       aria-labelledby="event-options-title">
       <div class="setlists-popup-header">
         <span id="event-options-title">Event Options</span>
@@ -466,19 +467,10 @@
             `/event/edit?event-id=${encodeURIComponent(eventID)}&return=${encodeURIComponent("/events")}`
           eventOptionsDeleteForm.action =
             `/event/delete?event-id=${encodeURIComponent(eventID)}`
-          eventOptionsDialog.showModal()
+          openOptionsDialog(eventOptionsDialog, button)
         })
       })
 
-      eventOptionsDialog.addEventListener("click", (event) => {
-        const bounds = eventOptionsDialog.getBoundingClientRect()
-        if (
-          event.clientX < bounds.left ||
-          event.clientX > bounds.right ||
-          event.clientY < bounds.top ||
-          event.clientY > bounds.bottom
-        ) eventOptionsDialog.close()
-      })
     </script>
 
     <script>
