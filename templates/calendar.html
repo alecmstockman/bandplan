@@ -30,17 +30,20 @@
       <div class="calendar-box">
 
         <div id="calendar-toolbar-actions" hidden>
-          <a
+          <button
+            type="button"
+            aria-label="Filter events"
             id="open-calendar-filter"
             class="event-filter-button">
             <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-list-filter-plus preview-icon"><path d="M12 5H2"/><path d="M6 12h12"/><path d="M9 19h6"/><path d="M16 5h6"/><path d="M19 8V2"/></svg>
-          </a>
+          </button>
 
           <a
             id="calendar-new-event"
             class="events-add-button"
+            aria-label="Create event"
             href="events/create?return=/calendar">
-            + Event
+            {{ template "svg_setlists_add" . }}
           </a>
         </div>
 
@@ -236,6 +239,17 @@
         return visible ? "auto" : "none";
       }
 
+      function formatDayTitle({ date }) {
+        // FullCalendar stores the displayed date in the marker's UTC fields.
+        const day = date.marker.getUTCDate();
+        const suffix = day >= 11 && day <= 13
+          ? "th"
+          : ({ 1: "st", 2: "nd", 3: "rd" }[day % 10] ?? "th");
+        return date.marker.toLocaleDateString("en-US", {
+          timeZone: "UTC", weekday: "short", month: "short", day: "numeric", year: "numeric",
+        }).replace(`${day},`, `${day}${suffix},`);
+      }
+
       function enableCalendarSwipes(calendar) {
         let start = null;
 
@@ -275,6 +289,16 @@
           views: {
             dayGridMonth: {
               displayEventTime: false,
+              titleFormat: { month: "long", year: "numeric" },
+            },
+            listMonth: {
+              titleFormat: { month: "long", year: "numeric" },
+            },
+            timeGridWeek: {
+              titleFormat: { month: "short", day: "numeric", year: "numeric" },
+            },
+            timeGridDay: {
+              titleFormat: formatDayTitle,
             },
           },
 
@@ -285,8 +309,8 @@
 
           headerToolbar: {
             left: "prev title next",
-            center: "today",
-            right: "dayGridMonth,timeGridWeek,timeGridDay,listMonth",
+            center: "",
+            right: "dayGridMonth,timeGridWeek,timeGridDay,listMonth today",
           },
           buttonText: {
             today: "Today",
@@ -318,15 +342,6 @@
           },
 
           datesSet({ view }) {
-              const date = view.calendar.getDate();
-              const weekday = view.calendar.formatDate(date, { weekday: "long" });
-              const monthYear = view.calendar.formatDate(date, {
-                  month: "short",
-                  year: "numeric",
-              });
-              calendarEl.querySelector(".fc-toolbar-title").textContent =
-                  `${weekday}, ${monthYear}`;
-
               const state = {
                   type: view.type,
                   date: view.calendar.formatIso(view.calendar.getDate(), true),
@@ -344,7 +359,7 @@
         enableCalendarSwipes(calendarInstance);
 
         const toolbarActions = calendarEl.querySelector(
-          ".fc-header-toolbar .fc-toolbar-chunk:nth-child(2)"
+          ".fc-header-toolbar .fc-toolbar-chunk:first-child"
         );
         const filterButton = document.getElementById("open-calendar-filter");
         toolbarActions.appendChild(filterButton);
