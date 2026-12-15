@@ -317,7 +317,11 @@ func (h Handler) HandlerChecklistAdd(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if newChecklist.UserID != nil || newChecklist.IsTemplate {
-		http.Redirect(w, r, "/checklist?checklist-id="+url.QueryEscape(newChecklist.ChecklistID), http.StatusSeeOther)
+		redirectURL := "/checklist?checklist-id=" + url.QueryEscape(newChecklist.ChecklistID)
+		if newChecklist.IsTemplate {
+			redirectURL += "&return=" + url.QueryEscape("/checklists?view=templates")
+		}
+		http.Redirect(w, r, redirectURL, http.StatusSeeOther)
 		return
 	}
 
@@ -412,20 +416,21 @@ func (h Handler) HandlerChecklistPage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to load checklist", http.StatusInternalServerError)
 		return
 	}
-	backURL := "/checklists"
-	if checklist.EventID != nil {
-		backURL = "/event?event-id=" + url.QueryEscape(*checklist.EventID)
-	} else if checklist.IsTemplate {
-		backURL += "?view=templates"
-	} else if checklist.IsComplete {
-		backURL += "?view=completed"
-	}
-	data.BackURL = internalBackURL(r.URL.Query().Get("return"), backURL)
+	data.BackURL = checklistBackURL(r)
 
 	if err := h.Tmpl.ExecuteTemplate(w, "checklist.html", data); err != nil {
 		slog.Error("unable to render checklist", "error", err)
 		http.Error(w, "Unable to load checklist", http.StatusInternalServerError)
 	}
+}
+
+func checklistBackURL(r *http.Request) string {
+	return internalBackURL(r.URL.Query().Get("return"), "/checklists")
+}
+
+func checklistDetailURL(r *http.Request, checklistID string) string {
+	query := url.Values{"checklist-id": {checklistID}, "return": {checklistBackURL(r)}}
+	return "/checklist?" + query.Encode()
 }
 
 func (h Handler) HandlerChecklistEditPage(w http.ResponseWriter, r *http.Request) {
@@ -476,6 +481,7 @@ func (h Handler) HandlerChecklistEditPage(w http.ResponseWriter, r *http.Request
 	}
 
 	data := models.ChecklistCreatePageData{
+		BackURL:       checklistBackURL(r),
 		CSRFToken:     csrf.Token(r),
 		User:          auth.User,
 		Band:          auth.CurrentBand,
@@ -559,13 +565,7 @@ func (h Handler) HandlerChecklistInfoPage(w http.ResponseWriter, r *http.Request
 		}
 	}
 
-	defaultReturn := "/checklists"
-	if checklist.EventID != nil {
-		defaultReturn = "/event?event-id=" + url.QueryEscape(*checklist.EventID)
-	}
-	returnTo := internalBackURL(r.URL.Query().Get("return"), defaultReturn)
-	detailQuery := url.Values{"checklist-id": {checklistID}, "return": {returnTo}}
-	infoQuery := url.Values{"checklist-id": {checklistID}, "return": {returnTo}}
+	infoQuery := url.Values{"checklist-id": {checklistID}, "return": {checklistBackURL(r)}}
 
 	data := models.ChecklistInfoPageData{
 		User:             auth.User,
@@ -575,7 +575,7 @@ func (h Handler) HandlerChecklistInfoPage(w http.ResponseWriter, r *http.Request
 		Songs:            songs,
 		Setlists:         setlists,
 		Events:           events,
-		BackURL:          "/checklist?" + detailQuery.Encode(),
+		BackURL:          checklistDetailURL(r, checklistID),
 		RelatedReturnURL: "/checklist/info?" + infoQuery.Encode(),
 		Notifications:    notifications,
 	}
@@ -760,9 +760,7 @@ func (h Handler) HandlerChecklistUpdate(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 
-	redirectURL := "/checklist?checklist-id=" + url.QueryEscape(checklistID)
-
-	http.Redirect(w, r, redirectURL, http.StatusSeeOther)
+	http.Redirect(w, r, checklistDetailURL(r, checklistID), http.StatusSeeOther)
 }
 
 func (h Handler) HandlerChecklistDuplicate(w http.ResponseWriter, r *http.Request) {
@@ -814,6 +812,9 @@ func (h Handler) HandlerChecklistDuplicate(w http.ResponseWriter, r *http.Reques
 	redirectURL := "/checklist/edit?checklist-id=" + url.QueryEscape(newChecklistID)
 	if checklist.BandID != nil && !auth.User.Permissions.EditTodos {
 		redirectURL = "/checklist?checklist-id=" + url.QueryEscape(newChecklistID)
+	}
+	if r.FormValue("save-as-template") == "true" {
+		redirectURL += "&return=" + url.QueryEscape("/checklists?view=templates")
 	}
 	http.Redirect(w, r, redirectURL, http.StatusSeeOther)
 }
@@ -963,7 +964,7 @@ func (h Handler) HandlerChecklistItemAdd(w http.ResponseWriter, r *http.Request)
 	http.Redirect(
 		w,
 		r,
-		"/checklist?checklist-id="+url.QueryEscape(checklistID),
+		checklistDetailURL(r, checklistID),
 		http.StatusSeeOther,
 	)
 }
@@ -1223,7 +1224,7 @@ func (h Handler) HandlerChecklistReset(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(
 		w,
 		r,
-		"/checklist?checklist-id="+url.QueryEscape(checklistID),
+		checklistDetailURL(r, checklistID),
 		http.StatusSeeOther,
 	)
 }
@@ -1279,7 +1280,7 @@ func (h Handler) setChecklistItemCompletion(w http.ResponseWriter, r *http.Reque
 	http.Redirect(
 		w,
 		r,
-		"/checklist?checklist-id="+url.QueryEscape(checklistID),
+		checklistDetailURL(r, checklistID),
 		http.StatusSeeOther,
 	)
 }
@@ -1320,7 +1321,8 @@ func loadChecklistItemPageData(
 	}
 	return models.ChecklistItemPage{
 		CSRFToken:           csrf.Token(r),
-		RelatedReturnURL:    "/checklist?checklist-id=" + url.QueryEscape(item.ChecklistID),
+		BackURL:             checklistBackURL(r),
+		RelatedReturnURL:    checklistDetailURL(r, item.ChecklistID),
 		User:                user,
 		Band:                band,
 		Item:                item,

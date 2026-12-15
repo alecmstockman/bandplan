@@ -10,7 +10,7 @@
       <form
         class="setlist-add-form"
         method="post"
-        action="{{ if .Checklist.ChecklistID }}/checklist/update{{ else }}/checklist/add{{ end }}">
+        action="{{ if .Checklist.ChecklistID }}/checklist/update?return={{ urlquery .BackURL }}{{ else }}/checklist/add{{ end }}">
 
         <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
         {{ if .Checklist.IsTemplate }}<input type="hidden" name="is-template" value="true">{{ end }}
@@ -30,7 +30,7 @@
         <div class="setlist-add-header">
           <a
             class="setlist-add-header-left"
-            href="{{ if .Checklist.ChecklistID }}/checklist?checklist-id={{ .Checklist.ChecklistID }}{{ else if or .Checklist.IsTemplate .SourceTemplateID }}/checklists?view=templates{{ else }}/checklists{{ end }}"
+            href="{{ if .Checklist.ChecklistID }}/checklist?checklist-id={{ .Checklist.ChecklistID }}&return={{ urlquery .BackURL }}{{ else if or .Checklist.IsTemplate .SourceTemplateID }}/checklists?view=templates{{ else }}/checklists{{ end }}"
             aria-label="back to checklists">
             <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-left-icon lucide-chevron-left"><path d="m15 18-6-6 6-6"/></svg>
           </a>

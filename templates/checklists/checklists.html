@@ -21,7 +21,7 @@
               class="setlists-add-setlist bp-button"
               href="/checklists/create{{ if eq .View "templates" }}?template=true{{ end }}">
               {{ template "svg_setlists_add" . }}
-              {{ if eq .View "templates" }}New Template{{ else }}New Checklist{{ end }}
+              {{ if eq .View "templates" }}Template{{ else }}Checklist{{ end }}
             </a>
           </div>
         </header>
@@ -36,13 +36,14 @@
           {{ if eq .View "templates" }}Templates{{ else if eq .View "completed" }}Completed Checklists{{ else }}Active Checklists{{ end }} ({{ len .Checklists }})
         </div>
 
+        {{ $returnURL := printf "/checklists?view=%s" .View }}
         <section class="checklist-lists-box">
           <div class="checklist-lists-list">
             {{ range .Checklists }}
               <div class="checklist-list-card">
                 <a
                   class="checklist-list-link"
-                  href="/checklist?checklist-id={{ .ChecklistID }}">
+                  href="/checklist?checklist-id={{ .ChecklistID }}&return={{ urlquery $returnURL }}">
                   <h2>{{ .Name }}</h2>
                   <span class="checklist-list-progress">
                     {{ if .IsTemplate }}{{ .ItemCount }} items{{ else }}{{ .CompletedCount }}/{{ .ItemCount }}{{ end }}
@@ -111,7 +112,10 @@
         button.addEventListener("click", () => {
           const checklistID = button.dataset.checklistId
           checklistOptionsTitle.textContent = button.dataset.checklistName
-          checklistEditLink.href = `/checklist/edit?checklist-id=${encodeURIComponent(checklistID)}`
+          checklistEditLink.href = "/checklist/edit?" + new URLSearchParams({
+            "checklist-id": checklistID,
+            return: {{ $returnURL }},
+          })
           checklistEditLink.hidden = button.dataset.canEdit === "false"
           const isTemplate = button.dataset.isTemplate === "true"
           checklistEditLink.textContent = isTemplate ? "Edit Template" : "Edit Checklist"

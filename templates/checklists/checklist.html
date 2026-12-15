@@ -9,7 +9,7 @@
         <a
           class="settings-header-back-button"
           href="{{ .BackURL }}"
-          aria-label="back to checklists">
+          aria-label="Back">
           {{ template "svg_back" . }}
         </a>
         <div class="settings-header-title">{{ if .Checklist.IsTemplate }}Template{{ else }}Checklist{{ end }}</div>
@@ -47,7 +47,7 @@
               {{ if not $.Checklist.IsTemplate }}
               <form
                 method="post"
-                action="/checklist/item/{{ if .IsComplete }}reopen{{ else }}complete{{ end }}?item-id={{ .ItemID }}&checklist-id={{ .ChecklistID }}">
+                action="/checklist/item/{{ if .IsComplete }}reopen{{ else }}complete{{ end }}?item-id={{ .ItemID }}&checklist-id={{ .ChecklistID }}&return={{ urlquery $.BackURL }}">
                 <input type="hidden" name="gorilla.csrf.Token" value="{{ $.CSRFToken }}">
                 <button
                   class="checklist-item-checkbox"
@@ -106,7 +106,7 @@
       {{ if or .Checklist.UserID .User.Permissions.EditTodos }}
       <a
         class="setlist-popup-item"
-        href="/checklist/edit?checklist-id={{ .Checklist.ChecklistID }}">
+        href="/checklist/edit?checklist-id={{ .Checklist.ChecklistID }}&return={{ urlquery .BackURL }}">
         Edit {{ if .Checklist.IsTemplate }}Template{{ else }}Checklist{{ end }}
       </a>
       {{ end }}
@@ -128,7 +128,7 @@
         </button>
       </form>
       {{ if not .Checklist.IsTemplate }}
-      <form method="post" action="/checklist/reset">
+      <form method="post" action="/checklist/reset?return={{ urlquery .BackURL }}">
         <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
         <input type="hidden" name="checklist-id" value="{{ .Checklist.ChecklistID }}">
         <button class="setlist-popup-item danger" type="submit" {{ if and .Checklist.BandID (not .User.Permissions.EditTodos) }}disabled{{ end }}>
@@ -160,7 +160,7 @@
         <button
           class="setlist-add-header-right"
           type="button"
-          hx-get="/checklist/item/edit"
+          hx-get="/checklist/item/edit?return={{ urlquery .BackURL }}"
           {{ if and .Checklist.BandID (not .User.Permissions.EditTodos) }}disabled{{ end }}
           hx-include="#checklist-item-popup-id, #checklist-popup-id"
           hx-target="#todo-item-box-popup"
@@ -203,7 +203,7 @@
       <form
         class="todo-add-form"
         method="post"
-        action="/checklist/item/add">
+        action="/checklist/item/add?return={{ urlquery .BackURL }}">
         <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
         <input type="hidden" name="checklist-id" value="{{ .Checklist.ChecklistID }}">
 

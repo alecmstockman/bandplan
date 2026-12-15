@@ -228,6 +228,7 @@ type ChecklistItem struct {
 }
 
 type ChecklistItemPage struct {
+	BackURL             string
 	CSRFToken           string
 	RelatedReturnURL    string
 	User                User
@@ -295,6 +296,7 @@ type ChecklistPageData struct {
 }
 
 type ChecklistCreatePageData struct {
+	BackURL          string
 	SourceTemplateID string
 	CSRFToken        string
 	User             User

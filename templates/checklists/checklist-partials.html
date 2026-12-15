@@ -1,8 +1,8 @@
 {{ define "checklist_item_edit" }}
   <form
     method="post"
-    action="/checklist/item/update"
-    hx-post="/checklist/item/update"
+    action="/checklist/item/update?return={{ urlquery .BackURL }}"
+    hx-post="/checklist/item/update?return={{ urlquery .BackURL }}"
     hx-target="#todo-item-box-popup"
     hx-swap="innerHTML">
     <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
@@ -162,7 +162,7 @@
   {{ if not .IsTemplateChecklist }}
   <form
     method="post"
-    action="/checklist/item/{{ if .Item.IsComplete }}reopen{{ else }}complete{{ end }}?item-id={{ .Item.ItemID }}&checklist-id={{ .Item.ChecklistID }}">
+    action="/checklist/item/{{ if .Item.IsComplete }}reopen{{ else }}complete{{ end }}?item-id={{ .Item.ItemID }}&checklist-id={{ .Item.ChecklistID }}&return={{ urlquery .BackURL }}">
     <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
     <button
       class="checklist-item-checkbox"
@@ -221,7 +221,7 @@
     <button
       class="setlist-add-header-right"
       type="button"
-      hx-get="/checklist/item/edit"
+      hx-get="/checklist/item/edit?return={{ urlquery .BackURL }}"
       {{ if not (or .IsPersonalChecklist .User.Permissions.EditTodos) }}disabled{{ end }}
       hx-include="#checklist-item-popup-id, #checklist-popup-id"
       hx-target="#todo-item-box-popup"
