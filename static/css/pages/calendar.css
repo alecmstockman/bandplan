@@ -259,27 +259,6 @@
     align-items: center;
 }
 
-#calendar .fc-dayGridMonth-view {
-    --fc-today-bg-color: transparent;
-}
-
-#calendar .fc-dayGridMonth-view .fc-day-today .fc-daygrid-day-number {
-    color: #fff;
-}
-
-#calendar .fc-dayGridMonth-view .fc-day-today .fc-daygrid-day-number::before {
-    content: "";
-    position: absolute;
-    inset: 50% auto auto 50%;
-    transform: translate(-50%, -50%);
-    z-index: -1;
-    width: 1.75rem;
-    height: 1.75rem;
-    border-radius: 50%;
-    background-color: var(--color-primary);
-    pointer-events: none;
-}
-
 #calendar .fc-daygrid-event-dot {
     display: none;
 }
