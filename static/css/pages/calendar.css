@@ -240,6 +240,12 @@
     padding: 2px;
 }
 
+#calendar .calendar-holiday .fc-event-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 #calendar .fc-daygrid-day-frame {
     min-height: 0px;
 }
