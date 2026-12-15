@@ -1,6 +1,7 @@
 (() => {
     let activeDialog;
     let activeTrigger;
+    let blurOnBackdropClick;
 
     function positionOptionsDialog() {
         if (!activeDialog?.open) return;
@@ -28,7 +29,7 @@
         activeDialog.style.top = `${Math.max(top, Math.min(preferredTop, bottom - height))}px`;
     }
 
-    window.openOptionsDialog = (dialog, trigger) => {
+    window.openOptionsDialog = (dialog, trigger, { blurOnBackdrop = false } = {}) => {
         if (!dialog || dialog.open) return;
 
         if (activeDialog === dialog) activeTrigger.setAttribute("aria-expanded", "false");
@@ -42,6 +43,7 @@
         trigger.setAttribute("aria-expanded", "true");
         activeDialog = dialog;
         activeTrigger = trigger;
+        blurOnBackdropClick = blurOnBackdrop;
         positionOptionsDialog();
 
         dialog.addEventListener("close", () => {
@@ -60,7 +62,9 @@
         const { left, right, top, bottom } = activeDialog.getBoundingClientRect();
         if (event.clientX < left || event.clientX > right ||
             event.clientY < top || event.clientY > bottom) {
+            const trigger = blurOnBackdropClick && event.detail > 0 ? activeTrigger : null;
             activeDialog.close();
+            if (trigger && trigger === document.activeElement) trigger.blur();
         }
     });
 
