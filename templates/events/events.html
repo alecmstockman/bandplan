@@ -28,8 +28,9 @@
           {{ if .User.Permissions.CreateEvents }}
             <a
               class="events-add-button"
+              aria-label="Create event"
               href="events/create?return=/events">
-              + Event
+              {{ template "svg_setlists_add" . }}
             </a>
           {{ end }}
         </header>
