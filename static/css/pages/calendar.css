@@ -75,6 +75,10 @@
 }
 
 
+#calendar .fc-view-harness {
+    touch-action: pan-y pinch-zoom;
+}
+
 #calendar .fc-header-toolbar {
     display: flex;
     flex-direction: column;

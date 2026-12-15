@@ -183,10 +183,6 @@
     transform: translateY(-1px);
 }
 
-.event-card-past {
-    opacity: 0.9;
-}
-
 .event-card-button {
     display: flex;
     flex-direction: row;
@@ -428,7 +424,7 @@
 }
 
 .event-card-past {
-    opacity: 0.7;
+    opacity: 0.8;
 }
 
 .event-card-past:hover {
