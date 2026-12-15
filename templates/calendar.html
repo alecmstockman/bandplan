@@ -294,6 +294,8 @@
                 "start", "-duration", "allDay", "title",
               ],
               eventOrderStrict: true,
+              eventClassNames: ({ event }) =>
+                event.extendedProps.eventType === "holiday" ? ["calendar-holiday"] : [],
               titleFormat: { month: "long", year: "numeric" },
             },
             listMonth: {
