@@ -40,16 +40,22 @@ func TestCalendarProfileStyleHeader(t *testing.T) {
 		`id="open-calendar-filter"`,
 		`id="calendar-new-event"`,
 		`href="events/create?return=/calendar"`,
-		`+ Event`,
+		`aria-label="Create event"`,
 		`toolbarActions.appendChild(newEventButton)`,
 		`toolbarActions.appendChild(filterButton)`,
 		`left: "prev title next"`,
-		`center: "today"`,
-		"`${weekday}, ${monthYear}`",
+		`right: "dayGridMonth,timeGridWeek,timeGridDay,listMonth today"`,
+		`titleFormat: { month: "long", year: "numeric" }`,
+		`titleFormat: { month: "short", day: "numeric", year: "numeric" }`,
+		`titleFormat: formatDayTitle`,
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("calendar toolbar missing %s", want)
 		}
+	}
+	createEvent := regexp.MustCompile(`(?s)<a\s+id="calendar-new-event"[^>]*>.*?</a>`).FindString(html)
+	if !strings.Contains(createEvent, "lucide-plus") || strings.Contains(createEvent, "+ Event") {
+		t.Error("calendar create event link should show only a plus icon")
 	}
 	if header == "" {
 		t.Error("missing profile-style header")
