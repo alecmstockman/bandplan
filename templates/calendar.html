@@ -289,6 +289,13 @@
           views: {
             dayGridMonth: {
               displayEventTime: false,
+              eventOrder: [
+                (a, b) => Number(b.eventType === "holiday") - Number(a.eventType === "holiday"),
+                "start", "-duration", "allDay", "title",
+              ],
+              eventOrderStrict: true,
+              eventClassNames: ({ event }) =>
+                event.extendedProps.eventType === "holiday" ? ["calendar-holiday"] : [],
               titleFormat: { month: "long", year: "numeric" },
             },
             listMonth: {
