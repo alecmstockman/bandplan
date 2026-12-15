@@ -141,6 +141,8 @@
 
 /* View button group */
 #calendar .fc-button-group {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     margin: 0;
     flex: 1;
 }
@@ -154,6 +156,11 @@
 
 #calendar .fc-button-group > .fc-button {
     border-radius: 0;
+}
+
+#calendar .fc-button-group > .fc-button:not(:first-child) {
+    margin-inline-start: 0;
+    border-inline-start: 0;
 }
 
 #calendar .fc-button-group > .fc-button:first-child {
@@ -177,6 +184,10 @@
 
 #calendar .fc-today-button:enabled:hover {
     background: var(--fc-button-hover-bg-color);
+}
+
+#calendar .fc-toolbar-chunk > .fc-today-button {
+    margin-inline-start: 4px;
 }
 
 #calendar .fc-prev-button,
@@ -215,7 +226,6 @@
 
     #calendar .fc-today-button {
         padding-inline: 12px;
-        margin-left: 4px;
     }
 }
 
