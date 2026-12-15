@@ -1,13 +1,15 @@
 package database
 
 import (
+	"bandplan/src/models"
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/DATA-DOG/go-sqlmock"
 )
 
-func TestChecklistItemsTableGetItemsOrdersAlphabetically(t *testing.T) {
+func TestChecklistItemsTableGetItemsOrdersTemplatesByPosition(t *testing.T) {
 	db, mock, err := sqlmock.New()
 	if err != nil {
 		t.Fatalf("create database mock: %v", err)
@@ -20,7 +22,7 @@ func TestChecklistItemsTableGetItemsOrdersAlphabetically(t *testing.T) {
 		db.Close()
 	})
 
-	mock.ExpectQuery(`(?s)SELECT.*FROM checklist_items.*WHERE checklist_id = \$1.*ORDER BY is_complete ASC, LOWER\(name\) ASC, position ASC, id ASC`).
+	mock.ExpectQuery(`(?s)SELECT.*FROM checklist_items.*WHERE checklist_id = \$1.*ORDER BY is_complete ASC,.*CASE WHEN \(SELECT is_template OR source_template_id IS NOT NULL\s+FROM checklist_lists WHERE checklist_id = \$1\).*THEN NULL ELSE LOWER\(name\) END ASC,.*position ASC, id ASC`).
 		WithArgs("checklist-id").
 		WillReturnRows(sqlmock.NewRows([]string{"id"}))
 
@@ -33,6 +35,44 @@ func TestChecklistItemsTableGetItemsOrdersAlphabetically(t *testing.T) {
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Fatalf("database expectations: %v", err)
+	}
+}
+
+func TestCreateTemplateItemsTransaction(t *testing.T) {
+	for _, failItem := range []bool{false, true} {
+		t.Run(fmt.Sprintf("item failure %v", failItem), func(t *testing.T) {
+			db, mock, err := sqlmock.New()
+			if err != nil {
+				t.Fatal(err)
+			}
+			originalDB := DB
+			DB = db
+			t.Cleanup(func() { DB = originalDB; db.Close() })
+			mock.ExpectBegin()
+			mock.ExpectExec(`(?s)INSERT INTO checklist_lists`).WillReturnResult(sqlmock.NewResult(1, 1))
+			first := mock.ExpectExec(`(?s)INSERT INTO checklist_items`).
+				WithArgs(sqlmock.AnyArg(), "template-id", "Zebra", 0, "First", "user-id")
+			if failItem {
+				first.WillReturnError(errors.New("insert failed"))
+				mock.ExpectRollback()
+			} else {
+				first.WillReturnResult(sqlmock.NewResult(1, 1))
+				mock.ExpectExec(`(?s)INSERT INTO checklist_items`).
+					WithArgs(sqlmock.AnyArg(), "template-id", "Apple", 1, "", "user-id").
+					WillReturnResult(sqlmock.NewResult(2, 1))
+				mock.ExpectCommit()
+			}
+			err = ChecklistListsTableCreateChecklist(models.Checklist{
+				ChecklistID: "template-id", IsTemplate: true,
+				Items: []models.ChecklistItem{{Name: "Zebra", Body: "First"}, {Name: "Apple"}},
+			}, "user-id", "band-id")
+			if (err != nil) != failItem {
+				t.Fatalf("create error = %v, want failure %v", err, failItem)
+			}
+			if err := mock.ExpectationsWereMet(); err != nil {
+				t.Fatal(err)
+			}
+		})
 	}
 }
 

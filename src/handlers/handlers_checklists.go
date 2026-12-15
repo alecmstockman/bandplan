@@ -217,18 +217,6 @@ func (h Handler) HandlerChecklistAdd(w http.ResponseWriter, r *http.Request) {
 	user := auth.User
 	band := auth.CurrentBand
 
-	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
-
-	if err := r.ParseForm(); err != nil {
-		var sizeErr *http.MaxBytesError
-		if errors.As(err, &sizeErr) {
-			http.Error(w, "Request too large", http.StatusRequestEntityTooLarge)
-		} else {
-			http.Error(w, "Invalid form", http.StatusBadRequest)
-		}
-		return
-	}
-
 	name := strings.TrimSpace(r.FormValue("checklist-name"))
 	if name == "" {
 		http.Error(w, "Checklist name is required", http.StatusBadRequest)
@@ -259,6 +247,13 @@ func (h Handler) HandlerChecklistAdd(w http.ResponseWriter, r *http.Request) {
 		DueTimezone: dueTimezone,
 		CreatedBy:   auth.User.UserID,
 		UpdatedBy:   auth.User.UserID,
+	}
+	if newChecklist.IsTemplate {
+		newChecklist.Items, err = parseNewTemplateItems(r)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 	}
 
 	switch strings.TrimSpace(r.FormValue("checklist-owner")) {
@@ -600,12 +595,6 @@ func (h Handler) HandlerChecklistUpdate(w http.ResponseWriter, r *http.Request) 
 
 	user := auth.User
 	band := auth.CurrentBand
-
-	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Invalid form", http.StatusBadRequest)
-		return
-	}
 
 	checklistID := strings.TrimSpace(r.FormValue("checklist-id"))
 	name := strings.TrimSpace(r.FormValue("checklist-name"))
@@ -1373,4 +1362,28 @@ func optionalChecklistValue(r *http.Request, field string) *string {
 		return nil
 	}
 	return &value
+}
+
+func parseNewTemplateItems(r *http.Request) ([]models.ChecklistItem, error) {
+	names := r.PostForm["template-item-name"]
+	bodies := r.PostForm["template-item-description"]
+	if len(names) != len(bodies) {
+		return nil, errors.New("Invalid template items")
+	}
+	items := make([]models.ChecklistItem, 0, len(names))
+	for i, name := range names {
+		name = strings.TrimSpace(name)
+		body := strings.TrimSpace(bodies[i])
+		if name == "" && body == "" {
+			continue
+		}
+		if name == "" {
+			return nil, fmt.Errorf("Item %d needs a name", i+1)
+		}
+		if utf8.RuneCountInString(name) > 120 {
+			return nil, fmt.Errorf("Item %d name is too long", i+1)
+		}
+		items = append(items, models.ChecklistItem{Name: name, Body: body, Position: len(items)})
+	}
+	return items, nil
 }

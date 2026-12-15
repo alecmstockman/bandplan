@@ -1,4 +1,4 @@
-package services
+package reminders
 
 import (
 	"context"
@@ -6,7 +6,13 @@ import (
 	"time"
 )
 
-func (s *Service) RunReminderWorker(ctx context.Context) {
+type Service struct{}
+
+func NewService() *Service {
+	return &Service{}
+}
+
+func Run(ctx context.Context) {
 	ticker := time.NewTicker(30 * time.Second)
 	defer ticker.Stop()
 
@@ -15,13 +21,13 @@ func (s *Service) RunReminderWorker(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			if err := s.processDueReminders(ctx); err != nil {
+			if err := processDueReminders(ctx); err != nil {
 				slog.Error("process due reminders", "error", err)
 			}
 		}
 	}
 }
 
-func (s *Service) processDueReminders(ctx context.Context) error {
+func processDueReminders(ctx context.Context) error {
 	return nil
 }

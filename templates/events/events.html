@@ -12,35 +12,31 @@
 
       <main class="events-page">
         <header class="events-page-header">
-          <div class="events-page-heading">
-            <span class="events-page-title">Events</span>
-            <span class="events-page-subtitle">Manage your band's events</span>
+          <div class="events-view-switch" role="group" aria-label="Event list">
+            <button type="button" aria-controls="upcoming-events" aria-pressed="true">Upcoming</button>
+            <button type="button" aria-controls="past-events" aria-pressed="false">Past</button>
           </div>
 
-          <a
+          <button
+            type="button"
+            aria-label="Filter events"
             id="open-calendar-filter"
             class="event-filter-button">
             <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-list-filter-plus preview-icon"><path d="M12 5H2"/><path d="M6 12h12"/><path d="M9 19h6"/><path d="M16 5h6"/><path d="M19 8V2"/></svg>
-          </a>
+          </button>
 
           {{ if .User.Permissions.CreateEvents }}
             <a
               class="events-add-button"
-              type="button"
               href="events/create?return=/events">
-              New Event
+              + Event
             </a>
           {{ end }}
         </header>
 
         <div class="events-scroll-area">
-          <section class="events-section" aria-labelledby="upcoming-events-heading">
-            <div class="events-section-heading">
-              <h2 id="upcoming-events-heading">Upcoming</h2>
-              <span
-                id="upcoming-events-count"
-                class="events-section-count">{{ template "events_list_default_count" .UpcomingEvents }}</span>
-            </div>
+          <section id="upcoming-events" class="events-section" aria-label="Upcoming events">
+            <span class="events-section-count">{{ template "events_list_default_count" .UpcomingEvents }}</span>
 
             <div class="events-list">
               {{ range .UpcomingEvents }}
@@ -114,13 +110,8 @@
           </section>
           
 
-          <section class="events-section events-section-past" aria-labelledby="past-events-heading">
-            <div class="events-section-heading">
-              <h2 id="past-events-heading">Past Events</h2>
-              <span
-                id="past-events-count"
-                class="events-section-count">{{ template "events_list_default_count" .PastEvents }}</span>
-            </div>
+          <section id="past-events" class="events-section" aria-label="Past events" hidden>
+            <span class="events-section-count">{{ template "events_list_default_count" .PastEvents }}</span>
 
             {{ range .PastEvents }}
 
@@ -490,6 +481,20 @@
       })
     </script>
 
+    <script>
+      const eventViews = document.querySelectorAll(".events-view-switch button");
+      eventViews.forEach((button) => {
+        button.addEventListener("click", () => {
+          if (button.getAttribute("aria-pressed") === "true") return;
+          eventViews.forEach((view) => {
+            view.setAttribute("aria-pressed", view === button);
+            document.getElementById(view.getAttribute("aria-controls")).hidden = view !== button;
+          });
+          document.querySelector(".events-scroll-area").scrollTop = 0;
+        });
+      });
+    </script>
+
     <script id="filter-events">
       const filterPopup = document.getElementById("events-filter-popup");
       const filterPopupButton = document.getElementById("open-calendar-filter");
@@ -555,23 +560,14 @@
             }
           );
 
-          const updateEventCount = (sectionSelector, countSelector) => {
-            const visibleCount = document.querySelectorAll(
-              `${sectionSelector} .event-card[data-event-type]:not([hidden])`
+          document.querySelectorAll(".events-section").forEach((section) => {
+            const visibleCount = section.querySelectorAll(
+              ".event-card[data-event-type]:not([hidden])"
             ).length;
             const label = visibleCount === 1 ? "Event" : "Events";
-            document.querySelector(countSelector).textContent =
-              `(${visibleCount} ${label})`;
-          };
-
-          updateEventCount(
-            ".events-section:not(.events-section-past)",
-            "#upcoming-events-count"
-          );
-          updateEventCount(
-            ".events-section-past",
-            "#past-events-count"
-          );
+            section.querySelector(".events-section-count").textContent =
+              `${visibleCount} ${label}`;
+          });
 
           filterPopup.close();
         });
@@ -597,7 +593,7 @@
       {{- $count = add $count 1 -}}
     {{- end -}}
   {{- end -}}
-  ({{ $count }} {{ if eq $count 1 }}Event{{ else }}Events{{ end }})
+  {{ $count }} {{ if eq $count 1 }}Event{{ else }}Events{{ end }}
 {{- end }}
 
 {{ define "event_card_heading" }}

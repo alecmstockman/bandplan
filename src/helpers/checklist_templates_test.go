@@ -2,8 +2,10 @@ package helpers
 
 import (
 	"bandplan/src/models"
+	"bytes"
 	"io"
 	"os"
+	"strings"
 	"testing"
 )
 
@@ -86,6 +88,93 @@ func TestChecklistTemplatesRender(t *testing.T) {
 	}
 	if err := tmpl.ExecuteTemplate(io.Discard, "checklist-create.html", editData); err != nil {
 		t.Fatalf("render checklist edit page: %v", err)
+	}
+
+	for _, test := range []struct {
+		name             string
+		checklistID      string
+		isTemplate       bool
+		sourceTemplateID string
+	}{
+		{name: "create template", isTemplate: true},
+		{name: "edit template", checklistID: "template-id", isTemplate: true},
+		{name: "create checklist"},
+		{name: "edit checklist", checklistID: "checklist-id"},
+		{name: "create from template", sourceTemplateID: "template-id"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			data := models.ChecklistCreatePageData{
+				User:             user,
+				Band:             band,
+				SourceTemplateID: test.sourceTemplateID,
+				Checklist: models.Checklist{
+					ChecklistID: test.checklistID,
+					IsTemplate:  test.isTemplate,
+				},
+			}
+			var output bytes.Buffer
+			if err := tmpl.ExecuteTemplate(&output, "checklist-create.html", data); err != nil {
+				t.Fatalf("render checklist form: %v", err)
+			}
+			for _, field := range []string{
+				"checklist-assigned-to",
+				"checklist-due-date",
+				"checklist-due-time",
+				"checklist-due-timezone",
+				"checklist-song",
+				"checklist-setlist",
+			} {
+				if present := strings.Contains(output.String(), `name="`+field+`"`); present == test.isTemplate {
+					t.Errorf("field %s present = %v, want %v", field, present, !test.isTemplate)
+				}
+			}
+			if !strings.Contains(output.String(), `name="checklist-owner"`) {
+				t.Error("owner field missing")
+			}
+			wantEditor := test.isTemplate && test.checklistID == ""
+			if present := strings.Contains(output.String(), `id="template-add-item"`); present != wantEditor {
+				t.Errorf("item editor present = %v, want %v", present, wantEditor)
+			}
+			if present := strings.Contains(output.String(), `<dialog id="template-item-dialog"`); present != wantEditor {
+				t.Errorf("item dialog present = %v, want %v", present, wantEditor)
+			}
+			if wantEditor {
+				for _, markup := range []string{
+					`>+ New Item</button>`,
+					`id="template-item-save"`,
+					`id="template-item-cancel"`,
+					`type="hidden" name="template-item-name"`,
+					`type="hidden" name="template-item-description"`,
+					`data-action="edit"`,
+					`aria-label="Move item up"`,
+					`aria-label="Move item down"`,
+				} {
+					if !strings.Contains(output.String(), markup) {
+						t.Errorf("item dialog editor missing %s", markup)
+					}
+				}
+				if strings.Contains(output.String(), `class="template-item-body"`) {
+					t.Error("item cards should not display descriptions")
+				}
+			}
+			if test.isTemplate && strings.Contains(output.String(), `const assigneeRow`) {
+				t.Error("template form includes script for absent assignee field")
+			}
+			if test.isTemplate {
+				html := output.String()
+				if strings.Contains(html, `>Event:</span>`) {
+					t.Error("template form includes event row")
+				}
+				descriptionEnd := strings.Index(html, "</textarea>")
+				hint := strings.Index(html, "Add checklists from templates on the event page.")
+				if descriptionEnd == -1 || hint < descriptionEnd {
+					t.Error("template event hint must appear below description")
+				}
+				if count := strings.Count(html, `class="card-divider-horizontal"`); count != 1 {
+					t.Errorf("template form divider count = %d, want 1", count)
+				}
+			}
+		})
 	}
 
 	itemData := models.ChecklistItemPage{

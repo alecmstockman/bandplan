@@ -18,6 +18,30 @@ import (
 	"github.com/google/uuid"
 )
 
+// LimitChecklistForms runs before CSRF reads and caches the submitted form.
+func LimitChecklistForms(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost && (r.URL.Path == "/checklist/add" || r.URL.Path == "/checklist/update") {
+			const limit = 32 * 1024
+			r.Body = http.MaxBytesReader(w, r.Body, limit)
+			err := r.ParseForm()
+			if err == nil && strings.HasPrefix(strings.ToLower(r.Header.Get("Content-Type")), "multipart/form-data") {
+				err = r.ParseMultipartForm(limit)
+			}
+			if err != nil {
+				var sizeErr *http.MaxBytesError
+				if errors.As(err, &sizeErr) {
+					http.Error(w, "Checklist form exceeds 32 KB", http.StatusRequestEntityTooLarge)
+				} else {
+					http.Error(w, "Invalid form", http.StatusBadRequest)
+				}
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 func RequireAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		user, band, err := helpers.HelperGetAuthenticatedUserAndBand(r)

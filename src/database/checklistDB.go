@@ -178,6 +178,18 @@ func ChecklistListsTableCreateChecklist(checklist models.Checklist, requesterUse
 			return err
 		}
 	}
+	if checklist.IsTemplate && sourceID == "" {
+		for position, item := range checklist.Items {
+			_, err := tx.Exec(`
+				INSERT INTO checklist_items (
+					item_id, checklist_id, name, position, body, created_by, updated_by
+				) VALUES ($1, $2, $3, $4, NULLIF($5, ''), $6, $6)
+			`, uuid.NewString(), checklist.ChecklistID, item.Name, position, item.Body, requesterUserID)
+			if err != nil {
+				return fmt.Errorf("create template item: %w", err)
+			}
+		}
+	}
 	return tx.Commit()
 }
 
@@ -666,7 +678,11 @@ func ChecklistItemsTableGetItems(checklistID string) ([]models.ChecklistItem, er
 			COALESCE(updated_by, '')
 		FROM checklist_items
 		WHERE checklist_id = $1
-		ORDER BY is_complete ASC, LOWER(name) ASC, position ASC, id ASC
+		ORDER BY is_complete ASC,
+			CASE WHEN (SELECT is_template OR source_template_id IS NOT NULL
+				FROM checklist_lists WHERE checklist_id = $1)
+				THEN NULL ELSE LOWER(name) END ASC,
+			position ASC, id ASC
 	`, checklistID)
 	if err != nil {
 		return nil, fmt.Errorf("ChecklistItemsTableGetItems - query: %w", err)

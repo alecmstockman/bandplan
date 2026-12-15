@@ -17,6 +17,14 @@
         {{ if .SourceTemplateID }}<input type="hidden" name="source-template-id" value="{{ .SourceTemplateID }}">{{ end }}
         {{ if .Checklist.ChecklistID }}
           <input type="hidden" name="checklist-id" value="{{ .Checklist.ChecklistID }}">
+          {{ if .Checklist.IsTemplate }}
+            {{ with .Checklist.AssignedTo }}<input type="hidden" name="checklist-assigned-to" value="{{ . }}">{{ end }}
+            {{ with .Checklist.DueDate }}<input type="hidden" name="checklist-due-date" value="{{ .Format "2006-01-02" }}">{{ end }}
+            {{ with .Checklist.DueTime }}<input type="hidden" name="checklist-due-time" value="{{ .Format "15:04" }}">{{ end }}
+            {{ with .Checklist.DueTimezone }}<input type="hidden" name="checklist-due-timezone" value="{{ . }}">{{ end }}
+            {{ with .Checklist.SongID }}<input type="hidden" name="checklist-song" value="{{ . }}">{{ end }}
+            {{ with .Checklist.SetlistID }}<input type="hidden" name="checklist-setlist" value="{{ . }}">{{ end }}
+          {{ end }}
         {{ end }}
 
         <div class="setlist-add-header">
@@ -58,16 +66,19 @@
               autofocus
             >
 
-            <div class="card-divider-horizontal"></div>
+            {{ if not .Checklist.IsTemplate }}
+              <div class="card-divider-horizontal"></div>
+            {{ end }}
 
             <div class="event-create-time-row">
               <label class="event-create-time-label" for="checklist-owner">Owner: </label>
               <select id="checklist-owner" class="event-field-row-input" name="checklist-owner" required>
+                <option value="Band:{{ .Band.BandID }}" {{ if eq (stringValue .Checklist.BandID) .Band.BandID }}selected{{ else if not .User.Permissions.CreateTodos }}disabled{{ end }}>Band</option>
                   <option value="Personal:{{ .User.UserID }}" {{ if eq (stringValue .Checklist.UserID) .User.UserID }}selected{{ end }} {{ if .Checklist.EventID }}disabled{{ end }}>Personal</option>
-                  <option value="Band:{{ .Band.BandID }}" {{ if eq (stringValue .Checklist.BandID) .Band.BandID }}selected{{ else if not .User.Permissions.CreateTodos }}disabled{{ end }}>Band</option>
               </select>
             </div>
 
+            {{ if not .Checklist.IsTemplate }}
             <div id="checklist-assigned-to-row" class="event-create-time-row">
               <label class="event-create-time-label" for="checklist-assigned-to">Assigned To: </label>
               <select id="checklist-assigned-to" class="event-field-row-input" name="checklist-assigned-to" required>
@@ -127,6 +138,9 @@
               </select>
             </div>
 
+            {{ end }}
+
+            {{ if not .Checklist.IsTemplate }}
             <div class="card-divider-horizontal"></div>
 
             <div class="event-create-time-row">
@@ -158,6 +172,7 @@
                 <span>Add checklists from templates on the event page.</span>
               {{ end }}
             </div>
+            {{ end }}
 
             <div class="card-divider-horizontal"></div>
 
@@ -166,6 +181,9 @@
               class="event-create-notes-input notes-input"
               name="checklist-description"
               placeholder="Description">{{ .Checklist.Description }}</textarea>
+            {{ if .Checklist.IsTemplate }}
+              <p>Add checklists from templates on the event page.</p>
+            {{ end }}
             {{ if .SourceTemplateID }}
               <div class="card-divider-horizontal"></div>
               <h2>Template Items</h2>
@@ -176,6 +194,129 @@
                   <li>No items in this template</li>
                 {{ end }}
               </ul>
+            {{ end }}
+            {{ if and .Checklist.IsTemplate (not .Checklist.ChecklistID) }}
+              <section class="template-items-editor" aria-labelledby="template-items-heading">
+                <div class="template-items-header">
+                  <h2 id="template-items-heading">Items</h2>
+                  <button type="button" id="template-add-item">+ New Item</button>
+                </div>
+                <ol id="template-items-list" class="template-items-list"></ol>
+              </section>
+              <dialog id="template-item-dialog" class="template-item-dialog" aria-labelledby="template-item-dialog-heading">
+                <div class="template-item-dialog-content">
+                  <h2 id="template-item-dialog-heading">New Item</h2>
+                  <label for="template-item-name">Name</label>
+                  <input id="template-item-name" class="setlist-field-row-input" type="text" maxlength="120" placeholder="Item name" autofocus>
+                  <label for="template-item-description">Description (optional)</label>
+                  <textarea id="template-item-description" class="event-create-notes-input notes-input" placeholder="Item description"></textarea>
+                  <div class="template-item-actions">
+                    <button type="button" id="template-item-cancel">Cancel</button>
+                    <button type="button" id="template-item-save">Save</button>
+                  </div>
+                </div>
+              </dialog>
+              <template id="template-item-row">
+                <li class="template-item-row">
+                  <button type="button" class="template-item-summary" data-action="edit">
+                    <strong class="template-item-heading"></strong>
+                  </button>
+                  <input type="hidden" name="template-item-name">
+                  <input type="hidden" name="template-item-description">
+                  <div class="template-item-actions">
+                    <button type="button" data-action="up" aria-label="Move item up" title="Move up">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 9-6-6-6 6"/><path d="M12 3v14"/><path d="M5 21h14"/></svg>
+                    </button>
+                    <button type="button" data-action="down" aria-label="Move item down" title="Move down">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 3H5"/><path d="M12 21V7"/><path d="m6 15 6 6 6-6"/></svg>
+                    </button>
+                    <button type="button" data-action="remove">Remove</button>
+                  </div>
+                </li>
+              </template>
+              <script>
+                (() => {
+                  const list = document.getElementById("template-items-list");
+                  const add = document.getElementById("template-add-item");
+                  const rowTemplate = document.getElementById("template-item-row");
+                  const dialog = document.getElementById("template-item-dialog");
+                  const name = document.getElementById("template-item-name");
+                  const body = document.getElementById("template-item-description");
+                  let editingRow = null;
+                  let returnFocus = add;
+                  function openItem(row = null) {
+                    editingRow = row;
+                    returnFocus = row ? row.querySelector(".template-item-summary") : add;
+                    name.value = row ? row.querySelector('[name="template-item-name"]').value : "";
+                    body.value = row ? row.querySelector('[name="template-item-description"]').value : "";
+                    name.setCustomValidity("");
+                    document.getElementById("template-item-dialog-heading").textContent = row ? "Edit Item" : "New Item";
+                    dialog.showModal();
+                    body.style.height = "auto";
+                    body.style.height = body.scrollHeight + "px";
+                    name.focus();
+                  }
+                  function refresh() {
+                    Array.from(list.children).forEach((row, index) => {
+                      row.querySelector('[data-action="up"]').disabled = index === 0;
+                      row.querySelector('[data-action="down"]').disabled = index === list.children.length - 1;
+                      row.querySelectorAll("[data-action]").forEach(button => {
+                        button.setAttribute("aria-label", `${button.dataset.action} item ${index + 1}`);
+                      });
+                    });
+                  }
+                  add.addEventListener("click", () => openItem());
+                  document.getElementById("template-item-save").addEventListener("click", () => {
+                    name.setCustomValidity(name.value.trim() ? "" : "Enter an item name.");
+                    if (!name.reportValidity()) return;
+                    const row = editingRow || rowTemplate.content.firstElementChild.cloneNode(true);
+                    row.querySelector('[name="template-item-name"]').value = name.value.trim();
+                    row.querySelector('[name="template-item-description"]').value = body.value.trim();
+                    row.querySelector(".template-item-heading").textContent = name.value.trim();
+                    if (!editingRow) list.append(row);
+                    returnFocus = row.querySelector(".template-item-summary");
+                    refresh();
+                    dialog.close();
+                  });
+                  name.addEventListener("input", () => name.setCustomValidity(""));
+                  document.getElementById("template-item-cancel").addEventListener("click", () => dialog.close());
+                  dialog.addEventListener("click", event => {
+                    if (event.target !== dialog) return;
+                    const bounds = dialog.getBoundingClientRect();
+                    if (event.clientX < bounds.left || event.clientX > bounds.right ||
+                        event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+                  });
+                  dialog.addEventListener("close", () => {
+                    name.setCustomValidity("");
+                    returnFocus.focus();
+                  });
+                  dialog.addEventListener("keydown", event => {
+                    if (event.key === "Enter" && event.target === name) {
+                      event.preventDefault();
+                      document.getElementById("template-item-save").click();
+                    }
+                  });
+                  list.addEventListener("click", event => {
+                    const button = event.target.closest("[data-action]");
+                    if (!button) return;
+                    const row = button.closest("li");
+                    if (button.dataset.action === "edit") {
+                      openItem(row);
+                      return;
+                    } else if (button.dataset.action === "up" && row.previousElementSibling) {
+                      list.insertBefore(row, row.previousElementSibling);
+                    } else if (button.dataset.action === "down" && row.nextElementSibling) {
+                      list.insertBefore(row.nextElementSibling, row);
+                    } else if (button.dataset.action === "remove") {
+                      const next = row.nextElementSibling || row.previousElementSibling;
+                      row.remove();
+                      (next ? next.querySelector(".template-item-summary") : add).focus();
+                    }
+                    refresh();
+                    if (button.isConnected && !button.disabled) button.focus();
+                  });
+                })();
+              </script>
             {{ end }}
           </div>
 

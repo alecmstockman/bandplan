@@ -1,11 +1,14 @@
 package main
 
 import (
+	"bandplan/internal/goals"
 	"bandplan/internal/health"
 	"bandplan/internal/help"
 	"bandplan/internal/home"
 	"bandplan/internal/notifications"
 	"bandplan/internal/pages"
+	"bandplan/internal/promotion"
+	"bandplan/internal/reminders"
 	"bandplan/src/database"
 	"bandplan/src/handlers"
 	"bandplan/src/helpers"
@@ -137,7 +140,7 @@ func main() {
 	)
 	defer stop()
 
-	go h.Services.RunReminderWorker(ctx)
+	go reminders.Run(ctx)
 
 	mux := http.NewServeMux()
 
@@ -184,6 +187,7 @@ func main() {
 	protectedHandler := csrfProtection(
 		middleware.CSRFTokenCookie(mux, csrfSecure),
 	)
+	protectedHandler = middleware.LimitChecklistForms(protectedHandler)
 	if !csrfSecure {
 		protectedHandler = middleware.CSRFPlaintext(protectedHandler)
 	}
@@ -367,9 +371,11 @@ func main() {
 	handleAuth(mux, "GET  /event/share/email", h.HandlerEventShareEmailOptions)
 	handleAuth(mux, "POST /event/share/email", h.HandlerEventShareEmail)
 
-	handleAuth(mux, "GET  /goals", h.HandlerGoalsPage)
-	handleAuth(mux, "GET  /goals/create", h.HandlerGoalCreatePage)
-	handleAuth(mux, "POST /goal/add", h.HandlerGoalAdd)
+	goalsService := goals.NewService()
+	goalsHandler := goals.NewHandler(tmpl, goalsService)
+	handleAuth(mux, "GET  /goals", goalsHandler.Page)
+	handleAuth(mux, "GET  /goals/create", goalsHandler.CreatePage)
+	handleAuth(mux, "POST /goal/add", goalsHandler.Add)
 
 	handleAuth(mux, "GET  /todos", h.HandlerToDoListsPage)
 	handleAuth(mux, "GET  /todo", h.HandlerToDoListPageActive)
@@ -416,7 +422,9 @@ func main() {
 	mux.Handle("GET /calendar/feeds/{token}", calendarFeed)
 	handleAuth(mux, "POST /api/calendar/feeds", h.HandleCalendarFeeds)
 
-	handleAuth(mux, "GET /promotion", h.HandlerPromotion)
+	promotionService := promotion.NewService()
+	promotionHandler := promotion.NewHandler(tmpl, promotionService)
+	handleAuth(mux, "GET /promotion", promotionHandler.Page)
 	handleAuth(mux, "GET /files", h.HandlerFiles)
 	handleAuth(mux, "GET /files/view", h.HandlerBandFilePage)
 	handleAuth(mux, "POST /files/upload", h.HandlerBandFileUpload)
