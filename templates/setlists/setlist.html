@@ -522,7 +522,7 @@
         selectedSetlistEdit.href = button.dataset.editUrl || "#";
         selectedSetlistName.textContent = button.dataset.setlistName || "Setlist Options";
 
-        openOptionsDialog(setlistsPopupMenu, button);
+        openOptionsDialog(setlistsPopupMenu, button, { blurOnBackdrop: true });
       }
 
       function closeSetlistsMenu() {
@@ -572,7 +572,7 @@
         event.stopPropagation();
         const button = event.currentTarget;
         const dialog = button.parentElement.querySelector(".setlist-card-dialog");
-        openOptionsDialog(dialog, button);
+        openOptionsDialog(dialog, button, { blurOnBackdrop: true });
       }
     </script>
 
