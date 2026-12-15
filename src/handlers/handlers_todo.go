@@ -1041,7 +1041,7 @@ func (h Handler) HandlerToDoListPageAll(w http.ResponseWriter, r *http.Request) 
 		)
 	}
 
-	if err := loadToDoItemAssignees(r.Context(), list.ToDoListID, band.BandID, listItems, members); err != nil {
+	if err := loadToDoItemAssignees(r.Context(), list, band.BandID, listItems, members); err != nil {
 		slog.Error("unable to load to-do item assignees", "error", err)
 		http.Error(w, "Unable to load to-do item assignees", http.StatusInternalServerError)
 		return
@@ -1174,7 +1174,7 @@ func (h Handler) HandlerToDoListPageActive(w http.ResponseWriter, r *http.Reques
 		)
 	}
 
-	if err := loadToDoItemAssignees(r.Context(), list.ToDoListID, band.BandID, listItems, members); err != nil {
+	if err := loadToDoItemAssignees(r.Context(), list, band.BandID, listItems, members); err != nil {
 		slog.Error("unable to load to-do item assignees", "error", err)
 		http.Error(w, "Unable to load to-do item assignees", http.StatusInternalServerError)
 		return
@@ -1294,7 +1294,7 @@ func (h Handler) HandlerToDoListPageCompleted(w http.ResponseWriter, r *http.Req
 		)
 	}
 
-	if err := loadToDoItemAssignees(r.Context(), list.ToDoListID, band.BandID, listItems, members); err != nil {
+	if err := loadToDoItemAssignees(r.Context(), list, band.BandID, listItems, members); err != nil {
 		slog.Error("unable to load to-do item assignees", "error", err)
 		http.Error(w, "Unable to load to-do item assignees", http.StatusInternalServerError)
 		return
@@ -1415,7 +1415,7 @@ func (h Handler) HandlerToDoItemAdd(w http.ResponseWriter, r *http.Request) {
 		UpdatedBy:   user.UserID,
 	}
 
-	assigneeIDs := postedAssigneeIDs(r, "todo-item-assignee-user-id")
+	assigneeIDs := postedBandItemAssignees(r, list)
 	itemID, err := database.TodoItemsTableCreateItem(
 		r.Context(),
 		item,
@@ -1797,11 +1797,7 @@ func (h Handler) HandlerToDoItemUpdate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
-	previousAssigneeIDs, err := database.ToDoItemAssigneesTableGetAssigneeIDs(
-		r.Context(),
-		itemID,
-		band.BandID,
-	)
+	previousAssigneeIDs, err := todoItemAssigneeIDs(r.Context(), list, itemID, band.BandID)
 	if err != nil {
 		slog.Error(
 			"unable to load previous task assignees",
@@ -1835,7 +1831,7 @@ func (h Handler) HandlerToDoItemUpdate(w http.ResponseWriter, r *http.Request) {
 		UpdatedBy:   auth.User.UserID,
 	}
 
-	assigneeIDs := postedAssigneeIDs(r, "todo-item-assignee-user-id")
+	assigneeIDs := postedBandItemAssignees(r, list)
 	updatedItem, err := database.TodoItemsTableUpdateItem(
 		r.Context(),
 		item,
@@ -2010,11 +2006,7 @@ func loadToDoItemPageData(r *http.Request, user models.User, band models.Band, i
 	if err != nil {
 		return models.ToDoItemPage{}, fmt.Errorf("load band member options: %w", err)
 	}
-	assigneeIDs, err := database.ToDoItemAssigneesTableGetAssigneeIDs(
-		r.Context(),
-		item.ItemID,
-		band.BandID,
-	)
+	assigneeIDs, err := todoItemAssigneeIDs(r.Context(), list, item.ItemID, band.BandID)
 	if err != nil {
 		return models.ToDoItemPage{}, fmt.Errorf("load task assignees: %w", err)
 	}
@@ -2037,10 +2029,20 @@ func loadToDoItemPageData(r *http.Request, user models.User, band models.Band, i
 	}, nil
 }
 
-func postedAssigneeIDs(r *http.Request, field string) []string {
+func todoItemAssigneeIDs(ctx context.Context, list models.ToDoList, itemID, bandID string) (map[string]bool, error) {
+	if list.UserID != nil {
+		return map[string]bool{*list.UserID: true}, nil
+	}
+	return database.ToDoItemAssigneesTableGetAssigneeIDs(ctx, itemID, bandID)
+}
+
+func postedBandItemAssignees(r *http.Request, list models.ToDoList) []string {
+	if list.BandID == nil {
+		return nil
+	}
 	assigneeIDs := []string{}
 	seenAssigneeIDs := make(map[string]bool)
-	for _, rawAssigneeID := range r.PostForm[field] {
+	for _, rawAssigneeID := range r.PostForm["todo-item-assignee-user-id"] {
 		assigneeID := strings.TrimSpace(rawAssigneeID)
 		if assigneeID == "" || seenAssigneeIDs[assigneeID] {
 			continue
@@ -2065,11 +2067,19 @@ func assigneeMapsEqual(left, right map[string]bool) bool {
 
 func loadToDoItemAssignees(
 	ctx context.Context,
-	listID, bandID string,
+	list models.ToDoList,
+	bandID string,
 	items []models.ToDoItem,
 	members []models.User,
 ) error {
-	assigneesByItem, err := database.ToDoItemAssigneesTableGetByListID(ctx, listID, bandID)
+	if list.UserID != nil {
+		for i := range items {
+			items[i].AssigneeIDs = map[string]bool{*list.UserID: true}
+			items[i].AssigneeLabel = "Personal"
+		}
+		return nil
+	}
+	assigneesByItem, err := database.ToDoItemAssigneesTableGetByListID(ctx, list.ToDoListID, bandID)
 	if err != nil {
 		return err
 	}

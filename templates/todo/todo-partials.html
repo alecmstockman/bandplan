@@ -61,6 +61,7 @@
 
       <section class="todo-item-popup-card" aria-label="To-do item details">
 
+        {{ if not .IsPersonalList }}
         <div class="event-create-time-row">
           <span id="todo-item-edit-assignee-label" class="event-create-time-label">Assigned To:</span>
           <div id="todo-item-edit-assignee-picker" class="todo-assignee-picker">
@@ -99,6 +100,7 @@
           </div>
         </div>
 
+        {{ end }}
         <div class="event-create-time-row">
           <label class="event-create-time-label" for="todo-item-edit-due-date">Due Date:</label>
           <input
@@ -189,6 +191,7 @@
 
     </div>
 
+    {{ if not .IsPersonalList }}
     <script>
       (() => {
         const form = document.getElementById("todo-item-box-edit")
@@ -246,6 +249,7 @@
         updateSummary()
       })()
     </script>
+    {{ end }}
   </form>
 {{ end }}
 
@@ -319,10 +323,12 @@
 
       <section class="todo-item-popup-card" aria-label="To-do item details">
         <dl>
-          <div class="todo-item-popup-row">
-            <dt>Assigned To:</dt>
-            <dd id="todo-item-popup-assignee">{{ .Item.AssigneeLabel }}</dd>
-          </div>
+          {{ if not .IsPersonalList }}
+            <div class="todo-item-popup-row">
+              <dt>Assigned To:</dt>
+              <dd id="todo-item-popup-assignee">{{ .Item.AssigneeLabel }}</dd>
+            </div>
+          {{ end }}
           <div class="todo-item-popup-row">
             <dt>Due Date:</dt>
             <dd id="todo-item-popup-due-date">{{ with .Item.DueDate }}{{ .Format "Jan 2, 2006" }}{{ else }}Not set{{ end }}</dd>
@@ -445,7 +451,7 @@
       data-item-name="{{ .Item.Name }}"
       data-item-id="{{ .Item.ItemID }}"
       data-description="{{ .Item.Body }}"
-      data-assignee-label="{{ .Item.AssigneeLabel }}"
+      {{ if not .IsPersonalList }}data-assignee-label="{{ .Item.AssigneeLabel }}"{{ end }}
       data-due-date="{{ if .Item.DueDate }}{{ .Item.DueDate.Format "2006-01-02" }}{{ end }}"
       data-due-time="{{ if .Item.DueTime }}{{ .Item.DueTime.Format "15:04" }}{{ end }}"
       data-due-timezone="{{ if .Item.DueTimezone }}{{ .Item.DueTimezone }}{{ end }}"

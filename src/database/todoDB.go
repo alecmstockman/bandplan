@@ -318,6 +318,22 @@ func TodoListsTableUpdateTodoList(
 		return fmt.Errorf("TodoListsTableUpdateTodoList - rows affected not 1: %w", ErrInvalidTodoListReferences)
 	}
 
+	// Personal items inherit their owner; band items default to the whole band.
+	if !nullableStringsEqual(existingBandID, todoList.BandID) {
+		if _, err := tx.ExecContext(ctx, `
+			DELETE FROM todo_item_assignees a USING todo_items i
+			WHERE a.item_id = i.item_id AND i.todo_list_id = $1
+		`, todoList.ToDoListID); err != nil {
+			return fmt.Errorf("reset to-do item assignees: %w", err)
+		}
+		if _, err := tx.ExecContext(ctx, `
+			UPDATE todo_items SET assigned_to = NULL
+			WHERE todo_list_id = $1 AND assigned_to IS NOT NULL
+		`, todoList.ToDoListID); err != nil {
+			return fmt.Errorf("reset legacy to-do item assignments: %w", err)
+		}
+	}
+
 	if err := todoListAssigneesReplaceInTransaction(
 		ctx,
 		tx,
@@ -1049,7 +1065,7 @@ func TodoItemsTableCreateItem(
 	defer tx.Rollback()
 
 	lockQuery := `
-		SELECT todo_list_id
+		SELECT todo_list_id, user_id IS NOT NULL
 		FROM todo_lists
 		WHERE todo_list_id = $1
 			AND (
@@ -1068,12 +1084,17 @@ func TodoItemsTableCreateItem(
 	`
 
 	var listID string
-	err = tx.QueryRowContext(ctx, lockQuery, item.ToDoListID, requesterUserID, currentBandID).Scan(&listID)
+	var personal bool
+	err = tx.QueryRowContext(ctx, lockQuery, item.ToDoListID, requesterUserID, currentBandID).Scan(&listID, &personal)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", ErrInvalidTodoItemReferences
 	}
 	if err != nil {
 		return "", fmt.Errorf("TodoItemsTableCreateItem - authorize creation:  %w", err)
+	}
+	if personal {
+		item.AssignedTo = nil
+		assigneeIDs = nil
 	}
 
 	query := `
@@ -1473,7 +1494,7 @@ func TodoItemsTableUpdateItem(
 	defer tx.Rollback()
 
 	lockQuery := `
-		SELECT ti.item_id
+		SELECT ti.item_id, tl.user_id IS NOT NULL
 		FROM todo_items ti
 		INNER JOIN todo_lists tl
 			ON tl.todo_list_id = ti.todo_list_id
@@ -1491,10 +1512,11 @@ func TodoItemsTableUpdateItem(
 					)
 				)
 			)
-		FOR UPDATE OF ti
+		FOR UPDATE OF tl, ti
 	`
 
 	var itemID string
+	var personal bool
 	err = tx.QueryRowContext(
 		ctx,
 		lockQuery,
@@ -1502,12 +1524,16 @@ func TodoItemsTableUpdateItem(
 		item.ToDoListID,
 		requesterUserID,
 		currentBandID,
-	).Scan(&itemID)
+	).Scan(&itemID, &personal)
 	if errors.Is(err, sql.ErrNoRows) {
 		return models.ToDoItem{}, ErrTodoItemNotFound
 	}
 	if err != nil {
 		return models.ToDoItem{}, fmt.Errorf("TodoItemsTableUpdateItem - authorize update:  %w", err)
+	}
+	if personal {
+		item.AssignedTo = nil
+		assigneeIDs = nil
 	}
 
 	dueDate := ""
@@ -1660,6 +1686,9 @@ func TodoItemsTableUpdateItem(
 		return models.ToDoItem{}, fmt.Errorf("TodoItemsTableUpdateItem - replace assignees: %w", err)
 	}
 	updated.AssigneeIDs = make(map[string]bool, len(assigneeIDs))
+	if personal {
+		updated.AssigneeIDs[requesterUserID] = true
+	}
 	for _, assigneeID := range assigneeIDs {
 		updated.AssigneeIDs[assigneeID] = true
 	}
