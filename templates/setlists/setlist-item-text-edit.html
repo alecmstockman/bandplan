@@ -1,27 +1,31 @@
 <!DOCTYPE html>
 <html lang="en">
-  {{ template "head" . }}
+  <head>
+    {{ template "head_common" }}
+    <link rel="stylesheet" href="/static/css/pages/setlists/setlist-item-text-edit.css">
+    <script src="/static/js/song-text.js" defer></script>
+  </head>
   <body>
     <div class="content-box">
-      <header id="page-primary-header" class="song-text-header">
+      <header id="page-primary-header" class="setlist-item-text-header">
         <a id="page-primary-header-back" class="bp-button" href="{{ .BackURL }}" aria-label="Back to {{ .Label }}">
           {{ template "svg_back" . }}
         </a>
         <h1>Edit {{ .Label }}</h1>
         <div id="page-primary-header-right"></div>
       </header>
-      <main class="lyrics-page">
-        <h2 class="song-text-song-title">{{ .Title }}</h2>
+      <main class="setlist-item-text">
+        <h2 class="setlist-item-text-title">{{ .Title }}</h2>
         <form method="post" action="{{ .Action }}">
           <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
           <input type="hidden" name="{{ .IDKey }}" value="{{ .ID }}">
           <input type="hidden" name="field" value="{{ .Field }}">
           <input type="hidden" name="setlist-id" value="{{ .SetlistID }}">
-          <div class="page-header-actions lyrics-page-actions">
-            <a class="lyrics-page-cancel-button bp-button" href="{{ .BackURL }}">Cancel</a>
-            <button class="lyrics-page-save-button bp-button" type="submit">Save</button>
+          <div class="page-header-actions setlist-item-text-actions">
+            <a class="setlist-item-text-cancel-button bp-button" href="{{ .BackURL }}">Cancel</a>
+            <button class="setlist-item-text-save-button bp-button" type="submit">Save</button>
           </div>
-          <textarea class="lyrics-page-editor" name="value" data-text-editor aria-label="{{ .Label }}" autofocus>{{ .Value }}</textarea>
+          <textarea class="setlist-item-text-editor" name="value" data-text-editor aria-label="{{ .Label }}" autofocus>{{ .Value }}</textarea>
         </form>
       </main>
     </div>

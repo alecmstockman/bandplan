@@ -453,6 +453,25 @@ button:disabled {
     overflow: hidden;
 }
 
+.setlist-song-picker-badge {
+    align-self: flex-start;
+    padding: 4px 7px;
+    border-radius: 999px;
+    background: var(--color-primary-muted);
+    color: var(--color-primary-link);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.setlist-song-picker-album {
+    margin: 0;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .setlist-card-length {
     display: flex;
     flex-direction: column;
