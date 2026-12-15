@@ -176,7 +176,7 @@
     {{ template "event_artwork_dialog" . }}
     {{ template "backdrop" . }}
 
-    <dialog id="options-menu">
+    <dialog id="options-menu" class="options-dialog" aria-label="Event options">
       <input type="hidden" name="event-id" value="{{ .Event.EventID }}">
       <form
         action="/event/delete?event-id={{ .Event.EventID }}"
@@ -303,22 +303,9 @@
       const options = document.getElementById("options-menu")
       const optionsButton = document.getElementById("open-options")
 
-      options.addEventListener("click", (event) => {
-        const bounds = options.getBoundingClientRect();
-
-        const clickedOnBackdrop =
-          event.clientX < bounds.left ||
-          event.clientX > bounds.right ||
-          event.clientY < bounds.top ||
-          event.clientY > bounds.bottom;
-
-        if (clickedOnBackdrop) {
-          options.close();
-        }
-      });
 
       optionsButton.addEventListener("click", ()=> {
-        options.showModal();
+        openOptionsDialog(options, optionsButton);
       });
     </script>
    

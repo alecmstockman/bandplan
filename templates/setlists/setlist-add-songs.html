@@ -105,7 +105,7 @@
     </div>
 
     <dialog id="setlists-popup-menu"
-      class="setlists-popup-menu"
+      class="options-dialog"
       aria-labelledby="selected-setlist-name">
 
       <div class="setlists-popup-header">
@@ -453,7 +453,6 @@
       const selectedSetlistEdit = document.getElementById("selected-setlist-edit");
       const selectedSetlistName = document.getElementById("selected-setlist-name");
 
-      let activeSetlistButton = null;
 
       function openSetlistsMenu(event, button) {
         event.preventDefault();
@@ -461,15 +460,13 @@
 
         closeSetlistsMenu();
 
-        activeSetlistButton = button;
         selectedSetlistID.value = button.dataset.setlistId || "";
         selectedSetlistArtworkID.value = button.dataset.artworkId || "";
         selectedSetlistSlug.value = button.dataset.slug || "";
         selectedSetlistEdit.href = button.dataset.editUrl || "#";
         selectedSetlistName.textContent = button.dataset.setlistName || "Setlist Options";
 
-        button.setAttribute("aria-expanded", "true");
-        setlistsPopupMenu?.showModal();
+        openOptionsDialog(setlistsPopupMenu, button);
       }
 
       function closeSetlistsMenu() {
@@ -478,23 +475,7 @@
         }
       }
 
-      setlistsPopupMenu?.addEventListener("click", (event) => {
-        const bounds = setlistsPopupMenu.getBoundingClientRect();
-        const clickedOnBackdrop =
-          event.clientX < bounds.left ||
-          event.clientX > bounds.right ||
-          event.clientY < bounds.top ||
-          event.clientY > bounds.bottom;
 
-        if (clickedOnBackdrop) {
-          setlistsPopupMenu.close();
-        }
-      });
-
-      setlistsPopupMenu?.addEventListener("close", () => {
-        activeSetlistButton?.setAttribute("aria-expanded", "false");
-        activeSetlistButton = null;
-      });
     </script>
 
 

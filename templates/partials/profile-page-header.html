@@ -24,7 +24,7 @@
 
   <dialog
     id="profile-page-options-dialog"
-    class="profile-page-options-dialog"
+    class="options-dialog"
     aria-label="{{ .Title }} options">
     <a class="profile-page-options-item" href="{{ .HelpURL }}">
       <span aria-hidden="true">
@@ -40,22 +40,7 @@
       const optionsDialog = document.getElementById("profile-page-options-dialog")
 
       optionsButton.addEventListener("click", () => {
-        optionsDialog.showModal()
-      })
-
-      optionsDialog.addEventListener("click", (event) => {
-        const bounds = optionsDialog.getBoundingClientRect()
-        const clickedOnBackdrop =
-          event.clientX < bounds.left ||
-          event.clientX > bounds.right ||
-          event.clientY < bounds.top ||
-          event.clientY > bounds.bottom
-
-        if (clickedOnBackdrop) optionsDialog.close()
-      })
-
-      optionsDialog.addEventListener("close", () => {
-        optionsButton.focus()
+        openOptionsDialog(optionsDialog, optionsButton)
       })
     }
   </script>

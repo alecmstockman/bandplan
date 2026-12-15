@@ -97,7 +97,7 @@
       </main>
     </div>
 
-    <dialog id="checklist-options-menu">
+    <dialog id="checklist-options-menu" class="options-dialog" aria-label="Checklist options">
       <a
         class="setlist-popup-item"
         href="/checklist/info?checklist-id={{ .Checklist.ChecklistID }}&return={{ urlquery .BackURL }}">
@@ -304,16 +304,7 @@
       let activeChecklistItemID = ""
 
       optionsButton.addEventListener("click", () => {
-        optionsPopup.showModal()
-      })
-      optionsPopup.addEventListener("click", (event) => {
-        const bounds = optionsPopup.getBoundingClientRect()
-        if (
-          event.clientX < bounds.left ||
-          event.clientX > bounds.right ||
-          event.clientY < bounds.top ||
-          event.clientY > bounds.bottom
-        ) optionsPopup.close()
+        openOptionsDialog(optionsPopup, optionsButton)
       })
 
       const optionMap = (id) => {

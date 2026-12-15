@@ -158,7 +158,7 @@
                       {{ template "svg_options"}}
                     </button>
 
-                    <dialog class="song-popup-menu" aria-label="Song options">
+                    <dialog class="song-popup-menu options-dialog" aria-label="Song options">
                       {{ if $.User.Permissions.EditSongs }}
                       <a
                         class="song-popup-item bp-button"
@@ -329,62 +329,15 @@
         copyLinkWithFeedback(songLink.href, button);
       }
 
-      function positionSongMenu() {
-        const menu = songsList?.querySelector(".song-popup-menu[open]");
-        if (!menu) return;
-
-        const anchor = menu.parentElement.querySelector(".song-card-options-button").getBoundingClientRect();
-        const viewport = window.visualViewport;
-        const padding = 8;
-        const gap = 6;
-        const left = (viewport?.offsetLeft ?? 0) + padding;
-        const top = (viewport?.offsetTop ?? 0) + padding;
-        const right = left + (viewport?.width ?? window.innerWidth) - padding * 2;
-        const bottom = top + (viewport?.height ?? window.innerHeight) - padding * 2;
-
-        menu.style.maxWidth = `${right - left}px`;
-        menu.style.maxHeight = `${bottom - top}px`;
-
-        const { width, height } = menu.getBoundingClientRect();
-        const below = bottom - anchor.bottom - gap;
-        const above = anchor.top - gap - top;
-        const preferredTop = height <= below || below >= above
-          ? anchor.bottom + gap
-          : anchor.top - gap - height;
-
-        menu.style.left = `${Math.max(left, Math.min(anchor.right, right) - width)}px`;
-        menu.style.top = `${Math.max(top, Math.min(preferredTop, bottom - height))}px`;
-      }
-
       function openSongMenu(event) {
         const menu = event.currentTarget.parentElement.querySelector(".song-popup-menu");
         const copyLinkButton = menu.querySelector("[data-copy-link]");
         if (copyLinkButton) resetCopyLinkFeedback(copyLinkButton);
 
-        menu.showModal();
-        positionSongMenu();
+        openOptionsDialog(menu, event.currentTarget);
       }
 
-      songsList?.addEventListener("click", (event) => {
-        const menu = event.target;
-        if (!menu.matches(".song-popup-menu[open]")) return;
-
-        const bounds = menu.getBoundingClientRect();
-        if (
-          event.clientX < bounds.left ||
-          event.clientX > bounds.right ||
-          event.clientY < bounds.top ||
-          event.clientY > bounds.bottom
-        ) {
-          menu.close();
-        }
-      });
-
-      songsList?.addEventListener("scroll", positionSongMenu);
       songsList?.addEventListener("htmx:beforeSwap", closeSongMenu);
-      window.addEventListener("resize", positionSongMenu);
-      window.visualViewport?.addEventListener("resize", positionSongMenu);
-      window.visualViewport?.addEventListener("scroll", positionSongMenu);
 
     </script>
 

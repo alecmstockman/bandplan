@@ -71,7 +71,7 @@
       </div>
     </div>
 
-    <dialog id="checklist-list-options" aria-labelledby="checklist-list-options-title">
+    <dialog id="checklist-list-options" class="options-dialog" aria-labelledby="checklist-list-options-title">
       <div id="checklist-list-options-title" class="setlists-popup-header">
         Checklist Options
       </div>
@@ -126,19 +126,10 @@
           checklistOptionsDialog.querySelectorAll(".selected-checklist-id").forEach((input) => {
             input.value = checklistID
           })
-          checklistOptionsDialog.showModal()
+          openOptionsDialog(checklistOptionsDialog, button)
         })
       })
 
-      checklistOptionsDialog.addEventListener("click", (event) => {
-        const bounds = checklistOptionsDialog.getBoundingClientRect()
-        if (
-          event.clientX < bounds.left ||
-          event.clientX > bounds.right ||
-          event.clientY < bounds.top ||
-          event.clientY > bounds.bottom
-        ) checklistOptionsDialog.close()
-      })
     </script>
   </body>
 </html>

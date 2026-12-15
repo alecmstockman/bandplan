@@ -190,7 +190,7 @@
     </div>
 
     <dialog id="setlists-popup-menu"
-      class="setlists-popup-menu setlist-page-options-menu"
+      class="options-dialog"
       aria-labelledby="selected-setlist-name">
 
       <div class="setlists-popup-header">
@@ -508,21 +508,6 @@
       const selectedSetlistEdit = document.getElementById("selected-setlist-edit");
       const selectedSetlistName = document.getElementById("selected-setlist-name");
 
-      let activeSetlistButton = null;
-
-      function positionSetlistsMenu() {
-        if (!setlistsPopupMenu?.open || !activeSetlistButton) return;
-        const bounds = activeSetlistButton.getBoundingClientRect();
-        const margin = 8;
-        const top = bounds.bottom + 6;
-        setlistsPopupMenu.style.maxWidth = `${Math.max(0, window.innerWidth - margin * 2)}px`;
-        setlistsPopupMenu.style.maxHeight = `${Math.max(0, window.innerHeight - top - margin)}px`;
-        setlistsPopupMenu.style.left = `${Math.max(margin, Math.min(bounds.right - setlistsPopupMenu.offsetWidth, window.innerWidth - setlistsPopupMenu.offsetWidth - margin))}px`;
-        setlistsPopupMenu.style.top = `${top}px`;
-      }
-
-      window.addEventListener("resize", positionSetlistsMenu);
-      window.addEventListener("scroll", positionSetlistsMenu, true);
 
       function openSetlistsMenu(event, button) {
         event.preventDefault();
@@ -530,16 +515,13 @@
 
         closeSetlistsMenu();
 
-        activeSetlistButton = button;
         selectedSetlistID.value = button.dataset.setlistId || "";
         selectedSetlistArtworkID.value = button.dataset.artworkId || "";
         selectedSetlistSlug.value = button.dataset.slug || "";
         selectedSetlistEdit.href = button.dataset.editUrl || "#";
         selectedSetlistName.textContent = button.dataset.setlistName || "Setlist Options";
 
-        button.setAttribute("aria-expanded", "true");
-        setlistsPopupMenu?.showModal();
-        positionSetlistsMenu();
+        openOptionsDialog(setlistsPopupMenu, button);
       }
 
       function closeSetlistsMenu() {
@@ -548,23 +530,7 @@
         }
       }
 
-      setlistsPopupMenu?.addEventListener("click", (event) => {
-        const bounds = setlistsPopupMenu.getBoundingClientRect();
-        const clickedOnBackdrop =
-          event.clientX < bounds.left ||
-          event.clientX > bounds.right ||
-          event.clientY < bounds.top ||
-          event.clientY > bounds.bottom;
 
-        if (clickedOnBackdrop) {
-          setlistsPopupMenu.close();
-        }
-      });
-
-      setlistsPopupMenu?.addEventListener("close", () => {
-        activeSetlistButton?.setAttribute("aria-expanded", "false");
-        activeSetlistButton = null;
-      });
     </script>
 
 
@@ -601,58 +567,12 @@
     </script>
 
     <script>
-      function closeSetlistMenu(event) {
-        console.log("closeSetlistMenu")
-        sideMenuBackdrop?.classList.remove("open")
-
-        document
-          .querySelectorAll(".setlist-card-options.open")
-          .forEach((menu) => {
-            menu.classList.remove("open");
-            menu.classList.remove("open-upward");
-          });
-        songsBackdrop?.classList.remove("open");
-      }
-
-      function toggleSetlistMenu(event) {
-        console.log("toggleSetlistMenu")
-        event.preventDefault();
+      function openSetlistItemOptions(event) {
         event.stopPropagation();
-
-        console.log("test one")
-        const options = event.currentTarget.closest(".setlist-card-options");
-
-
-        document.querySelectorAll(".setlist-card-options.open").forEach(menu => {
-          if (menu !== options) {
-            menu.classList.remove("open");
-            menu.classList.remove("open-upward");
-            sideMenuBackdrop?.classList.remove("open");
-          }
-        });
-
-        options.classList.toggle("open");
-        sideMenuBackdrop?.classList.add("open");
-
-        const popupMenu = options.querySelector(".setlist-popup-menu");
-        const popupPosition = popupMenu.getBoundingClientRect();
-        const spaceBelow = window.innerHeight - popupPosition.bottom;
-
-        if (spaceBelow <= 6) {
-          options?.classList.add("open-upward")
-        }
+        const button = event.currentTarget;
+        const dialog = button.parentElement.querySelector(".setlist-card-dialog");
+        openOptionsDialog(dialog, button);
       }
-
-      document.addEventListener("click", (event) => {
-        if (event.target.closest(".setlist-card-options")) {
-          return;
-        }
-
-        document.querySelectorAll(".setlist-card-options.open").forEach(menu => {
-          menu.classList.remove("open");
-        });
-        sideMenuBackdrop?.classList.remove("open");
-      });
     </script>
 
     <script>
@@ -688,7 +608,7 @@
         console.log("isAlreadyOpen: ", isAlreadyOpen)
 
         closeItemCardMenu();
-        closeSetlistMenu();
+        event.currentTarget.closest(".setlist-card-dialog")?.close();
         
 
         if (!isAlreadyOpen) {
