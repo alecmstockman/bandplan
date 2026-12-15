@@ -199,7 +199,8 @@
           {{ template "setlist_card_length" (dict
                "Length" (formatDuration .Transition.LengthSeconds)
                "PauseAfterSeconds" .PauseAfterSeconds) }}
-          
+        </a>
+
           <div class="setlist-card-options">
             <button
               class="setlist-card-popup-button"
@@ -233,7 +234,6 @@
               </button>
             </dialog>
           </div>
-        </a>
       </div>
 
       <div 

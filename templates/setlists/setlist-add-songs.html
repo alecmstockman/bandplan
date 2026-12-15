@@ -1,7 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
   
-  {{ template "head" .}}
+  <head>
+    {{ template "head_common" }}
+    <link rel="stylesheet" href="/static/css/pages/setlists/setlists.css?v=2">
+    <link rel="stylesheet" href="/static/css/pages/setlists/setlist.css?v=2">
+    {{ template "setlist_options_assets" }}
+    <script src="/static/js/copy-link-feedback.js" defer></script>
+  </head>
 
   <body>
     <form class="content-box"
@@ -36,7 +42,7 @@
 
       <ul
         id="songs-list"
-        class="songs-list"
+        class="setlist-content-box"
         style="list-style-type: none">
 
         {{ if .Songs }}
@@ -45,49 +51,48 @@
             {{ $songID := .SongID }}
             <li>
 
-              <div class="song-card">
+              <div class="setlist-song-card">
                 <a 
-                  class="song-card-main"
+                  class="setlist-song-card-main"
                   href="/song?song-id={{ .SongID }}">
                   
-                  <div class="song-index">
+                  <div class="setlist-card-position">
                     {{ add $index 1 }}
                   </div>
 
-                  <div class="song-artwork">
+                  <div class="setlist-artwork">
 
                     {{ if .ArtworkPath }}
                       <img
-                        class="songs-art-display"
+                        class="setlist-art-display"
                         src="{{ songArtworkURL .ArtworkPath "small" }}"
                         alt="Song Artwork"
                         >
                     {{ else }}
-                      <img class="songs-art-display-placeholder">
+                      <img class="setlist-art-display-placeholder">
                     {{ end }} 
                   </div>
 
-                  <div class="song-card-info">
+                  <div class="setlist-card-center">
                     {{ if songInSetlist $songID $.Setlist.SongIDs }}
-                      <span class="song-setlist-added-badge">Added</span>
+                      <span class="setlist-song-picker-badge">Added</span>
                     {{ end }}
 
-                    <div class="song-card-top-row">
-                      <p class="song-title">{{ .Title }}</p>
+                    <div class="setlist-card-top-row">
+                      <p class="setlist-title">{{ .Title }}</p>
                     </div>
                     
-                    <div class="song-card-middle-row">
-                      <p class="album-title">{{ .AlbumTitle }}</p>
+                    <div class="setlist-card-info">
+                      <p class="setlist-song-picker-album">{{ .AlbumTitle }}</p>
                     </div>
                   
-                    <div class="song-card-bottom-row"></div>
                   </div>
                 </a>
 
               
-                <div class="song-card-options">
-                  <label class="calendar-filter-label">
-                    <input type="checkbox" name="song-ids" value="{{ .SongID }}">
+                <div class="setlist-card-options">
+                  <label class="setlist-song-checkbox">
+                    <input type="checkbox" name="song-ids" value="{{ .SongID }}" aria-label="Add {{ .Title }}">
                   </label>
                 </div>
               </div>

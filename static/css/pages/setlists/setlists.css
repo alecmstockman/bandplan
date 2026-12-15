@@ -940,7 +940,8 @@
     cursor: default;
 }
 
-.share-options-form .calendar-filter-label input[type="checkbox"] {
+.share-options-form .calendar-filter-label input[type="checkbox"],
+.setlist-song-checkbox input[type="checkbox"] {
     appearance: none;
     -webkit-appearance: none;
 
@@ -956,7 +957,8 @@
     cursor: pointer;
 }
 
-.share-options-form .calendar-filter-label input[type="checkbox"]::before {
+.share-options-form .calendar-filter-label input[type="checkbox"]::before,
+.setlist-song-checkbox input[type="checkbox"]::before {
     content: "";
     width: 14px;
     height: 14px;
@@ -972,12 +974,14 @@
     transform: scale(0);
 }
 
-.share-options-form .calendar-filter-label input[type="checkbox"]:checked {
+.share-options-form .calendar-filter-label input[type="checkbox"]:checked,
+.setlist-song-checkbox input[type="checkbox"]:checked {
     background-color: var(--color-primary);
     border-color: var(--color-primary);
 }
 
-.share-options-form .calendar-filter-label input[type="checkbox"]:checked::before {
+.share-options-form .calendar-filter-label input[type="checkbox"]:checked::before,
+.setlist-song-checkbox input[type="checkbox"]:checked::before {
     transform: scale(1);
 }
 

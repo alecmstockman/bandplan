@@ -190,3 +190,56 @@ func TestSetlistPermissionButtons(t *testing.T) {
 		}
 	}
 }
+
+func TestSetlistTransitionOptions(t *testing.T) {
+	t.Chdir("../..")
+	tmpl := HelperParseTemplates()
+	page := models.SetlistPage{
+		User: models.User{
+			TimeZone:    "UTC",
+			Permissions: models.Permissions{EditSetlists: true},
+		},
+		Setlist: models.Setlist{
+			SetlistID: "setlist-id",
+			Items: []models.SetlistItem{{
+				ItemType:   models.SetlistItemTransition,
+				Transition: &models.Transition{TransitionID: "transition-id", Title: "Transition"},
+			}},
+		},
+	}
+	link := regexp.MustCompile(`(?s)<a\s+class="setlist-song-card-main"\s+href="/transition\?[^"]+">.*?</a>`)
+	dialog := regexp.MustCompile(`(?s)^<div class="setlist-card-options">.*?<dialog\b[^>]*>.*?</dialog>`)
+	edit := regexp.MustCompile(`<button\s+class="setlist-popup-item setlist-popup-edit"\s+type="button"`)
+
+	for _, name := range []string{"setlist.html", "setlist_transitions", "setlist_items", "setlist-update"} {
+		t.Run(name, func(t *testing.T) {
+			var output bytes.Buffer
+			if err := tmpl.ExecuteTemplate(&output, name, page); err != nil {
+				t.Fatal(err)
+			}
+			html := output.String()
+			cardLink := link.FindStringIndex(html)
+			if cardLink == nil || strings.Contains(html[cardLink[0]:cardLink[1]], "<button") {
+				t.Fatal("transition link must exclude the options controls")
+			}
+			menu := dialog.FindString(strings.TrimSpace(html[cardLink[1]:]))
+			deleteAction := `hx-post="/setlist/transition/delete"`
+			if name == "setlist_transitions" {
+				deleteAction = `hx-post="/setlist/delete/transition"`
+			}
+			if !edit.MatchString(menu) || !strings.Contains(menu, deleteAction) {
+				t.Fatal("the dialog next to the transition link must contain the edit and delete actions")
+			}
+			if name == "setlist.html" {
+				for _, asset := range []string{"/static/css/components/options-dialog.css", "/static/js/options-dialog.js"} {
+					if !strings.Contains(html, asset) {
+						t.Errorf("standalone setlist page missing %s", asset)
+					}
+				}
+				if strings.Contains(html, "/static/css/pages/songs/") || strings.Contains(html, "/static/css/pages/events/") {
+					t.Error("the setlist page must load without Songs or Events stylesheets")
+				}
+			}
+		})
+	}
+}

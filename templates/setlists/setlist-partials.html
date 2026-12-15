@@ -1,3 +1,8 @@
+{{ define "setlist_options_assets" }}
+  <link rel="stylesheet" href="/static/css/components/options-dialog.css">
+  <script src="/static/js/options-dialog.js" defer></script>
+{{ end }}
+
 {{ define "setlist_pause_after_dot" }}
   {{ if gt . 0 }}
     <div
@@ -461,6 +466,7 @@
                  "Length" (totalItemTime .Transition.LengthSeconds .PauseAfterSeconds)
                  "PauseAfterSeconds" .PauseAfterSeconds
                  "ItemID" .ItemID) }}
+          </a>
 
             <div class="setlist-card-options">
               <button
@@ -478,13 +484,13 @@
                 <input type="hidden" name="setlist-id" value="{{ $.Setlist.SetlistID }}">
                 <input type="hidden" name="song-id" value="{{ .Transition.TransitionID }}">
                 <input type="hidden" name="position" value="{{ .Position }}">
-                <a
+                <button
                   class="setlist-popup-item setlist-popup-edit"
                   type="button"
                   {{ if not $.User.Permissions.EditSetlists }}disabled{{ end }}
                   onclick="toggleItemCardMenu(event, 'item-card-song-{{ .Transition.TransitionID }}')">
                   Edit
-                </a>
+                </button>
                 <button
                   type="submit"
                   class="setlist-popup-item danger"
@@ -499,7 +505,6 @@
                 </button>
               </dialog>
             </div>
-          </a>
         </div>
 
         <div 
@@ -1039,6 +1044,7 @@
                  "Length" (totalItemTime .Transition.LengthSeconds .PauseAfterSeconds)
                  "PauseAfterSeconds" .PauseAfterSeconds
                  "ItemID" .ItemID) }}
+          </a>
 
             <div class="setlist-card-options">
               <button
@@ -1056,13 +1062,13 @@
                 <input type="hidden" name="setlist-id" value="{{ $.Setlist.SetlistID }}">
                 <input type="hidden" name="song-id" value="{{ .Transition.TransitionID }}">
                 <input type="hidden" name="position" value="{{ .Position }}">
-                <a
+                <button
                   class="setlist-popup-item setlist-popup-edit"
                   type="button"
                   {{ if not $.User.Permissions.EditSetlists }}disabled{{ end }}
                   onclick="toggleItemCardMenu(event, 'item-card-song-{{ .Transition.TransitionID }}')">
                   Edit Item
-                </a>
+                </button>
                 <button
                   type="submit"
                   class="setlist-popup-item danger"
@@ -1077,7 +1083,6 @@
                 </button>
               </dialog>
             </div>
-          </a>
         </div>
 
         <div id="item-card-song-{{ .Transition.TransitionID }}"
