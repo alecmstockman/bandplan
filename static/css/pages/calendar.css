@@ -156,6 +156,7 @@
 
 #calendar .fc-button-group > .fc-button {
     border-radius: 0;
+    font-weight: 500;
 }
 
 #calendar .fc-button-group > .fc-button:not(:first-child) {
