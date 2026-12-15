@@ -325,6 +325,11 @@
             if (calendarEventDisplay(event.extendedProps) === "none") {
               event.display = "none";
             }
+            if (event.backgroundColor && event.backgroundColor !== "transparent") {
+              const fill = `color-mix(in srgb, ${event.backgroundColor} 80%, transparent)`;
+              event.backgroundColor = fill;
+              event.borderColor = fill;
+            }
             return event;
           },
           dayMaxEvents: 3,
