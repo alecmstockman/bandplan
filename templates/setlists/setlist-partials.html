@@ -318,6 +318,23 @@
         </form>
       </div>
     </dialog>
+    <script>
+      function setlistPDFDownloadName(response) {
+        const disposition = response.headers.get("Content-Disposition") ?? "";
+        const fallback = "setlist.pdf";
+        const encoded = disposition.match(/^attachment\s*;\s*filename\*=UTF-8''([^;\s]+)/i);
+        if (encoded) {
+          try {
+            return decodeURIComponent(encoded[1]);
+          } catch {
+            return fallback;
+          }
+        }
+
+        const quoted = disposition.match(/^attachment\s*;\s*filename="((?:[^"\\]|\\.)*)"/i);
+        return quoted ? quoted[1].replace(/\\(.)/g, "$1") : fallback;
+      }
+    </script>
 {{ end }}
 
 
