@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 
-  {{ template "head" . }}
-  
-  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.21/index.global.min.js"></script>
+  <head>
+    {{ template "schedule_assets" }}
+    <link rel="stylesheet" href="/static/css/pages/calendar/calendar.css">
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.21/index.global.min.js" defer></script>
+  </head>
 
   <body>
     <div class="content-box">

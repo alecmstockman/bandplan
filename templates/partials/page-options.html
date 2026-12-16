@@ -1,3 +1,12 @@
+{{ define "schedule_assets" }}
+  {{ template "head_common" }}
+  {{ template "setlist_options_assets" }}
+  <link rel="stylesheet" href="/static/css/components/dialog.css">
+  <link rel="stylesheet" href="/static/css/components/schedule-controls.css">
+  <script src="/static/js/copy-link-feedback.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/interactjs@1.10.27/dist/interact.min.js" defer></script>
+{{ end }}
+
 {{ define "page_options_header" }}
   <header class="chat-main-header" aria-label="{{ . }}">
     <a class="chat-main-header-left bp-button" href="/" aria-label="Back to home">
@@ -33,6 +42,5 @@
       </a>
     {{ end }}
   </dialog>
-  <script src="/static/js/copy-link-feedback.js"></script>
-  <script src="/static/js/page-options.js"></script>
+  <script src="/static/js/page-options.js" defer></script>
 {{ end }}

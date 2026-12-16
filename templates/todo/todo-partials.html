@@ -1,3 +1,17 @@
+{{ define "todo_head" }}
+  <head>
+    {{ template "head_common" }}
+    {{ template "setlist_options_assets" }}
+    <script src="/static/js/copy-link-feedback.js" defer></script>
+
+    <link rel="stylesheet" href="/static/css/pages/todos/todo-lists.css">
+    <link rel="stylesheet" href="/static/css/pages/todos/todo-create.css">
+    <link rel="stylesheet" href="/static/css/pages/todos/todo-list.css">
+    <link rel="stylesheet" href="/static/css/pages/todos/todo-item.css">
+    <script src="https://cdn.jsdelivr.net/npm/interactjs@1.10.27/dist/interact.min.js" defer></script>
+  </head>
+{{ end }}
+
 {{ define "todo_item_edit" }}
   <form
     id="todo-item-box-edit"

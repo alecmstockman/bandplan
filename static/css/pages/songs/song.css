@@ -1008,3 +1008,9 @@
 
     cursor: pointer;
 }
+
+
+#event-page-header-spacer {
+    height: 100%;
+    width: 32px;
+}

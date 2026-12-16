@@ -15,7 +15,7 @@ import (
 func helpMux(t *testing.T) *http.ServeMux {
 	t.Helper()
 	tmpl := template.Must(template.New("").Parse(`
-		{{define "head"}}<head><title>Help</title></head>{{end}}
+		{{define "profile_head"}}<head><title>Help</title></head>{{end}}
 		{{define "svg_back"}}{{end}}
 		{{define "svg_chevron_right"}}{{end}}
 	`))

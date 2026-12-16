@@ -1,0 +1,118 @@
+.event-notes-header {
+    flex-shrink: 0;
+}
+
+#event-notes-page #page-primary-header-back,
+#event-notes-page #page-primary-header-right {
+    width: 56px;
+    flex-shrink: 0;
+}
+
+.event-notes-event-title {
+    margin: 0;
+    padding: 16px;
+    font-size: 20px;
+    overflow-wrap: anywhere;
+}
+
+#event-notes-form {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    gap: 12px;
+}
+
+.lyrics-page {
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    padding: 0 16px;
+    box-sizing: border-box;
+
+    color: var(--text-primary);
+}
+
+.lyrics-page-cancel-button,
+.lyrics-page-save-button {
+    min-height: 40px;
+    flex-shrink: 0;
+    padding: 8px 14px;
+    border: 1px solid #333;
+    border-radius: 8px;
+    color: var(--text-primary);
+    background: var(--bg-card);
+}
+
+.lyrics-page-save-button {
+    border-color: #ba2322;
+    background: #ba2322;
+}
+
+.lyrics-page-cancel-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    text-decoration: none;
+}
+
+.lyrics-page-editor {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 16px;
+    margin-bottom: 32px;
+    border: 1px solid #333;
+    border-radius: 8px;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 16px;
+    line-height: 1.4;
+    background: var(--bg-card);
+    resize: none;
+}
+
+.lyrics-page-editor:focus {
+    border-color: #ba2322;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(186, 35, 34, 0.35);
+}
+
+@media (max-width: 480px) {
+    .lyrics-page-actions {
+        width: 100%;
+    }
+
+    .lyrics-page-cancel-button,
+    .lyrics-page-save-button {
+        flex: 1;
+        min-width: 0;
+    }
+}
+
+.lyrics-lyric-box {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    box-sizing: border-box;
+
+    padding: 16px;
+
+    margin-bottom: 32px;
+
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.4;
+
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow-y: auto;
+    word-break: break-word;
+
+    background: var(--bg-card);
+}

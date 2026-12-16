@@ -1,3 +1,17 @@
+{{ define "checklist_head" }}
+  <head>
+    {{ template "head_common" }}
+    {{ template "setlist_options_assets" }}
+    <script src="/static/js/copy-link-feedback.js" defer></script>
+
+    <link rel="stylesheet" href="/static/css/pages/checklists/checklists.css">
+    <link rel="stylesheet" href="/static/css/pages/checklists/checklist-create.css">
+    <link rel="stylesheet" href="/static/css/pages/checklists/checklist.css">
+    <link rel="stylesheet" href="/static/css/pages/checklists/checklist-info.css">
+    <script src="https://cdn.jsdelivr.net/npm/interactjs@1.10.27/dist/interact.min.js" defer></script>
+  </head>
+{{ end }}
+
 {{ define "checklist_item_edit" }}
   <form
     method="post"

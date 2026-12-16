@@ -1,3 +1,230 @@
+/* Event options and sharing */
+.setlists-popup-menu {
+    position: fixed;
+    top: 40%;
+    left: 50%;
+    z-index: 1001;
+
+    display: none;
+    flex-direction: column;
+
+    width: min(
+        280px,
+        calc(100vw - 32px)
+    );
+
+    margin: 0;
+    padding: 6px;
+
+    border:
+        1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px;
+
+    box-sizing: border-box;
+
+    background-color:
+        rgba(35, 35, 35, 0.96);
+
+    box-shadow:
+        0 8px 24px rgba(0, 0, 0, 0.45),
+        0 1px 2px rgba(0, 0, 0, 0.25);
+
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+
+    transform: translate(-50%, -50%);
+}
+
+.setlists-popup-menu[open] {
+    display: flex;
+}
+
+.setlists-popup-menu::backdrop {
+    background-color: rgba(0, 0, 0, 0.45);
+}
+
+.setlists-popup-menu:focus {
+    outline: none;
+}
+
+.setlists-popup-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 42px;
+    padding: 8px 12px;
+
+    color: var(--text-primary);
+
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+
+    border-bottom: 1px solid var(--border-light);
+    overflow: hidden;
+}
+
+.setlists-popup-header span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.setlists-popup-item {
+    display: flex;
+    align-items: center;
+
+    width: 100%;
+    min-height: 48px;
+
+    margin: 0;
+    padding: 8px 12px;
+
+    border: none;
+    border-radius: 9px;
+
+    box-sizing: border-box;
+
+    background-color: transparent;
+    color: var(--text-primary);
+
+    font: inherit;
+    font-size: 18px;
+    text-align: left;
+    text-decoration: none;
+
+    cursor: pointer;
+
+    transition:
+        transform 0.2 ease,
+        background-color 120ms ease
+        opacity 120ms ease;
+}
+
+.setlists-popup-item:hover {
+    transform: scale(1.01);
+    background-color:
+        rgba(255, 255, 255, 0.1);
+}
+
+.setlists-popup-item:active {
+    color: var(--color-primary);
+    transform: scale(0.98);
+    opacity: 0.7;
+    background-color:
+        rgba(255, 255, 255, 0.15);
+}
+
+.setlists-popup-item:focus-visible {
+    outline: none;
+    border: none;
+    appearance: none;
+    -webkit-appearance: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.setlists-popup-item.danger {
+    color: #e54847;
+}
+
+.setlists-popup-item.danger:hover {
+    background-color:
+        rgba(194, 45, 34, 0.15);
+}
+
+.popup-menu-divider {
+    width: 100%;
+    height: 1px;
+
+    margin: 4px 0;
+
+    background-color:
+        rgba(255, 255, 255, 0.12);
+}
+
+.share-options-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    box-sizing: border-box;
+    width: min(calc(100% - 32px), 400px);
+    min-width: 0;
+    max-height: calc(100% - 32px);
+    padding: 16px;
+    transform: none;
+}
+
+.share-options-bulk-actions {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+    margin-bottom: 8px;
+    gap: 16px;
+}
+
+.share-options-select-all {
+    margin-right: auto;
+}
+
+.setlist-popup-item {
+    display: flex;
+    align-items: center;
+
+    width: 100%;
+    min-height: 4px;
+    padding: 8px 12px;
+
+    border: none;
+    outline: none;
+    border-radius: 9px;
+    background: transparent;
+
+    color: var(--text-primary);
+    text-decoration: none;
+    font: inherit;
+    font-size: 18px;
+    text-align: left;
+
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.setlist-popup-item:focus-visible {
+    outline: 2px solid var(--color-secondary-light);
+    outline-offset: 2px;
+}
+
+.setlist-popup-item:hover {
+    background-color: rgba(255, 255, 255, 0.10);
+}
+
+.setlist-popup-item.danger {
+    color: #c22d22;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .setlist-popup-item {
+        transition: none;
+    }
+}
+
+.email-sent-dialog {
+    top: 50%;
+    outline: 1px solid red;
+    border: 1px solid var(--color-primary);
+}
+
+.email-sent-dialog .setlists-popup-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 128px;
+}
+
 .events-page {
     display: flex;
     flex: 1;
@@ -61,35 +288,6 @@
     padding: 0;
     border: none;
     background: transparent;
-}
-
-.events-add-button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 44px;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border: none;
-    background: transparent;
-    color: var(--color-primary);
-    text-decoration: none;
-}
-
-.events-add-button:hover {
-    cursor: pointer;
-    transform: scale(1.02);
-}
-
-.events-add-button:active {
-    opacity: 0.9;
-    transform: scale(0.99);
-}
-
-.events-add-button svg {
-    width: 36px;
-    height: 36px;
 }
 
 .events-scroll-area {
@@ -283,7 +481,7 @@
 }
 
 .event-type-show,
-.event-type-gig, 
+.event-type-gig,
 .event-type-festival,
 .events-page .event-type-unavailable {
     background-color: rgba(186, 35, 34, 0.2);

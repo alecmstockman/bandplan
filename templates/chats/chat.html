@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 
-  {{ template "head" .}}
+  {{ template "chats_head" . }}
 
   <body>
     <div class="content-box">
@@ -27,7 +27,6 @@
     {{ template "sidebar_scripts" . }}
 
     <script src="/static/js/chat-websocket.js?v=2.16"></script>
-    <script src="/static/js/copy-link-feedback.js?v=3" defer></script>
 
     <script id="chat-load-previous-messages">
       const chatContainer = document.getElementById("messages");

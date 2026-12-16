@@ -1,7 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 
-  {{ template "head" . }}
+  <head>
+    {{ template "head_common" . }}
+    <link rel="stylesheet" href="/static/css/pages/notifications.css">
+    <script src="/static/js/push-notifications.js" defer></script>
+  </head>
 
   <body>
     <div class="content-box notifications-page">
@@ -41,7 +45,6 @@
             Enable push on this device
           </button>
           <p id="push-status" role="status"></p>
-          <script src="/static/js/push-notifications.js" defer></script>
         {{ end }}
 
         <ul class="notifications-list">

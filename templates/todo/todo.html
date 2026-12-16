@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 
-  {{ template "head" .}}
+  {{ template "todo_head" }}
 
   <body>
     <div class="content-box">
@@ -499,7 +499,6 @@
 
     {{ template "toast_container" . }}
 
-    <script src="/static/js/copy-link-feedback.js" defer></script>
     <script id="create-todo-item-script">
       const options = document.getElementById("todo-list-options-menu")
       const optionsButton = document.getElementById("open-list-options")

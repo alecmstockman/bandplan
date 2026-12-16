@@ -1,0 +1,47 @@
+/* Break notes */
+
+.song-text-header {
+    flex-shrink: 0;
+}
+
+.song-text-song-title {
+    margin: 0;
+    padding: 16px;
+    font-size: 20px;
+    overflow-wrap: anywhere;
+}
+
+.lyrics-page {
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    padding: 0 16px;
+    box-sizing: border-box;
+
+    color: var(--text-primary);
+}
+
+.lyrics-lyric-box {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    box-sizing: border-box;
+
+    padding: 16px;
+
+    margin-bottom: 32px;
+
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.4;
+
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow-y: auto;
+    word-break: break-word;
+
+    background: var(--bg-card);
+}

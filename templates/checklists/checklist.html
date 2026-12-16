@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 
-  {{ template "head" . }}
+  {{ template "checklist_head" }}
 
   <body>
     <div class="content-box checklist-page">
@@ -400,7 +400,8 @@
         )
 
         const status = document.getElementById("todo-item-popup-status")
-        status.textContent = {{ if .Checklist.IsTemplate }}"Template Item"{{ else }}complete ? "Complete" : "Incomplete"{{ end }}
+        const isTemplate = "{{ .Checklist.IsTemplate }}" === "true"
+        status.textContent = isTemplate ? "Template Item" : complete ? "Complete" : "Incomplete"
         status.classList.toggle("complete", complete)
         document.getElementById("checklist-item-popup-id").value = item.itemId
       }

@@ -1,8 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
-  {{ template "head" . }}
-  <body>
+  <head>
+    {{ template "schedule_assets" }}
     <link rel="stylesheet" href="/static/css/components/calendar-subscription.css">
+    <script src="/static/js/calendar-subscription.js" defer></script>
+  </head>
+  <body>
     <div class="content-box calendar-subscription-layout">
       <header class="settings-header">
         <a class="settings-header-back-button" href="{{ .BackURL }}" aria-label="Back to {{ if eq .BackURL "/events" }}events{{ else }}calendar{{ end }}">
@@ -66,7 +69,5 @@
         </main>
       </div>
     </div>
-    <script src="/static/js/copy-link-feedback.js"></script>
-    <script src="/static/js/calendar-subscription.js"></script>
   </body>
 </html>

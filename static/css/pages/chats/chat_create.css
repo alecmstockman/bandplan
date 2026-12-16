@@ -1,3 +1,36 @@
+/* Chat form labels and fields */
+.field-row-label {
+    width: 150px;
+    padding-left: 8px;
+
+    font-size: 16px;
+    font-weight: 600;
+    color: #d8d8d8;
+}
+
+#setlist-notes {
+    color: var(--color-primary);
+}
+
+.notes-input {
+    display: block;
+    width: 100%;
+    min-height: 100px;
+
+    box-sizing: border-box;
+
+    padding: 12px;
+    border-radius: 10px;
+
+    resize: vertical;
+    overflow: auto;
+
+    background-color: #111;
+    color: var(--text-primary);
+    font-size: 16px;
+    outline: none;
+}
+
 
 
 /* ============== Chat Create Form ============== */

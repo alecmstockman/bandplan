@@ -1,3 +1,21 @@
+{{ define "chats_head" }}
+  <head>
+    {{ template "head_common" . }}
+    {{ template "setlist_options_assets" }}
+    <link rel="stylesheet" href="/static/css/components/artwork-dialog.css">
+    <link rel="stylesheet" href="/static/css/components/dialog.css">
+    <script src="/static/js/artwork-dialog.js" defer></script>
+    <script src="/static/js/artwork-processing.js" defer></script>
+    <script src="/static/js/copy-link-feedback.js?v=3" defer></script>
+
+    <link rel="stylesheet" href="/static/css/pages/chats/chats.css">
+    <link rel="stylesheet" href="/static/css/pages/chats/chat.css?v=3">
+    <link rel="stylesheet" href="/static/css/pages/chats/chat_create.css">
+    <link rel="stylesheet" href="/static/css/pages/chats/chat-settings.css?v=3">
+    <link rel="stylesheet" href="/static/css/pages/chats/chat-members.css">
+  </head>
+{{ end }}
+
 {{ define "chat_create_member_added" }}
   <div
     id="chat-create-member-added-list"

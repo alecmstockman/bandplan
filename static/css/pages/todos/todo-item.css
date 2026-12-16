@@ -1,0 +1,229 @@
+/* Linked items */
+.event-link {
+    display: block;
+    min-width: 0;
+
+    color: var(--color-primary-link);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.event-link:active {
+    transform: scale(0.98);
+    opacity: 0.7;
+}
+
+/* Item details and dialogs */
+#todo-item-box-popup {
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + 80px);
+    right: 0;
+    bottom: auto;
+    left: 0;
+
+    width: calc(100% - 24px);
+    max-width: 416px;
+    max-height: calc(100dvh - env(safe-area-inset-top) - 128px);
+    margin: 0 auto;
+    padding: 8px;
+
+    overflow: hidden;
+
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px;
+
+    color: var(--text-primary);
+    background: rgba(28, 30, 35, 0.98);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
+}
+
+#todo-item-box-popup::backdrop {
+    background: rgba(0, 0, 0, 0.8);
+}
+
+.todo-item-popup-header {
+    flex: 0 0 56px;
+}
+
+.todo-item-popup-header button {
+    border: none;
+    background: transparent;
+    color: var(--color-primary);
+    cursor: pointer;
+}
+
+.todo-item-popup-content {
+    display: flex;
+    flex-direction: column;
+
+    max-height: calc(100dvh - env(safe-area-inset-top) - 208px);
+    padding: 4px 4px 12px;
+
+    gap: 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.todo-item-popup-title-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+
+    padding: 4px 6px 2px;
+    gap: 12px;
+}
+
+#todo-item-popup-title {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+
+    overflow-wrap: anywhere;
+
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.todo-item-popup-status {
+    flex-shrink: 0;
+    padding: 5px 9px;
+
+    border-radius: 999px;
+
+    color: var(--warning);
+    background: rgba(227, 154, 24, 0.14);
+
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.todo-item-popup-status.complete {
+    color: var(--success);
+    background: rgba(47, 168, 79, 0.14);
+}
+
+.todo-item-popup-card {
+    width: 100%;
+    padding: 14px 16px;
+
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 16px;
+
+    color: var(--text-primary);
+    background: #1c1c1e;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.03),
+        0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.todo-item-popup-card label {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.todo-item-popup-card dl {
+    display: flex;
+    flex-direction: column;
+
+    margin: 0;
+    padding: 0;
+
+    gap: 10px;
+}
+
+.todo-item-popup-row {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+
+    gap: 8px;
+}
+
+.todo-item-popup-row dt,
+.todo-item-popup-row dd {
+    margin: 0;
+
+    font-size: 16px;
+    line-height: 1.35;
+}
+
+.todo-item-popup-row dt {
+    color: var(--text-secondary);
+}
+
+.todo-item-popup-row dd {
+    overflow: hidden;
+
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    color: var(--text-primary);
+}
+
+.todo-item-popup-row[hidden] {
+    display: none;
+}
+
+.todo-item-popup-description-card h3 {
+    margin: 0 0 8px;
+    padding-bottom: 8px;
+
+    color: var(--text-secondary);
+
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.todo-item-page {
+    min-height: 100dvh;
+}
+
+.todo-item-page-content {
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 16px 16px 40px;
+
+    gap: 12px;
+    overflow-y: auto;
+}
+
+.todo-item-page-content .todo-item-popup-title-row {
+    padding: 8px 4px;
+}
+
+.todo-item-page-content .todo-item-popup-description-card h2 {
+    margin: 0 0 8px;
+    padding-bottom: 8px;
+
+    color: var(--text-secondary);
+
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.todo-item-popup-description-card label {
+    margin-bottom: 8px;
+}
+
+.todo-item-popup-description-card p {
+    margin: 0;
+
+    color: var(--text-primary);
+
+    font-size: 15px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+@media (max-width: 380px) {
+    .todo-item-popup-row {
+        grid-template-columns: 92px minmax(0, 1fr);
+    }
+}

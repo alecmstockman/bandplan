@@ -155,6 +155,7 @@
 .setlist-add-card-label {
     margin-left: 8px;
     line-height: 2;
+    color: var(--text-primary);
 }
 
 .setlist-primary-option {
