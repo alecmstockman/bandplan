@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"bandplan/internal/pages"
 	"bandplan/src/clients"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
@@ -341,7 +342,7 @@ func (h Handler) HandlerBandsPage(w http.ResponseWriter, r *http.Request) {
 		Band:          auth.CurrentBand,
 		Bands:         bands,
 		Notifications: notifications,
-		PageHeader:    profilePageHeaderData(r, "Bands"),
+		PageHeader:    pages.HeaderData(r, "Bands"),
 	}
 
 	if err = h.Tmpl.ExecuteTemplate(w, "bands.html", data); err != nil {
@@ -818,7 +819,7 @@ func (h Handler) HandlerAdmin(w http.ResponseWriter, r *http.Request) {
 		Band:          band,
 		Users:         manageableMembers,
 		Notifications: notifications,
-		PageHeader:    profilePageHeaderData(r, "Admin"),
+		PageHeader:    pages.HeaderData(r, "Admin"),
 	}
 
 	err = h.Tmpl.ExecuteTemplate(w, "admin.html", data)

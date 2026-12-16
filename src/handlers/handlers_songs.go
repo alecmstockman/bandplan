@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"bandplan/internal/pages"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
 	requestlog "bandplan/src/logging"
@@ -594,7 +595,7 @@ func (h Handler) HandlerSongPage(w http.ResponseWriter, r *http.Request) {
 	if setlistID != "" {
 		backURL = "/setlist?setlist-id=" + url.QueryEscape(setlistID)
 	}
-	backURL = internalBackURL(r.URL.Query().Get("return"), backURL)
+	backURL = pages.InternalBackURL(r.URL.Query().Get("return"), backURL)
 	user := auth.User
 	band := auth.CurrentBand
 
@@ -1455,7 +1456,7 @@ func (h *Handler) HandlerSongChartUpload(w http.ResponseWriter, r *http.Request)
 		}
 	}
 
-	redirectURL := internalBackURL(
+	redirectURL := pages.InternalBackURL(
 		r.FormValue("return"),
 		"/song?song-id="+url.QueryEscape(songID),
 	)

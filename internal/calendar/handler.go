@@ -1,12 +1,18 @@
-package handlers
+package calendar
 
 import (
+	"bandplan/internal/auth"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
 	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
+	"context"
+	"database/sql"
+	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"html/template"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -18,9 +24,17 @@ import (
 	"github.com/gorilla/csrf"
 )
 
-func (h Handler) HandlerCalendar(w http.ResponseWriter, r *http.Request) {
+type Handler struct {
+	tmpl    *template.Template
+	service *Service
+}
 
-	auth, err := HelperGetAuthContext(r)
+func NewHandler(tmpl *template.Template, service *Service) *Handler {
+	return &Handler{tmpl: tmpl, service: service}
+}
+
+func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -31,8 +45,8 @@ func (h Handler) HandlerCalendar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
 	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), user.UserID, band.BandID)
 	if err != nil {
@@ -52,14 +66,17 @@ func (h Handler) HandlerCalendar(w http.ResponseWriter, r *http.Request) {
 		Notifications: notifications,
 	}
 
-	err = h.Tmpl.ExecuteTemplate(w, "calendar.html", data)
+	err = h.tmpl.ExecuteTemplate(w, "calendar.html", data)
 }
 
-func (h Handler) HandlerCalendarSubscribe(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) Subscribe(w http.ResponseWriter, r *http.Request) {
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
-		slog.Error("unable to load auth context",
-			"request_id", requestlog.GetRequestID(r.Context()), "error", err)
+		slog.Error(
+			"unable to load auth context",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
@@ -75,22 +92,25 @@ func (h Handler) HandlerCalendarSubscribe(w http.ResponseWriter, r *http.Request
 	}{
 		MenuPageData: models.MenuPageData{
 			CSRFToken: csrf.Token(r),
-			User:      auth.User,
-			Band:      auth.CurrentBand,
+			User:      authCtx.User,
+			Band:      authCtx.CurrentBand,
 		},
 		BackURL: backURL,
 	}
 
 	w.Header().Set("Cache-Control", "no-store")
-	if err := h.Tmpl.ExecuteTemplate(w, "calendar-subscribe.html", data); err != nil {
-		slog.Error("unable to render calendar subscription page",
-			"request_id", requestlog.GetRequestID(r.Context()), "error", err)
+	if err := h.tmpl.ExecuteTemplate(w, "calendar-subscribe.html", data); err != nil {
+		slog.Error(
+			"unable to render calendar subscription page",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
 		http.Error(w, "Unable to load calendar subscription page", http.StatusInternalServerError)
 	}
 }
 
-func (h *Handler) HandlerCalendarEvents(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) Events(w http.ResponseWriter, r *http.Request) {
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -101,8 +121,8 @@ func (h *Handler) HandlerCalendarEvents(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
 	events, err := database.EventsTableGetAllCalendarEventsByBandIDAndUserID(band.BandID, user.UserID)
 	if err != nil {
@@ -219,63 +239,8 @@ func (h *Handler) HandlerCalendarEvents(w http.ResponseWriter, r *http.Request) 
 	}
 }
 
-func datePart(value string) string {
-	date, _, _ := strings.Cut(value, "T")
-	return date
-}
-
-func calendarEventFromTodoItem(task models.ToDoItem) models.CalendarEvent {
-	ce := models.CalendarEvent{
-		ID:              task.ItemID,
-		Title:           task.Name,
-		BackgroundColor: "#1D4ED8",
-		BorderColor:     "#1D4ED8",
-		TextColor:       "#fcfcfc",
-		ExtendedProps: models.CalendarExtendedProps{
-			MultidayPriority: "1",
-			EventType:        "task",
-			EventStatus:      "active",
-		},
-	}
-
-	location := time.UTC
-	if task.DueTimezone != nil {
-		if taskLocation, err := time.LoadLocation(*task.DueTimezone); err == nil {
-			location = taskLocation
-		}
-	}
-
-	if task.DueDate != nil {
-		if task.DueTime != nil {
-			dueAt := time.Date(
-				task.DueDate.Year(),
-				task.DueDate.Month(),
-				task.DueDate.Day(),
-				task.DueTime.Hour(),
-				task.DueTime.Minute(),
-				task.DueTime.Second(),
-				task.DueTime.Nanosecond(),
-				location,
-			)
-			ce.Start = dueAt.Format(time.RFC3339)
-		} else {
-			ce.Start = task.DueDate.Format("2006-01-02")
-			ce.AllDay = true
-		}
-	}
-
-	query := url.Values{}
-	query.Set("item-id", task.ItemID)
-	query.Set("list-id", task.ToDoListID)
-	query.Set("return", "calendar")
-	ce.URL = "/todo/item/page?" + query.Encode()
-
-	return ce
-}
-
-func (h Handler) HandleCalendarFeeds(w http.ResponseWriter, r *http.Request) {
-
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) Feeds(w http.ResponseWriter, r *http.Request) {
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -286,8 +251,8 @@ func (h Handler) HandleCalendarFeeds(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
 	filters := models.CalendarFeedFilters{
 		IncludeShows:      true,
@@ -351,4 +316,75 @@ func (h Handler) HandleCalendarFeeds(w http.ResponseWriter, r *http.Request) {
 			"error", err,
 		)
 	}
+}
+
+func (h *Handler) Feed(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "private, no-store")
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("X-Robots-Tag", "noindex, nofollow")
+
+	token, hasExtension := strings.CutSuffix(r.PathValue("token"), ".ics")
+	if !hasExtension || len(token) != 64 {
+		http.NotFound(w, r)
+		return
+	}
+	if _, err := hex.DecodeString(token); err != nil {
+		http.NotFound(w, r)
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+
+	feed, err := database.CalendarFeedsTableGetByTokenHash(ctx, helpers.HashSessionToken(token))
+	if errors.Is(err, sql.ErrNoRows) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		calendarFeedError(w, r, err)
+		return
+	}
+
+	var events []models.Event
+	if feed.IncludeShows || feed.IncludeRehearsals || feed.IncludeOther {
+		events, err = database.CalendarFeedsTableGetEvents(ctx, feed)
+		if err != nil {
+			calendarFeedError(w, r, err)
+			return
+		}
+	}
+	var tasks []models.ToDoItem
+	if feed.IncludeTasks {
+		tasks, err = database.CalendarFeedsTableGetTasks(ctx, feed)
+		if err != nil {
+			calendarFeedError(w, r, err)
+			return
+		}
+	}
+
+	calendar, err := helpers.BuildCalendarFeed(feed, events, tasks)
+	if err != nil {
+		calendarFeedError(w, r, err)
+		return
+	}
+	w.Header().Set("Content-Type", "text/calendar; charset=utf-8")
+	w.Header().Set("Content-Disposition", `inline; filename="bandplan.ics"`)
+	if _, err := w.Write(calendar); err != nil {
+		slog.Error(
+			"unable to write calendar feed",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
+	}
+}
+
+func calendarFeedError(w http.ResponseWriter, r *http.Request, err error) {
+	slog.Error(
+		"unable to serve calendar feed",
+		"request_id", requestlog.GetRequestID(r.Context()),
+		"error", err,
+	)
+	http.Error(w, "Unable to load calendar feed", http.StatusInternalServerError)
 }

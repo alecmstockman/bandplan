@@ -9,6 +9,8 @@ import (
 	"github.com/signintech/gopdf"
 )
 
+const setlistPDFSongFontSize = 22.0
+
 func (s Service) GenerateSetlistPDF(bandName string, setlist models.Setlist, options models.SetlistPDFOptions) ([]byte, error) {
 
 	pdf := gopdf.GoPdf{}
@@ -104,7 +106,7 @@ func (s Service) GenerateSetlistPDF(bandName string, setlist models.Setlist, opt
 				y = pageTop
 			}
 			if lineIndex == 0 && item.number != "" {
-				if err := pdf.SetFont("bold", "", 24*layout.scale); err != nil {
+				if err := pdf.SetFont("bold", "", setlistPDFSongFontSize*layout.scale); err != nil {
 					return nil, err
 				}
 				width, err := pdf.MeasureTextWidth(item.number)
@@ -167,7 +169,7 @@ func setlistPDFItems(setlist models.Setlist, options models.SetlistPDFOptions) [
 		var entry setlistPDFItem
 		switch item.ItemType {
 		case models.SetlistItemSong:
-			entry.runs = []setlistPDFTextRun{{text: item.Song.Title, font: "bold", size: 24}}
+			entry.runs = []setlistPDFTextRun{{text: item.Song.Title, font: "bold", size: setlistPDFSongFontSize}}
 			if options.Numbered {
 				entry.number = fmt.Sprintf("%d.", count)
 				count++
@@ -177,14 +179,14 @@ func setlistPDFItems(setlist models.Setlist, options models.SetlistPDFOptions) [
 				continue
 			}
 			entry.runs = []setlistPDFTextRun{
-				{text: item.Transition.Title, font: "bold", size: 22},
-				{text: "(transition)", font: "regular", size: 20},
+				{text: item.Transition.Title, font: "bold", size: 20},
+				{text: "(transition)", font: "regular", size: 18},
 			}
 		case models.SetlistItemBreak:
 			if !options.Breaks {
 				continue
 			}
-			entry.runs = []setlistPDFTextRun{{text: fmt.Sprintf("* %s *", item.Break.Title), font: "regular", size: 20}}
+			entry.runs = []setlistPDFTextRun{{text: fmt.Sprintf("* %s *", item.Break.Title), font: "regular", size: 18}}
 		default:
 			continue
 		}
@@ -200,8 +202,8 @@ func fitSetlistPDFItems(pdf *gopdf.GoPdf, items []setlistPDFItem, width, availab
 	if err != nil || len(items) > 25 || layout.height <= availableHeight {
 		return layout, err
 	}
-	for songSize := 23.5; songSize >= 14; songSize -= 0.5 {
-		layout, err = layoutSetlistPDFItems(pdf, items, width, songSize/24)
+	for songSize := setlistPDFSongFontSize - 0.5; songSize >= 14; songSize -= 0.5 {
+		layout, err = layoutSetlistPDFItems(pdf, items, width, songSize/setlistPDFSongFontSize)
 		if err != nil || layout.height <= availableHeight {
 			return layout, err
 		}
@@ -212,7 +214,7 @@ func fitSetlistPDFItems(pdf *gopdf.GoPdf, items []setlistPDFItem, width, availab
 
 func layoutSetlistPDFItems(pdf *gopdf.GoPdf, items []setlistPDFItem, width, scale float64) (setlistPDFLayout, error) {
 	layout := setlistPDFLayout{scale: scale}
-	if err := pdf.SetFont("bold", "", 24*scale); err != nil {
+	if err := pdf.SetFont("bold", "", setlistPDFSongFontSize*scale); err != nil {
 		return layout, err
 	}
 	// Measure all numbers so the shared column accommodates proportional digits.

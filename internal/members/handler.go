@@ -1,9 +1,12 @@
-package handlers
+package members
 
 import (
+	"bandplan/internal/auth"
+	"bandplan/internal/pages"
 	"bandplan/src/database"
 	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
+	"html/template"
 	"log"
 	"log/slog"
 	"net/http"
@@ -11,12 +14,19 @@ import (
 	"github.com/gorilla/csrf"
 )
 
-func (h Handler) HandlerMembers(w http.ResponseWriter, r *http.Request) {
+type Handler struct {
+	tmpl    *template.Template
+	service *Service
+}
 
-	auth, err := HelperGetAuthContext(r)
+func NewHandler(tmpl *template.Template, service *Service) *Handler {
+	return &Handler{tmpl: tmpl, service: service}
+}
+
+func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
-		slog.Error(
-			"unable to load auth context",
+		slog.Error("unable to load auth context",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"error", err,
 		)
@@ -24,18 +34,16 @@ func (h Handler) HandlerMembers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
 	if !user.Permissions.ManageMembers {
-		log.Println("User is not an admin")
 		http.Error(w, "Unable to get admin page", http.StatusForbidden)
 		return
 	}
 
 	bandMembers, err := database.BandMembersGetMembersByBandID(band.BandID)
 	if err != nil {
-		log.Println("   Unable to get band members from database: ", err)
 		slog.Error(
 			"Unable to get band members from database",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -63,10 +71,10 @@ func (h Handler) HandlerMembers(w http.ResponseWriter, r *http.Request) {
 		Band:          band,
 		Users:         bandMembers,
 		Notifications: notifications,
-		PageHeader:    profilePageHeaderData(r, "Band Members"),
+		PageHeader:    pages.HeaderData(r, "Band Members"),
 	}
 
-	err = h.Tmpl.ExecuteTemplate(w, "members.html", data)
+	err = h.tmpl.ExecuteTemplate(w, "members.html", data)
 	if err != nil {
 		slog.Error(
 			"err getting admin page.html",

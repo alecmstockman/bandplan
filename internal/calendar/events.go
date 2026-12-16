@@ -1,9 +1,65 @@
-package handlers
+package calendar
 
 import (
 	"bandplan/src/models"
+	"net/url"
+	"strings"
 	"time"
 )
+
+func datePart(value string) string {
+	date, _, _ := strings.Cut(value, "T")
+	return date
+}
+
+func calendarEventFromTodoItem(task models.ToDoItem) models.CalendarEvent {
+	ce := models.CalendarEvent{
+		ID:              task.ItemID,
+		Title:           task.Name,
+		BackgroundColor: "#1D4ED8",
+		BorderColor:     "#1D4ED8",
+		TextColor:       "#fcfcfc",
+		ExtendedProps: models.CalendarExtendedProps{
+			MultidayPriority: "1",
+			EventType:        "task",
+			EventStatus:      "active",
+		},
+	}
+
+	location := time.UTC
+	if task.DueTimezone != nil {
+		if taskLocation, err := time.LoadLocation(*task.DueTimezone); err == nil {
+			location = taskLocation
+		}
+	}
+
+	if task.DueDate != nil {
+		if task.DueTime != nil {
+			dueAt := time.Date(
+				task.DueDate.Year(),
+				task.DueDate.Month(),
+				task.DueDate.Day(),
+				task.DueTime.Hour(),
+				task.DueTime.Minute(),
+				task.DueTime.Second(),
+				task.DueTime.Nanosecond(),
+				location,
+			)
+			ce.Start = dueAt.Format(time.RFC3339)
+		} else {
+			ce.Start = task.DueDate.Format("2006-01-02")
+			ce.AllDay = true
+		}
+	}
+
+	query := url.Values{}
+	query.Set("item-id", task.ItemID)
+	query.Set("list-id", task.ToDoListID)
+	query.Set("return", "calendar")
+	ce.URL = "/todo/item/page?" + query.Encode()
+
+	return ce
+}
 
 func calendarHolidays(start, end time.Time) []models.CalendarEvent {
 	var events []models.CalendarEvent

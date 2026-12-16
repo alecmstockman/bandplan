@@ -1,10 +1,13 @@
 package main
 
 import (
+	"bandplan/internal/calendar"
+	"bandplan/internal/files"
 	"bandplan/internal/goals"
 	"bandplan/internal/health"
 	"bandplan/internal/help"
 	"bandplan/internal/home"
+	"bandplan/internal/members"
 	"bandplan/internal/notifications"
 	"bandplan/internal/pages"
 	"bandplan/internal/promotion"
@@ -412,23 +415,31 @@ func main() {
 	handleAuth(mux, "POST /checklist/item/reopen", h.HandlerChecklistItemReopen)
 	handleAuth(mux, "POST /checklist/reset", h.HandlerChecklistReset)
 
-	handleAuth(mux, "GET /calendar", h.HandlerCalendar)
-	handleAuth(mux, "GET /calendar/subscribe", h.HandlerCalendarSubscribe)
-	handleAuth(mux, "GET /calendar/events", h.HandlerCalendarEvents)
+	calendarService := calendar.NewService()
+	calendarHandler := calendar.NewHandler(tmpl, calendarService)
+
+	handleAuth(mux, "GET /calendar", calendarHandler.Page)
+	handleAuth(mux, "GET /calendar/subscribe", calendarHandler.Subscribe)
+	handleAuth(mux, "GET /calendar/events", calendarHandler.Events)
+	handleAuth(mux, "POST /api/calendar/feeds", calendarHandler.Feeds)
+
 	calendarFeed := middleware.RequestID(middleware.MiddlewareRecover(middleware.RequestLogging(
-		http.HandlerFunc(h.HandleCalendarFeed),
+		http.HandlerFunc(calendarHandler.Feed),
 	)))
 	mux.Handle("GET /calendar/feed/{token}", calendarFeed)
 	mux.Handle("GET /calendar/feeds/{token}", calendarFeed)
-	handleAuth(mux, "POST /api/calendar/feeds", h.HandleCalendarFeeds)
 
 	promotionService := promotion.NewService()
 	promotionHandler := promotion.NewHandler(tmpl, promotionService)
 	handleAuth(mux, "GET /promotion", promotionHandler.Page)
-	handleAuth(mux, "GET /files", h.HandlerFiles)
-	handleAuth(mux, "GET /files/view", h.HandlerBandFilePage)
-	handleAuth(mux, "POST /files/upload", h.HandlerBandFileUpload)
-	handleAuth(mux, "POST /files/delete", h.HandlerBandFileDelete)
+
+	filesService := files.NewService(r2Storage)
+	filesHandler := files.NewHandler(tmpl, filesService)
+
+	handleAuth(mux, "GET /files", filesHandler.List)
+	handleAuth(mux, "GET /files/view", filesHandler.Page)
+	handleAuth(mux, "POST /files/upload", filesHandler.Upload)
+	handleAuth(mux, "POST /files/delete", filesHandler.Delete)
 
 	handleAuth(mux, "GET /ws/notifications", h.HandlerNotificationsWebSocket)
 	handleAuth(mux, "GET /notifications", notificationHandler.Page)
@@ -462,7 +473,9 @@ func main() {
 	handleAuth(mux, "DELETE /band/temp-art/delete", h.HandlerBandTempArtDelete)
 	handleAuth(mux, "POST /band/member/remove", h.HandlerBandRemoveMember)
 
-	handleAuth(mux, "GET /members", h.HandlerMembers)
+	membersService := members.NewService()
+	membersHandler := members.NewHandler(tmpl, membersService)
+	handleAuth(mux, "GET /members", membersHandler.Page)
 
 	handleAuth(mux, "GET /admin", h.HandlerAdmin)
 	handleAuth(mux, "GET /admin/user", h.HandlerUserPermisions)

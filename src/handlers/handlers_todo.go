@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"bandplan/internal/pages"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
 	requestlog "bandplan/src/logging"
@@ -588,7 +589,7 @@ func (h Handler) HandlerToDoListInfoPage(w http.ResponseWriter, r *http.Request)
 		assigneeLabel = todoAssigneeLabel(assigneeIDs, members)
 	}
 
-	returnTo := internalBackURL(r.URL.Query().Get("return"), "/todos")
+	returnTo := pages.InternalBackURL(r.URL.Query().Get("return"), "/todos")
 	detailQuery := url.Values{"todo-id": {listID}, "return": {returnTo}}
 	infoQuery := url.Values{"todo-id": {listID}, "return": {returnTo}}
 
@@ -1050,7 +1051,7 @@ func (h Handler) HandlerToDoListPageAll(w http.ResponseWriter, r *http.Request) 
 
 	data := models.ToDoListPage{
 		CSRFToken: csrf.Token(r),
-		BackURL:   internalBackURL(r.URL.Query().Get("return"), "/todos"),
+		BackURL:   pages.InternalBackURL(r.URL.Query().Get("return"), "/todos"),
 		View:      models.TodoViewAll,
 		User:      user,
 		Band:      band,
@@ -1183,7 +1184,7 @@ func (h Handler) HandlerToDoListPageActive(w http.ResponseWriter, r *http.Reques
 
 	data := models.ToDoListPage{
 		CSRFToken: csrf.Token(r),
-		BackURL:   internalBackURL(r.URL.Query().Get("return"), "/todos"),
+		BackURL:   pages.InternalBackURL(r.URL.Query().Get("return"), "/todos"),
 		View:      models.TodoViewActive,
 		User:      user,
 		Band:      band,
@@ -1303,7 +1304,7 @@ func (h Handler) HandlerToDoListPageCompleted(w http.ResponseWriter, r *http.Req
 
 	data := models.ToDoListPage{
 		CSRFToken: csrf.Token(r),
-		BackURL:   internalBackURL(r.URL.Query().Get("return"), "/todos"),
+		BackURL:   pages.InternalBackURL(r.URL.Query().Get("return"), "/todos"),
 		View:      models.TodoViewCompleted,
 		User:      user,
 		Band:      band,

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"bandplan/internal/pages"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
 	requestlog "bandplan/src/logging"
@@ -685,7 +686,7 @@ func (h Handler) HandlerSetlistPage(w http.ResponseWriter, r *http.Request) {
 		Band:      band,
 		Members:   members,
 		Setlist:   setlist,
-		BackURL:   internalBackURL(r.URL.Query().Get("return"), "/setlists"),
+		BackURL:   pages.InternalBackURL(r.URL.Query().Get("return"), "/setlists"),
 	}
 
 	err = h.Tmpl.ExecuteTemplate(w, "setlist.html", data)
@@ -695,20 +696,6 @@ func (h Handler) HandlerSetlistPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	return
-}
-
-func internalBackURL(returnTo, fallback string) string {
-	returnTo = strings.TrimSpace(returnTo)
-	if returnTo == "" || strings.HasPrefix(returnTo, "//") {
-		return fallback
-	}
-
-	parsed, err := url.ParseRequestURI(returnTo)
-	if err != nil || parsed.IsAbs() || parsed.Host != "" || !strings.HasPrefix(parsed.Path, "/") {
-		return fallback
-	}
-
-	return returnTo
 }
 
 func (h Handler) HandlerSetlistInfoPage(w http.ResponseWriter, r *http.Request) {

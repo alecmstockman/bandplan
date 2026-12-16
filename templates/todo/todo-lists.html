@@ -68,7 +68,7 @@
                 href="/todo?todo-id={{ .PrimaryUserList.ToDoListID }}">
                 <div class="todo-lists-item-card-tasks">
                   <span class="todo-lists-item-card-task-count">{{ .PrimaryUserList.IncompleteCount }}</span>
-                  {{ if eq .PrimaryBandList.IncompleteCount 1 }}
+                  {{ if eq .PrimaryUserList.IncompleteCount 1 }}
                     <span class="todo-lists-item-card-task-label">Task</span>
                   {{ else }}
                     <span class="todo-lists-item-card-task-label">Tasks</span>

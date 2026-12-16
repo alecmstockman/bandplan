@@ -48,9 +48,9 @@ func TestFitSetlistPDFItems(t *testing.T) {
 	}{
 		{"short list unchanged", 10, "Song", 1, true},
 		{"last standard baseline fits", 17, "Song", 1, true},
-		{"25 fit on one page", 25, "Song", 16.0 / 24, true},
+		{"25 fit on one page", 25, "Song", 14.5 / 22, true},
 		{"26 use standard sizing", 26, "Song", 1, false},
-		{"minimum size paginates", 25, strings.Repeat("Long title ", 30), 14.0 / 24, false},
+		{"minimum size paginates", 25, strings.Repeat("Long title ", 30), 14.0 / 22, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -106,15 +106,15 @@ func TestSetlistPDFFitCountsVisibleItemsAndScalesStyles(t *testing.T) {
 	}
 	transition := layout.items[len(layout.items)-1]
 	for _, run := range transition.lines[0] {
-		baseSize := 22.0
+		baseSize := 20.0
 		if run.font == "regular" {
-			baseSize = 20
+			baseSize = 18
 		}
 		if math.Abs(run.size-baseSize*layout.scale) > 1e-9 {
 			t.Errorf("transition style not scaled proportionally: %+v", run)
 		}
 	}
-	if items[0].runs[0].size != 24 {
+	if items[0].runs[0].size != 22 {
 		t.Error("fit trials mutated original item font sizes")
 	}
 	// Enabling breaks brings the count to 26 and must disable shrinking.
@@ -130,7 +130,7 @@ func TestSetlistPDFFitCountsVisibleItemsAndScalesStyles(t *testing.T) {
 
 func TestSetlistPDFFitRewrapsAtSmallerSizes(t *testing.T) {
 	pdf := newSetlistTestPDF(t)
-	items := setlistPDFItems(setlistTestSongs(25, "A moderately long song title with extra words"), models.SetlistPDFOptions{Numbered: true})
+	items := setlistPDFItems(setlistTestSongs(25, "A moderately long song title with several extra words"), models.SetlistPDFOptions{Numbered: true})
 	standard, err := layoutSetlistPDFItems(pdf, items, 512, 1)
 	if err != nil {
 		t.Fatal(err)
@@ -155,8 +155,8 @@ func TestGenerateSetlistPDFFitting(t *testing.T) {
 		pages int
 		size  string
 	}{
-		{"25 shrink", 25, "Song", 1, "16"},
-		{"26 standard", 26, "Song", 2, "24"},
+		{"25 shrink", 25, "Song", 1, "14.5"},
+		{"26 standard", 26, "Song", 2, "22"},
 		{"minimum fallback", 25, strings.Repeat("Long title ", 30), 0, "14"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

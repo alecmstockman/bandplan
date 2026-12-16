@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"bandplan/internal/pages"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
 	requestlog "bandplan/src/logging"
@@ -425,7 +426,7 @@ func (h Handler) HandlerChecklistPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func checklistBackURL(r *http.Request) string {
-	return internalBackURL(r.URL.Query().Get("return"), "/checklists")
+	return pages.InternalBackURL(r.URL.Query().Get("return"), "/checklists")
 }
 
 func checklistDetailURL(r *http.Request, checklistID string) string {
