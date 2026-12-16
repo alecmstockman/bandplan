@@ -2,26 +2,15 @@ package handlers
 
 import (
 	"bandplan/internal/auth"
-	"errors"
-	"net/http"
-
+	"bandplan/internal/images"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
 	"bandplan/src/models"
-	"bandplan/src/services"
+	"net/http"
 )
 
 func writeImageUploadError(w http.ResponseWriter, err error) {
-	switch {
-	case errors.Is(err, services.ErrUnsupportedImageType):
-		http.Error(w, "Unsupported image type", http.StatusUnsupportedMediaType)
-	case errors.Is(err, services.ErrImageDimensionsExceeded):
-		http.Error(w, "Image dimensions exceed upload limits", http.StatusRequestEntityTooLarge)
-	case errors.Is(err, services.ErrInvalidImage):
-		http.Error(w, "Invalid image", http.StatusBadRequest)
-	default:
-		http.Error(w, "Unable to process image", http.StatusInternalServerError)
-	}
+	images.WriteUploadError(w, err)
 }
 
 func HelperGetAuthContext(r *http.Request) (AuthContext, error) {

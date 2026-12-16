@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"bandplan/internal/accountverification"
 	"bandplan/internal/auth"
 	"bandplan/src/realtime"
 	"bandplan/src/services"
@@ -15,6 +16,7 @@ type Handler struct {
 	Storage             *storage.R2Storage
 	Hub                 *realtime.Hub
 	Services            *services.Service
+	AccountVerification *accountverification.Service
 	SessionCookieSecure bool
 }
 

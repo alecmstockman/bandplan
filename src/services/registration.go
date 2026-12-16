@@ -1,12 +1,10 @@
 package services
 
 import (
-	"bandplan/src/clients"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
 	"bandplan/src/models"
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"log"
@@ -213,103 +211,4 @@ func (s Service) RegistrationCreateAccessCode(ctx context.Context, user models.U
 	`, code, code)
 
 	return html, nil
-}
-
-func (s Service) RegistrationSendAccountVerificationEmail(ctx context.Context, userID, email string) error {
-
-	code, err := helpers.GenerateSessionToken()
-	if err != nil {
-		return err
-	}
-	codeHash := helpers.HashRegistrationCode(code)
-
-	tx, err := s.DB.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-
-	err = database.EmailVerificationTableCreateCode(
-		ctx,
-		tx,
-		userID,
-		email,
-		codeHash,
-		time.Now().UTC().Add(30*time.Minute),
-	)
-	if err != nil {
-		return err
-	}
-
-	data := models.AccountVerificationPage{
-		Email: email,
-		Token: code,
-	}
-
-	err = clients.AccountVericationEmail(data)
-	if err != nil {
-		return err
-	}
-
-	return tx.Commit()
-}
-
-func (s Service) RegistrationResendAccountVerificationEmail(ctx context.Context, email string) error {
-
-	normalizedEmail := helpers.NormalizeEmail(email)
-	if !helpers.ValidateEmail(normalizedEmail) {
-		return nil
-	}
-
-	user, err := database.UsersTableGetUserByEmail(normalizedEmail)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("get verification user: %w", err)
-	}
-	if user.IsEmailVerified {
-		return nil
-	}
-
-	err = s.RegistrationSendAccountVerificationEmail(ctx, user.UserID, user.Email)
-	if errors.Is(err, database.ErrEmailVerificationRateLimited) {
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("send account verification email: %w", err)
-	}
-
-	return nil
-}
-
-func (s Service) RegistrationResendExpiredAccountVerification(
-	ctx context.Context,
-	token string,
-) error {
-	if !helpers.ValidateTokenLength(token) {
-		return nil
-	}
-
-	tokenHash := helpers.HashRegistrationCode(token)
-	userID, email, err := database.EmailVerificationTableGetExpiredUserByTokenHash(
-		ctx,
-		tokenHash,
-	)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("get expired verification user: %w", err)
-	}
-
-	err = s.RegistrationSendAccountVerificationEmail(ctx, userID, email)
-	if errors.Is(err, database.ErrEmailVerificationRateLimited) {
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("send account verification email: %w", err)
-	}
-
-	return nil
 }

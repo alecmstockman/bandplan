@@ -1,104 +1,32 @@
 package services
 
 import (
-	"bandplan/src/helpers"
+	"bandplan/internal/images"
 	requestlog "bandplan/src/logging"
 	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"image"
-	"io"
 	"log/slog"
 	"mime/multipart"
-	"net/http"
 	"net/url"
 
 	"github.com/chai2010/webp"
 	"github.com/disintegration/imaging"
 )
 
-const (
-	maxImageWidth  = 6000
-	maxImageHeight = 6000
-	maxImagePixels = 36_000_000
-)
-
+// Preserve error identity for callers of the legacy image services.
 var (
-	ErrInvalidImage            = errors.New("invalid image")
-	ErrUnsupportedImageType    = errors.New("unsupported image type")
-	ErrImageDimensionsExceeded = errors.New("image dimensions exceeded")
+	ErrInvalidImage            = images.ErrInvalidImage
+	ErrUnsupportedImageType    = images.ErrUnsupportedImageType
+	ErrImageDimensionsExceeded = images.ErrImageDimensionsExceeded
 )
-
-var allowedImageTypes = map[string]string{
-	"image/jpeg": "jpeg",
-	"image/png":  "png",
-	"image/webp": "webp",
-}
-
-func decodeValidatedImage(file multipart.File) (image.Image, error) {
-	slog.Debug("decoding image")
-
-	header := make([]byte, 512)
-	n, err := io.ReadFull(file, header)
-
-	if errors.Is(err, io.EOF) {
-		return nil, fmt.Errorf("decodeValidatedImage - read image header: %w", ErrInvalidImage)
-	}
-	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) {
-		return nil, fmt.Errorf("decodeValidatedImage - read image header: %w", err)
-	}
-
-	contentType := http.DetectContentType(header[:n])
-	expectedFormat, ok := allowedImageTypes[contentType]
-	if !ok {
-		return nil, fmt.Errorf("decodeValidatedImage - detect content type: %w: %s", ErrUnsupportedImageType, contentType)
-	}
-
-	if _, err := file.Seek(0, io.SeekStart); err != nil {
-		return nil, fmt.Errorf("decodeValidatedImage - rewind before validation: %w", err)
-	}
-
-	config, format, err := image.DecodeConfig(file)
-	if err != nil {
-		return nil, fmt.Errorf("decodeValidatedImage - decode config: %w: %w", ErrInvalidImage, err)
-	}
-
-	pixels := int64(config.Width) * int64(config.Height)
-	if config.Width <= 0 ||
-		config.Height <= 0 ||
-		config.Width > maxImageWidth ||
-		config.Height > maxImageHeight ||
-		pixels > maxImagePixels {
-		return nil, fmt.Errorf(
-			"decodeValidatedImage - validate dimensions: %w: %dx%d (%d pixels)",
-			ErrImageDimensionsExceeded,
-			config.Width,
-			config.Height,
-			pixels,
-		)
-	}
-
-	if format != expectedFormat {
-		return nil, fmt.Errorf("decodeValidatedImage - validate format: %w: detected %s but decoded as %s", ErrUnsupportedImageType, contentType, format)
-	}
-
-	if _, err := file.Seek(0, io.SeekStart); err != nil {
-		return nil, fmt.Errorf("decodeValidatedImage - rewind before decoding: %w", err)
-	}
-
-	img, err := helpers.NormalizeImageOrientation(file)
-	if err != nil {
-		return nil, fmt.Errorf("decodeValidatedImage - normalize orientation: %w: %w", ErrInvalidImage, err)
-	}
-
-	return img, nil
-}
 
 func (s Service) ServiceSaveTempImage(ctx context.Context, file multipart.File, imageID, bandSlug, format string) (string, error) {
 	slog.Debug("saving temporary image", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID, "image_type", format)
 
-	img, err := decodeValidatedImage(file)
+	img, err := images.DecodeValidatedImage(file)
 	if err != nil {
 		return "", fmt.Errorf("ServiceSaveTempImage - decode image: %w", err)
 	}
@@ -480,47 +408,6 @@ func (s Service) ServiceDeleteArtworkImageVersions(ctx context.Context, imageID,
 	return errors.Join(deleteErrors...)
 }
 
-func (s Service) ServiceDeleteProfileImageVersions(ctx context.Context, imageID, userSlug string) error {
-	slog.Debug("deleting profile image versions", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID)
-
-	if imageID == "" {
-		return errors.New("ServiceDeleteProfileImageVersions - image ID is empty")
-	}
-
-	sizes := []string{
-		"small",
-		"medium",
-		"large",
-	}
-
-	for _, size := range sizes {
-		key := fmt.Sprintf(
-			"profile-images/%s/%s/%s.webp",
-			userSlug,
-			imageID,
-			size,
-		)
-
-		err := s.Storage.Delete(ctx, key)
-		if err != nil {
-			return fmt.Errorf("ServiceDeleteProfileImageVersions - R2 delete %s image: %w", size, err)
-		}
-	}
-
-	key := fmt.Sprintf(
-		"profile-images/%s/%s",
-		userSlug,
-		imageID,
-	)
-
-	err := s.Storage.Delete(ctx, key)
-	if err != nil {
-		return fmt.Errorf("ServiceDeleteProfileImageVersions - R2 delete image directory: %w", err)
-	}
-
-	return nil
-}
-
 func (s Service) ServiceDeleteBandImageVersions(ctx context.Context, imageID, bandSlug string) error {
 	slog.Debug("deleting band image versions", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID)
 
@@ -604,7 +491,7 @@ func (s Service) ServiceDeleteEventImageVersions(ctx context.Context, imageID, b
 func (s Service) ServiceSaveSongImageVersions(ctx context.Context, file multipart.File, imageID, bandSlug string) (string, error) {
 	slog.Debug("saving song image versions", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID)
 
-	img, err := decodeValidatedImage(file)
+	img, err := images.DecodeValidatedImage(file)
 	if err != nil {
 		return "", fmt.Errorf("ServiceSaveSongImageVersions - decode image: %w", err)
 	}
@@ -658,67 +545,10 @@ func (s Service) ServiceSaveSongImageVersions(ctx context.Context, file multipar
 	return browserPath, nil
 }
 
-func (s Service) ServiceSaveProfileImageVersions(ctx context.Context, file multipart.File, imageID, userSlug string) (string, error) {
-	slog.Debug("saving profile image versions", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID)
-
-	img, err := decodeValidatedImage(file)
-	if err != nil {
-		return "", fmt.Errorf("ServiceSaveProfileImageVersions - decode image: %w", err)
-	}
-
-	img = imaging.Fill(img, 512, 512, imaging.Center, imaging.Lanczos)
-
-	sizes := map[string]int{
-		"small":  64,
-		"medium": 256,
-		"large":  512,
-	}
-
-	for name, size := range sizes {
-		resized := imaging.Resize(img, size, size, imaging.Lanczos)
-
-		var buffer bytes.Buffer
-
-		err = webp.Encode(&buffer, resized, &webp.Options{Quality: 85})
-		if err != nil {
-			return "", fmt.Errorf("ServiceSaveProfileImageVersions - encoding webp: %w", err)
-		}
-
-		objectKey := fmt.Sprintf(
-			"profile-images/%s/%s/%s.webp",
-			userSlug,
-			imageID,
-			name,
-		)
-
-		_, err := s.Storage.Upload(
-			ctx,
-			objectKey,
-			&buffer,
-			"image/webp",
-		)
-		if err != nil {
-			return "", fmt.Errorf("ServiceSaveProfileImageVersions - R2 save profile image: %w", err)
-		}
-	}
-
-	browserPath, err := url.JoinPath(
-		s.Storage.PublicURL,
-		"profile-images",
-		userSlug,
-		imageID,
-	)
-	if err != nil {
-		return "", fmt.Errorf("ServiceSaveProfileImageVersions - build browser path: %w", err)
-	}
-
-	return browserPath, nil
-}
-
 func (s Service) ServiceSaveBandImageVersions(ctx context.Context, file multipart.File, imageID, bandSlug string) (string, error) {
 	slog.Debug("saving band image versions", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID)
 
-	img, err := decodeValidatedImage(file)
+	img, err := images.DecodeValidatedImage(file)
 	if err != nil {
 		return "", fmt.Errorf("ServiceSaveBandImageVersions - decode image: %w", err)
 	}
@@ -815,7 +645,7 @@ func (s Service) ServiceDeleteSetlistImageVersions(ctx context.Context, imageID,
 func (s Service) ServiceSaveSetlistImageVersions(ctx context.Context, file multipart.File, imageID, bandSlug string, setlistSlug string) (string, error) {
 	slog.Debug("saving setlist image versions", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID)
 
-	img, err := decodeValidatedImage(file)
+	img, err := images.DecodeValidatedImage(file)
 	if err != nil {
 		return "", fmt.Errorf("ServiceSaveSetlistImageVersions - decode image: %w", err)
 	}
@@ -872,7 +702,7 @@ func (s Service) ServiceSaveSetlistImageVersions(ctx context.Context, file multi
 func (s Service) ServiceSaveEventImageVersions(ctx context.Context, file multipart.File, imageID, bandSlug string) (string, error) {
 	slog.Debug("saving event image versions", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID)
 
-	img, err := decodeValidatedImage(file)
+	img, err := images.DecodeValidatedImage(file)
 	if err != nil {
 		return "", fmt.Errorf("ServiceSaveEventImageVersions - decode image: %w", err)
 	}

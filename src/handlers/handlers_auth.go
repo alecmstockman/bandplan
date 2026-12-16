@@ -616,7 +616,7 @@ func (h Handler) HandlerRegisterPassword(w http.ResponseWriter, r *http.Request)
 
 		h.clearRegistrationCookie(w)
 
-		err = h.Services.RegistrationSendAccountVerificationEmail(r.Context(), newUser.UserID, newUser.Email)
+		err = h.AccountVerification.SendAccountVerificationEmail(r.Context(), newUser.UserID, newUser.Email)
 		if err != nil {
 			slog.Error(
 				"unable to send account verification email",
@@ -688,7 +688,7 @@ func (h Handler) HandlerRegisterPassword(w http.ResponseWriter, r *http.Request)
 
 		h.clearRegistrationCookie(w)
 
-		err = h.Services.RegistrationSendAccountVerificationEmail(r.Context(), newUser.UserID, newUser.Email)
+		err = h.AccountVerification.SendAccountVerificationEmail(r.Context(), newUser.UserID, newUser.Email)
 		if err != nil {
 			slog.Error(
 				"unable to send account verification email",
@@ -1120,10 +1120,10 @@ func (h Handler) HandlerEmailVerificationResend(w http.ResponseWriter, r *http.R
 	var err error
 	token := strings.TrimSpace(r.FormValue("token"))
 	if token != "" {
-		err = h.Services.RegistrationResendExpiredAccountVerification(r.Context(), token)
+		err = h.AccountVerification.ResendExpiredVerification(r.Context(), token)
 	} else {
 		email := r.FormValue("email")
-		err = h.Services.RegistrationResendAccountVerificationEmail(r.Context(), email)
+		err = h.AccountVerification.ResendVerificationEmail(r.Context(), email)
 	}
 	if err != nil {
 		slog.Error(

@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"mime"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -22,7 +23,6 @@ import (
 )
 
 func (h Handler) HandlerSetlistsPage(w http.ResponseWriter, r *http.Request) {
-
 	auth, err := HelperGetAuthContext(r)
 	if err != nil {
 		slog.Error(
@@ -1051,9 +1051,10 @@ func (h Handler) HandlerPrintSetist(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/pdf")
+	filename := "BandPlan: " + strings.NewReplacer("/", "-", `\`, "-").Replace(setlist.Name) + ".pdf"
 	w.Header().Set(
 		"Content-Disposition",
-		`attachment; filename="setlist.pdf"`,
+		mime.FormatMediaType("attachment", map[string]string{"filename": filename}),
 	)
 	w.Write(pdfBytes)
 

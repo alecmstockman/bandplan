@@ -1,15 +1,18 @@
 package main
 
 import (
+	"bandplan/internal/accountverification"
 	"bandplan/internal/calendar"
 	"bandplan/internal/files"
 	"bandplan/internal/goals"
 	"bandplan/internal/health"
 	"bandplan/internal/help"
 	"bandplan/internal/home"
+	"bandplan/internal/images"
 	"bandplan/internal/members"
 	"bandplan/internal/notifications"
 	"bandplan/internal/pages"
+	"bandplan/internal/profile"
 	"bandplan/internal/promotion"
 	"bandplan/internal/reminders"
 	"bandplan/src/database"
@@ -122,12 +125,14 @@ func main() {
 	loginLimiter := middleware.NewLoginLimiter()
 	loginEmailLimiter := middleware.NewLoginEmailLimiter()
 	verificationEmailLimiter := middleware.NewVerificationEmailLimiter()
+	verificationService := accountverification.NewService(database.DB)
 
 	h := handlers.Handler{
-		DB:      database.DB,
-		Tmpl:    tmpl,
-		Storage: r2Storage,
-		Hub:     hub,
+		DB:                  database.DB,
+		Tmpl:                tmpl,
+		Storage:             r2Storage,
+		Hub:                 hub,
+		AccountVerification: verificationService,
 		Services: &services.Service{
 			DB:                database.DB,
 			Storage:           r2Storage,
@@ -135,6 +140,9 @@ func main() {
 			PushPresence:      hub.PushPresence,
 		},
 	}
+
+	imageService := images.NewService(r2Storage)
+	profileHandler := profile.NewHandler(tmpl, imageService, verificationService)
 
 	ctx, stop := signal.NotifyContext(
 		context.Background(),
@@ -446,13 +454,13 @@ func main() {
 	handleAuth(mux, "POST /notification", notificationHandler.Open)
 	handleAuth(mux, "POST /notifications/mark-read", notificationHandler.MarkAllRead)
 
-	handleAuth(mux, "GET /profile", h.HandlerProfilePage)
-	handleAuth(mux, "GET /profile/user", h.HandlerMemberProfilePage)
-	handleAuth(mux, "GET /profile/edit", h.HandlerProfileEditPage)
-	handleAuth(mux, "POST /profile/update", h.HandlerProfileUpdate)
-	handleAuth(mux, "POST /profile/feedback", h.HandlerProfileFeedback)
-	handleAuth(mux, "GET /profile/email-verification-sent", h.HandlerProfileEmailVerificationSent)
-	handleAuth(mux, "POST /profile/add", h.HandlerProfilePicAdd)
+	handleAuth(mux, "GET /profile", profileHandler.Page)
+	handleAuth(mux, "GET /profile/user", profileHandler.MemberPage)
+	handleAuth(mux, "GET /profile/edit", profileHandler.Edit)
+	handleAuth(mux, "POST /profile/update", profileHandler.Update)
+	handleAuth(mux, "POST /profile/feedback", profileHandler.Feedback)
+	handleAuth(mux, "GET /profile/email-verification-sent", profileHandler.VerificationEmailSent)
+	handleAuth(mux, "POST /profile/add", profileHandler.AddPicture)
 
 	handleAuth(mux, "GET /bands", h.HandlerBandsPage)
 	handleAuth(mux, "GET /band", h.HandlerBandPage)
