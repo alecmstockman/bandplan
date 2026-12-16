@@ -346,11 +346,18 @@
           </section>
         {{ end }}
 
-        {{ if or
+        {{ $isPerformance := or
           (eq .Event.EventType "show")
           (eq .Event.EventType "gig")
           (eq .Event.EventType "festival")
         }}
+        {{ $isRehearsal := or (eq .Event.EventType "rehearsal") (eq .Event.EventType "practice") }}
+        {{ $hasSchedule := or
+          .Event.LoadUpTime .Event.LoadInTime .Event.CallTime .Event.SoundCheckTime
+          .Event.DoorTime .Event.SetTime .Event.SetLengthSeconds .Event.EndDate .Event.EndTime
+          .Event.LoadOutTime
+        }}
+        {{ if or $isPerformance (and $isRehearsal $hasSchedule) }}
 
           <section id="event-schedule" class="event-display-card">
             
@@ -430,7 +437,9 @@
 
             </dl>
           </section>
+        {{ end }}
 
+        {{ if $isPerformance }}
           <section id="event-schedule" class="event-display-card">
             
             <h3>

@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestCalendarProfileStyleHeader(t *testing.T) {
@@ -122,6 +123,56 @@ func TestEventPermissionButtons(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestEventScheduleVisibility(t *testing.T) {
+	t.Chdir("../..")
+	tmpl := HelperParseTemplates()
+	start := time.Date(2026, time.December, 16, 19, 0, 0, 0, time.UTC)
+	call := start.Add(-30 * time.Minute)
+
+	for _, test := range []struct {
+		name         string
+		eventType    models.EventType
+		callTime     *time.Time
+		wantSchedule bool
+		wantTickets  bool
+	}{
+		{"rehearsal with schedule", models.EventTypeRehearsal, &call, true, false},
+		{"rehearsal with only a start time", models.EventTypeRehearsal, nil, false, false},
+		{"practice with schedule", models.EventTypePractice, &call, true, false},
+		{"practice with only a start time", models.EventTypePractice, nil, false, false},
+		{"show with only a start time", models.EventTypeShow, nil, true, true},
+		{"meeting with schedule", models.EventTypeMeeting, &call, false, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var output bytes.Buffer
+			if err := tmpl.ExecuteTemplate(&output, "event.html", models.EventPageData{
+				User: models.User{TimeZone: "UTC"},
+				Event: models.Event{
+					EventID: "event-id", EventType: test.eventType, Timezone: "UTC",
+					StartTime: &start, CallTime: test.callTime,
+				},
+			}); err != nil {
+				t.Fatal(err)
+			}
+			html := output.String()
+			if got := strings.Contains(html, `<dl class="event-schedule">`); got != test.wantSchedule {
+				t.Errorf("schedule visible = %t, want %t", got, test.wantSchedule)
+			}
+			if got := strings.Contains(html, `<dl class="event-tickets">`); got != test.wantTickets {
+				t.Errorf("tickets visible = %t, want %t", got, test.wantTickets)
+			}
+			if test.wantSchedule && test.callTime != nil {
+				if !strings.Contains(html, "<dt>Call Time:</dt>") || !strings.Contains(html, "6:30 PM UTC") {
+					t.Error("populated Call Time is missing")
+				}
+				if strings.Contains(html, "<dt>Doors:</dt>") || strings.Contains(html, "<dt>Event End:</dt>") {
+					t.Error("blank schedule fields are visible")
+				}
+			}
+		})
 	}
 }
 

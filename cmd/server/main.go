@@ -2,6 +2,7 @@ package main
 
 import (
 	"bandplan/internal/accountverification"
+	"bandplan/internal/bands"
 	"bandplan/internal/calendar"
 	"bandplan/internal/files"
 	"bandplan/internal/goals"
@@ -15,6 +16,8 @@ import (
 	"bandplan/internal/profile"
 	"bandplan/internal/promotion"
 	"bandplan/internal/reminders"
+	"bandplan/internal/todos"
+	"bandplan/internal/websocket"
 	"bandplan/src/database"
 	"bandplan/src/handlers"
 	"bandplan/src/helpers"
@@ -249,7 +252,10 @@ func main() {
 	handleLimited(mux, "POST  /login/enter", h.HandlerLogin, loginLimiter)
 	mux.HandleFunc("POST /logout", h.HandlerLogout)
 
-	handleAuth(mux, "GET  /ws/chat", h.HandlerChatWebSocket)
+	websocketService := websocket.NewService(hub, h.Services.SendPushToUserWithContent)
+	websocketHandler := websocket.NewHandler(websocketService)
+	handleAuth(mux, "GET /ws/chat", websocketHandler.Chat)
+
 	handleAuth(mux, "GET  /chats", h.HandlerChatsPage)
 	handleAuth(mux, "GET  /chats/add", h.HandlerChatAddPage)
 	handleAuth(mux, "POST /chats/members/select", h.HandlerChatSelectMember)
@@ -388,24 +394,27 @@ func main() {
 	handleAuth(mux, "GET  /goals/create", goalsHandler.CreatePage)
 	handleAuth(mux, "POST /goal/add", goalsHandler.Add)
 
-	handleAuth(mux, "GET  /todos", h.HandlerToDoListsPage)
-	handleAuth(mux, "GET  /todo", h.HandlerToDoListPageActive)
-	handleAuth(mux, "GET  /todo/all", h.HandlerToDoListPageAll)
-	handleAuth(mux, "GET  /todo/active", h.HandlerToDoListPageActive)
-	handleAuth(mux, "GET  /todo/completed", h.HandlerToDoListPageCompleted)
-	handleAuth(mux, "GET  /todo/create", h.HandlerToDoListCreatePage)
-	handleAuth(mux, "POST /todo/add", h.HandlerTodoListAdd)
-	handleAuth(mux, "GET  /todo/info", h.HandlerToDoListInfoPage)
-	handleAuth(mux, "GET  /todo/edit", h.HandlerToDoListEditPage)
-	handleAuth(mux, "POST /todo/update", h.HandlerTodoListUpdate)
-	handleAuth(mux, "POST /todo/delete", h.HandlerToDoListDelete)
-	handleAuth(mux, "POST /todo/item/add", h.HandlerToDoItemAdd)
-	handleAuth(mux, "GET /todo/item/edit", h.HandlerToDoItemEdit)
-	handleAuth(mux, "POST /todo/item/update", h.HandlerToDoItemUpdate)
-	handleAuth(mux, "POST /todo/item/complete", h.HandlerToDoItemComplete)
-	handleAuth(mux, "POST /todo/item/reopen", h.HandlerToDoItemReopen)
-	handleAuth(mux, "GET /todo/item/page", h.HandlerToDoItemPage)
-	handleAuth(mux, "POST /todo/item/delete", h.HandlerToDoItemDelete)
+	todosService := todos.NewService(h.Services, hub)
+	todosHandler := todos.NewHandler(tmpl, todosService)
+
+	handleAuth(mux, "GET  /todos", todosHandler.ListsPage)
+	handleAuth(mux, "GET  /todo", todosHandler.Active)
+	handleAuth(mux, "GET  /todo/all", todosHandler.All)
+	handleAuth(mux, "GET  /todo/active", todosHandler.Active)
+	handleAuth(mux, "GET  /todo/completed", todosHandler.Completed)
+	handleAuth(mux, "GET  /todo/create", todosHandler.CreatePage)
+	handleAuth(mux, "POST /todo/add", todosHandler.ListAdd)
+	handleAuth(mux, "GET  /todo/info", todosHandler.Info)
+	handleAuth(mux, "GET  /todo/edit", todosHandler.ListEdit)
+	handleAuth(mux, "POST /todo/update", todosHandler.ListUpdate)
+	handleAuth(mux, "POST /todo/delete", todosHandler.ListDelete)
+	handleAuth(mux, "POST /todo/item/add", todosHandler.ItemAdd)
+	handleAuth(mux, "GET /todo/item/edit", todosHandler.ItemEdit)
+	handleAuth(mux, "POST /todo/item/update", todosHandler.ItemUpdate)
+	handleAuth(mux, "POST /todo/item/complete", todosHandler.ItemComplete)
+	handleAuth(mux, "POST /todo/item/reopen", todosHandler.ItemReopen)
+	handleAuth(mux, "GET /todo/item/page", todosHandler.ItemPage)
+	handleAuth(mux, "POST /todo/item/delete", todosHandler.ItemDelete)
 
 	handleAuth(mux, "GET /checklists", h.HandlerChecklistsPage)
 	handleAuth(mux, "GET /checklists/create", h.HandlerChecklistCreatePage)
@@ -449,7 +458,7 @@ func main() {
 	handleAuth(mux, "POST /files/upload", filesHandler.Upload)
 	handleAuth(mux, "POST /files/delete", filesHandler.Delete)
 
-	handleAuth(mux, "GET /ws/notifications", h.HandlerNotificationsWebSocket)
+	handleAuth(mux, "GET /ws/notifications", websocketHandler.Notifications)
 	handleAuth(mux, "GET /notifications", notificationHandler.Page)
 	handleAuth(mux, "POST /notification", notificationHandler.Open)
 	handleAuth(mux, "POST /notifications/mark-read", notificationHandler.MarkAllRead)
@@ -462,24 +471,27 @@ func main() {
 	handleAuth(mux, "GET /profile/email-verification-sent", profileHandler.VerificationEmailSent)
 	handleAuth(mux, "POST /profile/add", profileHandler.AddPicture)
 
-	handleAuth(mux, "GET /bands", h.HandlerBandsPage)
-	handleAuth(mux, "GET /band", h.HandlerBandPage)
-	handleUser(mux, "GET /band/create", h.HandlerBandCreatePage)
-	handleUser(mux, "POST /band/create", h.HandlerBandCreate)
+	bandsService := bands.NewService(h.Services.BandSendEmailVerification)
+	bandsHandler := bands.NewHandler(tmpl, bandsService)
 
-	handleAuth(mux, "GET /band/add", h.HandlerBandAddPage)
-	handleAuth(mux, "POST /band/add", h.HandlerBandAddCreate)
+	handleAuth(mux, "GET /bands", bandsHandler.BandsPage)
+	handleAuth(mux, "GET /band", bandsHandler.Page)
+	handleUser(mux, "GET /band/create", bandsHandler.CreatePage)
+	handleUser(mux, "POST /band/create", bandsHandler.Create)
 
-	handleAuth(mux, "GET /band/edit", h.HandlerBandEditPage)
-	handleAuth(mux, "POST /band/update", h.HandlerBandUpdate)
+	handleAuth(mux, "GET /band/add", bandsHandler.AddBandPage)
+	handleAuth(mux, "POST /band/add", bandsHandler.Create)
+
+	handleAuth(mux, "GET /band/edit", bandsHandler.Edit)
+	handleAuth(mux, "POST /band/update", bandsHandler.Update)
 	handleAuth(mux, "POST /band/image/add", h.HandlerBandImageAdd)
 	handleAuth(mux, "GET /band/email-verification-sent", h.HandlerBandEmailVerificationSent)
 	handleAuth(mux, "POST /band/email/verification/resend", h.HandlerBandEmailVerificationResend)
-	handleAuth(mux, "POST /band/join", h.HandlerBandJoin)
-	handleAuth(mux, "POST /band/switch", h.HandlerBandSwitch)
+	handleAuth(mux, "POST /band/join", bandsHandler.Join)
+	handleAuth(mux, "POST /band/switch", bandsHandler.Switch)
 	handleAuth(mux, "POST /band/temp-art/add", h.HandlerBandTempArt)
 	handleAuth(mux, "DELETE /band/temp-art/delete", h.HandlerBandTempArtDelete)
-	handleAuth(mux, "POST /band/member/remove", h.HandlerBandRemoveMember)
+	handleAuth(mux, "POST /band/member/remove", bandsHandler.RemoveMember)
 
 	membersService := members.NewService()
 	membersHandler := members.NewHandler(tmpl, membersService)

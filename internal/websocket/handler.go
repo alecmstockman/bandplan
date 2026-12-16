@@ -1,21 +1,25 @@
-package handlers
+package websocket
 
 import (
+	"bandplan/internal/auth"
 	"bandplan/src/database"
 	requestlog "bandplan/src/logging"
-	"bandplan/src/models"
 	"bandplan/src/realtime"
-	"context"
-	"log"
 	"log/slog"
 	"net/http"
 	"strings"
 )
 
-func (h Handler) HandlerChatWebSocket(w http.ResponseWriter, r *http.Request) {
-	log.Println("- HandlerChatWebSocket")
+type Handler struct {
+	service *Service
+}
 
-	auth, err := HelperGetAuthContext(r)
+func NewHandler(service *Service) *Handler {
+	return &Handler{service: service}
+}
+
+func (h *Handler) Chat(w http.ResponseWriter, r *http.Request) {
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -26,14 +30,14 @@ func (h Handler) HandlerChatWebSocket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if h.Hub == nil {
+	if h.service.hub == nil {
 		http.Error(w, "Websocket service unavailable", http.StatusServiceUnavailable)
 		return
 	}
 
 	userChatIDs, err := database.ChatMembersTableGetChatIDsByUserID(
-		auth.User.UserID,
-		auth.CurrentBand.BandID,
+		authCtx.User.UserID,
+		authCtx.CurrentBand.BandID,
 	)
 	if err != nil {
 		slog.Error(
@@ -46,33 +50,26 @@ func (h Handler) HandlerChatWebSocket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var sendPush func(context.Context, string, models.PushNotifType, string, string, string, string) error
-	if h.Services != nil {
-		sendPush = h.Services.SendPushToUserWithContent
-	}
-
-	senderName := strings.TrimSpace(auth.User.DisplayName)
+	senderName := strings.TrimSpace(authCtx.User.DisplayName)
 	if senderName == "" {
-		senderName = auth.User.Name
+		senderName = authCtx.User.Name
 	}
 
 	realtime.ServeChatWebSocket(
-		h.Hub,
-		auth.CurrentBand.BandID,
-		auth.User.UserID,
+		h.service.hub,
+		authCtx.CurrentBand.BandID,
+		authCtx.User.UserID,
 		senderName,
-		auth.User.ProfileImagePath,
+		authCtx.User.ProfileImagePath,
 		userChatIDs,
-		sendPush,
+		h.service.sendPush,
 		w,
 		r,
 	)
-
 }
 
-func (h Handler) HandlerNotificationsWebSocket(w http.ResponseWriter, r *http.Request) {
-
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) Notifications(w http.ResponseWriter, r *http.Request) {
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -83,15 +80,15 @@ func (h Handler) HandlerNotificationsWebSocket(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	if h.Hub == nil {
+	if h.service.hub == nil {
 		http.Error(w, "Websocket service unavailable", http.StatusServiceUnavailable)
 		return
 	}
 
 	realtime.ServeNotificationsWebSocket(
-		h.Hub,
-		auth.CurrentBand.BandID,
-		auth.User.UserID,
+		h.service.hub,
+		authCtx.CurrentBand.BandID,
+		authCtx.User.UserID,
 		w,
 		r,
 	)

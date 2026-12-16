@@ -1,4 +1,4 @@
-package handlers
+package todos
 
 import (
 	"bandplan/internal/auth"
@@ -67,7 +67,7 @@ func TestHandlerToDoListDeleteMissingAuthContext(t *testing.T) {
 	recorder := httptest.NewRecorder()
 
 	handler := Handler{}
-	handler.HandlerToDoListDelete(recorder, request)
+	handler.ListDelete(recorder, request)
 
 	response := recorder.Result()
 	defer response.Body.Close()
@@ -79,11 +79,11 @@ func TestHandlerToDoListDeleteMissingAuthContext(t *testing.T) {
 
 func TestHandlerToDoListDeleteMissingListID(t *testing.T) {
 	request := httptest.NewRequest(http.MethodPost, "/todo/delete", nil)
-	request = request.WithContext(auth.WithContext(request.Context(), AuthContext{}))
+	request = request.WithContext(auth.WithContext(request.Context(), auth.Context{}))
 	recorder := httptest.NewRecorder()
 
 	handler := Handler{}
-	handler.HandlerToDoListDelete(recorder, request)
+	handler.ListDelete(recorder, request)
 
 	response := recorder.Result()
 	defer response.Body.Close()
