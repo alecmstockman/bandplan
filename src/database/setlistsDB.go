@@ -738,7 +738,8 @@ func SetlistsTableGetSetlistByIDAndUserID(ctx context.Context, setlistID string,
 			COALESCE(so.length_seconds, t.length_seconds, b.length_seconds, 0) AS length_seconds,
 			COALESCE(so.artwork_path, '') AS artwork_path,
 			COALESCE(so.live_bpm, t.bpm, 0) AS bpm,
-			COALESCE(so.live_key, t.musical_key, '') AS musical_key
+			COALESCE(so.live_key, t.musical_key, '') AS musical_key,
+			COALESCE(so.tuning, t.tuning, '') AS tuning
 
 		FROM setlist_items si
 
@@ -780,6 +781,7 @@ func SetlistsTableGetSetlistByIDAndUserID(ctx context.Context, setlistID string,
 		var artworkPath string
 		var bpm int
 		var musicalKey string
+		var tuning string
 
 		err := rows.Scan(
 			&item.ID,
@@ -798,6 +800,7 @@ func SetlistsTableGetSetlistByIDAndUserID(ctx context.Context, setlistID string,
 			&artworkPath,
 			&bpm,
 			&musicalKey,
+			&tuning,
 		)
 		if err != nil {
 			return models.Setlist{}, fmt.Errorf("SetlistsTableGetSetlistByIDAndUserID - scan setlist item:  %w", err)
@@ -822,6 +825,7 @@ func SetlistsTableGetSetlistByIDAndUserID(ctx context.Context, setlistID string,
 				ArtworkPath:   artworkPath,
 				LiveBPM:       bpm,
 				LiveKey:       musicalKey,
+				Tuning:        tuning,
 				LengthSeconds: lengthSeconds,
 			}
 
@@ -833,6 +837,7 @@ func SetlistsTableGetSetlistByIDAndUserID(ctx context.Context, setlistID string,
 				LengthSeconds: lengthSeconds,
 				BPM:           bpm,
 				Key:           musicalKey,
+				Tuning:        tuning,
 			}
 
 		case models.SetlistItemBreak:
