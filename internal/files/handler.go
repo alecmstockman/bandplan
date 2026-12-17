@@ -27,6 +27,54 @@ func NewHandler(tmpl *template.Template, service *Service) *Handler {
 	return &Handler{tmpl: tmpl, service: service}
 }
 
+func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
+	authCtx, err := auth.FromContext(r.Context())
+	if err != nil {
+		slog.Error(
+			"unable to load auth context",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
+		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	fileType := strings.TrimSpace(r.URL.Query().Get("type"))
+	label := models.BandFileLabel(fileType)
+	if label == "" {
+		http.NotFound(w, r)
+		return
+	}
+	file, err := database.BandFilesTableGetFile(r.Context(), authCtx.CurrentBand.BandID, fileType)
+	if errors.Is(err, sql.ErrNoRows) {
+		http.Redirect(w, r, "/files", http.StatusSeeOther)
+		return
+	}
+	if err != nil {
+		slog.Error(
+			"unable to load band file",
+			"error", err,
+		)
+		http.Error(w, "Unable to load file", http.StatusInternalServerError)
+		return
+	}
+
+	data := models.BandFilePageData{
+		MenuPageData: models.MenuPageData{
+			User: authCtx.User, Band: authCtx.CurrentBand, CSRFToken: csrf.Token(r), BackURL: "/files",
+		},
+		File: file, Label: label,
+	}
+
+	if err := h.tmpl.ExecuteTemplate(w, "band-file.html", data); err != nil {
+		slog.Error(
+			"unable to render band file",
+			"error", err,
+		)
+		http.Error(w, "Unable to load file", http.StatusInternalServerError)
+	}
+}
+
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
@@ -77,51 +125,6 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	if err := h.tmpl.ExecuteTemplate(w, "files.html", data); err != nil {
 		slog.Error("unable to render files page", "error", err)
 		http.Error(w, "Unable to load files", http.StatusInternalServerError)
-	}
-}
-
-func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
-	authCtx, err := auth.FromContext(r.Context())
-	if err != nil {
-		slog.Error(
-			"unable to load auth context",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
-		return
-	}
-	fileType := strings.TrimSpace(r.URL.Query().Get("type"))
-	label := models.BandFileLabel(fileType)
-	if label == "" {
-		http.NotFound(w, r)
-		return
-	}
-	file, err := database.BandFilesTableGetFile(r.Context(), authCtx.CurrentBand.BandID, fileType)
-	if errors.Is(err, sql.ErrNoRows) {
-		http.Redirect(w, r, "/files", http.StatusSeeOther)
-		return
-	}
-	if err != nil {
-		slog.Error(
-			"unable to load band file",
-			"error", err,
-		)
-		http.Error(w, "Unable to load file", http.StatusInternalServerError)
-		return
-	}
-	data := models.BandFilePageData{
-		MenuPageData: models.MenuPageData{
-			User: authCtx.User, Band: authCtx.CurrentBand, CSRFToken: csrf.Token(r), BackURL: "/files",
-		},
-		File: file, Label: label,
-	}
-	if err := h.tmpl.ExecuteTemplate(w, "band-file.html", data); err != nil {
-		slog.Error(
-			"unable to render band file",
-			"error", err,
-		)
-		http.Error(w, "Unable to load file", http.StatusInternalServerError)
 	}
 }
 

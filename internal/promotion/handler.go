@@ -20,7 +20,8 @@ func NewHandler(tmpl *template.Template, service *Service) *Handler {
 func (h Handler) Page(w http.ResponseWriter, r *http.Request) {
 	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
-		slog.Error("unable to load auth context",
+		slog.Error(
+			"unable to load auth context",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"error", err,
 		)
@@ -30,7 +31,8 @@ func (h Handler) Page(w http.ResponseWriter, r *http.Request) {
 
 	data, err := h.service.Page(r.Context(), authCtx.User, authCtx.CurrentBand)
 	if err != nil {
-		slog.Error("unable to load notifications",
+		slog.Error(
+			"unable to load notifications",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"error", err,
 		)
@@ -39,7 +41,8 @@ func (h Handler) Page(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.tmpl.ExecuteTemplate(w, "promotion.html", data); err != nil {
-		slog.Error("unable to render promotion page",
+		slog.Error(
+			"unable to render promotion page",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"error", err,
 		)
