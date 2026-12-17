@@ -1,4 +1,4 @@
-package services
+package songs
 
 import (
 	"bandplan/src/database"

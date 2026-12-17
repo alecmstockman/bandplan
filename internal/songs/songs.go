@@ -1,6 +1,8 @@
-package handlers
+package songs
 
 import (
+	"bandplan/internal/auth"
+	"bandplan/internal/images"
 	"bandplan/internal/pages"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
@@ -22,8 +24,8 @@ import (
 	"github.com/gorilla/csrf"
 )
 
-func (h Handler) HandlerSongsPage(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) SongsPage(w http.ResponseWriter, r *http.Request) {
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -34,10 +36,10 @@ func (h Handler) HandlerSongsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
-	data, err := h.Services.SongsPage(r.Context(), auth.User, auth.CurrentBand)
+	data, err := h.service.SongsPage(r.Context(), authCtx.User, authCtx.CurrentBand)
 	if err != nil {
 		slog.Error(
 			"failed to load songs",
@@ -61,7 +63,7 @@ func (h Handler) HandlerSongsPage(w http.ResponseWriter, r *http.Request) {
 
 	data.Notifications = notifications
 
-	err = h.Tmpl.ExecuteTemplate(w, "songs.html", data)
+	err = h.tmpl.ExecuteTemplate(w, "songs.html", data)
 	if err != nil {
 		slog.Error(
 			"failed to load songs.html",
@@ -73,9 +75,9 @@ func (h Handler) HandlerSongsPage(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h Handler) HandlerSongCreatePage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -86,13 +88,13 @@ func (h Handler) HandlerSongCreatePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !auth.User.Permissions.CreateSongs {
+	if !authCtx.User.Permissions.CreateSongs {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
 	data := models.SongDownloadData{
 		CSRFToken: csrf.Token(r),
@@ -100,7 +102,7 @@ func (h Handler) HandlerSongCreatePage(w http.ResponseWriter, r *http.Request) {
 		Band:      band,
 	}
 
-	err = h.Tmpl.ExecuteTemplate(w, "song-create.html", data)
+	err = h.tmpl.ExecuteTemplate(w, "song-create.html", data)
 	if err != nil {
 		slog.Error(
 			"unable to load song-create.html",
@@ -112,8 +114,8 @@ func (h Handler) HandlerSongCreatePage(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h Handler) HandlerSongTempArt(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) SongTempArt(w http.ResponseWriter, r *http.Request) {
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -124,7 +126,7 @@ func (h Handler) HandlerSongTempArt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !auth.User.Permissions.CreateSongs && !auth.User.Permissions.EditSongs {
+	if !authCtx.User.Permissions.CreateSongs && !authCtx.User.Permissions.EditSongs {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
@@ -153,11 +155,11 @@ func (h Handler) HandlerSongTempArt(w http.ResponseWriter, r *http.Request) {
 	}
 
 	imageID := uuid.NewString()
-	previewURL, err := h.Services.ServiceSaveTempImage(
+	previewURL, err := h.images.ServiceSaveTempImage(
 		r.Context(),
 		file,
 		imageID,
-		auth.CurrentBand.Slug,
+		authCtx.CurrentBand.Slug,
 		"song",
 	)
 	if err != nil {
@@ -166,17 +168,17 @@ func (h Handler) HandlerSongTempArt(w http.ResponseWriter, r *http.Request) {
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"error", err,
 		)
-		writeImageUploadError(w, err)
+		images.WriteUploadError(w, err)
 		return
 	}
 
 	previousImageID := strings.TrimSpace(r.FormValue("temporary-artwork-id"))
 	if previousImageID != "" {
 		if _, parseErr := uuid.Parse(previousImageID); parseErr == nil {
-			if deleteErr := h.Services.ServiceDeleteTempSongImageVersions(
+			if deleteErr := h.images.ServiceDeleteTempSongImageVersions(
 				r.Context(),
 				previousImageID,
-				auth.CurrentBand.Slug,
+				authCtx.CurrentBand.Slug,
 			); deleteErr != nil {
 				slog.Warn(
 					"unable to delete replaced temporary song artwork",
@@ -194,11 +196,11 @@ func (h Handler) HandlerSongTempArt(w http.ResponseWriter, r *http.Request) {
 		IsEdit: r.FormValue("artwork-edit") == "true" ||
 			strings.TrimSpace(r.FormValue("song-id")) != "",
 	}
-	if err = h.Tmpl.ExecuteTemplate(w, "song_artwork_preview", data); err != nil {
-		if deleteErr := h.Services.ServiceDeleteTempSongImageVersions(
+	if err = h.tmpl.ExecuteTemplate(w, "song_artwork_preview", data); err != nil {
+		if deleteErr := h.images.ServiceDeleteTempSongImageVersions(
 			r.Context(),
 			imageID,
-			auth.CurrentBand.Slug,
+			authCtx.CurrentBand.Slug,
 		); deleteErr != nil {
 			slog.Warn(
 				"unable to clean up temporary song artwork after render failure",
@@ -212,8 +214,8 @@ func (h Handler) HandlerSongTempArt(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h Handler) HandlerSongTempArtDelete(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) SongTempArtDelete(w http.ResponseWriter, r *http.Request) {
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -224,7 +226,7 @@ func (h Handler) HandlerSongTempArtDelete(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	if !auth.User.Permissions.CreateSongs && !auth.User.Permissions.EditSongs {
+	if !authCtx.User.Permissions.CreateSongs && !authCtx.User.Permissions.EditSongs {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
@@ -237,10 +239,10 @@ func (h Handler) HandlerSongTempArtDelete(w http.ResponseWriter, r *http.Request
 			return
 		}
 
-		if err = h.Services.ServiceDeleteTempSongImageVersions(
+		if err = h.images.ServiceDeleteTempSongImageVersions(
 			r.Context(),
 			imageID,
-			auth.CurrentBand.Slug,
+			authCtx.CurrentBand.Slug,
 		); err != nil {
 			slog.Error(
 				"unable to delete temporary song artwork",
@@ -257,15 +259,15 @@ func (h Handler) HandlerSongTempArtDelete(w http.ResponseWriter, r *http.Request
 	}
 
 	data := models.ArtworkPreviewData{IsEdit: isEdit}
-	if err = h.Tmpl.ExecuteTemplate(w, "song_artwork_reset", data); err != nil {
+	if err = h.tmpl.ExecuteTemplate(w, "song_artwork_reset", data); err != nil {
 		http.Error(w, "Unable to render artwork upload", http.StatusInternalServerError)
 		return
 	}
 }
 
-func (h Handler) HandlerSongSave(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) Save(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -276,13 +278,13 @@ func (h Handler) HandlerSongSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !auth.User.Permissions.CreateSongs {
+	if !authCtx.User.Permissions.CreateSongs {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
 	r.Body = http.MaxBytesReader(w, r.Body, 12<<20)
 
@@ -412,7 +414,7 @@ func (h Handler) HandlerSongSave(w http.ResponseWriter, r *http.Request) {
 		}
 
 		imageID = temporaryArtworkID
-		artworkPath, err = h.Services.ServiceCreatePermSongImage(r.Context(), imageID, band.Slug)
+		artworkPath, err = h.images.ServiceCreatePermSongImage(r.Context(), imageID, band.Slug)
 		if err != nil {
 			slog.Error(
 				"unable to promote temporary song artwork",
@@ -462,7 +464,7 @@ func (h Handler) HandlerSongSave(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			imageID = uuid.NewString()
-			artworkPath, err = h.Services.ServiceSaveSongImageVersions(r.Context(), file, imageID, band.Slug)
+			artworkPath, err = h.images.ServiceSaveSongImageVersions(r.Context(), file, imageID, band.Slug)
 			if err != nil {
 				slog.Error(
 					"unable to save artwork image versions",
@@ -470,7 +472,7 @@ func (h Handler) HandlerSongSave(w http.ResponseWriter, r *http.Request) {
 					"path", r.URL.Path,
 					"error", err,
 				)
-				writeImageUploadError(w, err)
+				images.WriteUploadError(w, err)
 				return
 			}
 			r2Artwork = true
@@ -533,7 +535,7 @@ func (h Handler) HandlerSongSave(w http.ResponseWriter, r *http.Request) {
 			"error", err,
 		)
 		if r2Artwork {
-			if deleteErr := h.Services.ServiceDeleteArtworkImageVersions(r.Context(), imageID, band.Slug); deleteErr != nil {
+			if deleteErr := h.images.ServiceDeleteArtworkImageVersions(r.Context(), imageID, band.Slug); deleteErr != nil {
 				slog.Error(
 					"unable to remove artwork after song save failure",
 					"request_id", requestlog.GetRequestID(r.Context()),
@@ -556,7 +558,7 @@ func (h Handler) HandlerSongSave(w http.ResponseWriter, r *http.Request) {
 		CreatedBy:  user.UserID,
 	}
 
-	_, err = h.Services.CreateBandNotification(r.Context(), notif)
+	_, err = h.service.legacy.CreateBandNotification(r.Context(), notif)
 	if err != nil {
 		slog.Error(
 			"unable to create notification",
@@ -575,16 +577,16 @@ func (h Handler) HandlerSongSave(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/songs", http.StatusSeeOther)
 }
 
-func (h Handler) HandlerSongPage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"error", err,
 		)
-		http.Error(w, "unable to load authenticated user", http.StatusInternalServerError)
+		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
 
@@ -596,10 +598,10 @@ func (h Handler) HandlerSongPage(w http.ResponseWriter, r *http.Request) {
 		backURL = "/setlist?setlist-id=" + url.QueryEscape(setlistID)
 	}
 	backURL = pages.InternalBackURL(r.URL.Query().Get("return"), backURL)
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
-	data, err := h.Services.SongPage(r.Context(), user, band, songID)
+	data, err := h.service.SongPage(r.Context(), user, band, songID)
 	if err != nil {
 		slog.Error(
 			"error with services.SongPage",
@@ -612,72 +614,18 @@ func (h Handler) HandlerSongPage(w http.ResponseWriter, r *http.Request) {
 	data.CSRFToken = csrf.Token(r)
 	data.BackURL = backURL
 
-	err = h.Tmpl.ExecuteTemplate(w, "song.html", data)
+	err = h.tmpl.ExecuteTemplate(w, "song.html", data)
 	if err != nil {
 		log.Println("Unable to execute song.html:", err)
 		return
 	}
 }
 
-func (h Handler) HandlerSongChartPage(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
-	if err != nil {
-		slog.Error(
-			"unable to load auth context",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
-		return
-	}
-
-	songID := strings.TrimSpace(r.URL.Query().Get("song-id"))
-	if songID == "" {
-		http.Error(w, "Song ID is required", http.StatusBadRequest)
-		return
-	}
-
-	data, err := h.Services.SongData(r.Context(), auth.User, auth.CurrentBand, songID)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			http.NotFound(w, r)
-			return
-		}
-		slog.Error(
-			"unable to load song chart",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"song_id", songID,
-			"error", err,
-		)
-		http.Error(w, "Unable to load song chart", http.StatusInternalServerError)
-		return
-	}
-
-	songURL := "/song?song-id=" + url.QueryEscape(songID)
-	if data.Song.ChartLink == "" {
-		http.Redirect(w, r, songURL, http.StatusSeeOther)
-		return
-	}
-
-	data.CSRFToken = csrf.Token(r)
-	data.BackURL = songURL
-
-	if err := h.Tmpl.ExecuteTemplate(w, "song-chart.html", data); err != nil {
-		slog.Error(
-			"unable to render song chart",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"song_id", songID,
-			"error", err,
-		)
-		http.Error(w, "Unable to load song chart", http.StatusInternalServerError)
-	}
-}
-
-func (h Handler) HandlerSongEditPage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) Edit(w http.ResponseWriter, r *http.Request) {
 
 	songID := r.URL.Query().Get("song-id")
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -688,15 +636,15 @@ func (h Handler) HandlerSongEditPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !auth.User.Permissions.EditSongs {
+	if !authCtx.User.Permissions.EditSongs {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
-	data, err := h.Services.SongData(r.Context(), user, band, songID)
+	data, err := h.service.SongData(r.Context(), user, band, songID)
 	if err != nil {
 		slog.Error(
 			"unable to load song data",
@@ -710,15 +658,15 @@ func (h Handler) HandlerSongEditPage(w http.ResponseWriter, r *http.Request) {
 
 	data.CSRFToken = csrf.Token(r)
 
-	err = h.Tmpl.ExecuteTemplate(w, "song-edit.html", data)
+	err = h.tmpl.ExecuteTemplate(w, "song-edit.html", data)
 	if err != nil {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
 }
 
-func (h Handler) HandlerSongUpdate(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -729,13 +677,13 @@ func (h Handler) HandlerSongUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !auth.User.Permissions.EditSongs {
+	if !authCtx.User.Permissions.EditSongs {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
 	r.Body = http.MaxBytesReader(w, r.Body, 12<<20)
 
@@ -878,7 +826,7 @@ func (h Handler) HandlerSongUpdate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		artworkPath, err := h.Services.ServiceCreatePermSongImage(r.Context(), temporaryArtworkID, band.Slug)
+		artworkPath, err := h.images.ServiceCreatePermSongImage(r.Context(), temporaryArtworkID, band.Slug)
 		if err != nil {
 			slog.Error(
 				"unable to promote temporary song artwork",
@@ -899,7 +847,7 @@ func (h Handler) HandlerSongUpdate(w http.ResponseWriter, r *http.Request) {
 		artworkChanged = true
 	} else if directFile != nil {
 		newImageID := uuid.NewString()
-		artworkPath, err := h.Services.ServiceSaveSongImageVersions(r.Context(), directFile, newImageID, band.Slug)
+		artworkPath, err := h.images.ServiceSaveSongImageVersions(r.Context(), directFile, newImageID, band.Slug)
 		if err != nil {
 			slog.Error(
 				"unable to save song artwork",
@@ -907,7 +855,7 @@ func (h Handler) HandlerSongUpdate(w http.ResponseWriter, r *http.Request) {
 				"image_id", newImageID,
 				"error", err,
 			)
-			writeImageUploadError(w, err)
+			images.WriteUploadError(w, err)
 			return
 		}
 		song.ArtworkID = newImageID
@@ -951,7 +899,7 @@ func (h Handler) HandlerSongUpdate(w http.ResponseWriter, r *http.Request) {
 	err = database.SongsTableUpdateSong(song, band.BandID)
 	if err != nil {
 		if newArtworkCreated {
-			if deleteErr := h.Services.ServiceDeleteArtworkImageVersions(r.Context(), song.ArtworkID, band.Slug); deleteErr != nil {
+			if deleteErr := h.images.ServiceDeleteArtworkImageVersions(r.Context(), song.ArtworkID, band.Slug); deleteErr != nil {
 				slog.Error(
 					"unable to remove replacement artwork after song update failure",
 					"request_id", requestlog.GetRequestID(r.Context()),
@@ -975,7 +923,7 @@ func (h Handler) HandlerSongUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if artworkChanged && oldArtworkID != "" {
-		if err := h.Services.ServiceDeleteSongArtwork(r.Context(), oldArtworkID, oldArtworkPath, band); err != nil {
+		if err := h.service.ServiceDeleteSongArtwork(r.Context(), oldArtworkID, oldArtworkPath, band); err != nil {
 			slog.Warn(
 				"unable to delete replaced song artwork",
 				"request_id", requestlog.GetRequestID(r.Context()),
@@ -989,26 +937,9 @@ func (h Handler) HandlerSongUpdate(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/song?song-id="+url.QueryEscape(songID), http.StatusSeeOther)
 }
 
-func (h Handler) HandlerSongLyrics(w http.ResponseWriter, r *http.Request) {
-	h.handlerSongTextPage(w, r, "lyrics")
-}
+func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 
-func (h Handler) HandlerSongDescription(w http.ResponseWriter, r *http.Request) {
-	h.handlerSongTextPage(w, r, "description")
-}
-
-func (h Handler) HandlerSongNotes(w http.ResponseWriter, r *http.Request) {
-	h.handlerSongTextPage(w, r, "notes")
-}
-
-func (h Handler) handlerSongTextPage(w http.ResponseWriter, r *http.Request, field string) {
-	songID := strings.TrimSpace(r.URL.Query().Get("song-id"))
-	if songID == "" {
-		http.Error(w, "Song ID is required", http.StatusBadRequest)
-		return
-	}
-
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -1019,251 +950,13 @@ func (h Handler) handlerSongTextPage(w http.ResponseWriter, r *http.Request, fie
 		return
 	}
 
-	data, err := h.Services.SongData(r.Context(), auth.User, auth.CurrentBand, songID)
-	if err != nil {
-		slog.Error(
-			"unable to load song text page",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"song_id", songID,
-			"field", field,
-			"error", err,
-		)
-		if errors.Is(err, sql.ErrNoRows) {
-			http.NotFound(w, r)
-			return
-		}
-		http.Error(w, "Unable to load song", http.StatusInternalServerError)
-		return
-	}
-
-	pageData, ok := songTextPageData(data.Song, field, csrf.Token(r))
-	if !ok {
-		http.NotFound(w, r)
-		return
-	}
-
-	pageData.CanEdit = auth.User.Permissions.EditSongs
-	if err := h.Tmpl.ExecuteTemplate(w, "lyrics.html", pageData); err != nil {
-		slog.Error(
-			"unable to load song text page",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"song_id", songID,
-			"field", field,
-			"error", err,
-		)
-		http.Error(w, "Unable to load song text", http.StatusInternalServerError)
-	}
-}
-
-func (h Handler) HandlerSongTextEdit(w http.ResponseWriter, r *http.Request) {
-	songID := strings.TrimSpace(r.URL.Query().Get("song-id"))
-	field := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("field")))
-	if songID == "" {
-		http.Error(w, "Song ID is required", http.StatusBadRequest)
-		return
-	}
-
-	auth, err := HelperGetAuthContext(r)
-	if err != nil {
-		slog.Error(
-			"unable to load auth context",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
-		return
-	}
-
-	if !auth.User.Permissions.EditSongs {
+	if !authCtx.User.Permissions.DeleteSongs {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
-	data, err := h.Services.SongData(r.Context(), auth.User, auth.CurrentBand, songID)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			http.NotFound(w, r)
-			return
-		}
-		slog.Error(
-			"unable to load song text editor",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"song_id", songID,
-			"field", field,
-			"error", err,
-		)
-		http.Error(w, "Unable to load song", http.StatusInternalServerError)
-		return
-	}
-
-	pageData, ok := songTextPageData(data.Song, field, csrf.Token(r))
-	if !ok {
-		http.NotFound(w, r)
-		return
-	}
-
-	pageData.Editing = true
-	pageData.CanEdit = true
-	if err := h.Tmpl.ExecuteTemplate(w, "song-text-edit.html", pageData); err != nil {
-		slog.Error(
-			"unable to load song text editor",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"song_id", songID,
-			"field", field,
-			"error", err,
-		)
-		http.Error(w, "Unable to load song text editor", http.StatusInternalServerError)
-	}
-}
-
-func (h Handler) HandlerSongTextUpdate(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
-	if err != nil {
-		slog.Error(
-			"unable to load auth context",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
-		return
-	}
-
-	if !auth.User.Permissions.EditSongs {
-		http.Error(w, "Forbidden", http.StatusForbidden)
-		return
-	}
-
-	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
-	if err := r.ParseForm(); err != nil {
-		var sizeErr *http.MaxBytesError
-		if errors.As(err, &sizeErr) {
-			http.Error(w, "Song text is too large", http.StatusRequestEntityTooLarge)
-			return
-		}
-		http.Error(w, "Invalid song text", http.StatusBadRequest)
-		return
-	}
-
-	songID := strings.TrimSpace(r.FormValue("song-id"))
-	field := strings.ToLower(strings.TrimSpace(r.FormValue("field")))
-	value := r.FormValue("value")
-	if songID == "" {
-		http.Error(w, "Song ID is required", http.StatusBadRequest)
-		return
-	}
-
-	song, err := database.SongsTableGetSongBySongID(songID, auth.CurrentBand.BandID)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			http.NotFound(w, r)
-			return
-		}
-		slog.Error(
-			"unable to load song for text update",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"song_id", songID,
-			"error", err,
-		)
-		http.Error(w, "Unable to update song", http.StatusInternalServerError)
-		return
-	}
-
-	pageData, ok := songTextPageData(song, field, csrf.Token(r))
-	if !ok {
-		http.Error(w, "Invalid song text field", http.StatusBadRequest)
-		return
-	}
-
-	if err := database.SongsTableUpdateSongTextField(
-		r.Context(),
-		songID,
-		auth.CurrentBand.BandID,
-		auth.User.UserID,
-		field,
-		value,
-	); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			http.NotFound(w, r)
-			return
-		}
-		slog.Error(
-			"unable to update song text",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"song_id", songID,
-			"field", field,
-			"error", err,
-		)
-		http.Error(w, "Unable to update song", http.StatusInternalServerError)
-		return
-	}
-
-	pageURL := "/song/" + field + "?song-id=" + url.QueryEscape(songID)
-	if r.Header.Get("HX-Request") != "true" {
-		http.Redirect(w, r, pageURL, http.StatusSeeOther)
-		return
-	}
-	w.Header().Set("HX-Replace-Url", pageURL)
-	pageData.Value = value
-	pageData.CanEdit = auth.User.Permissions.EditSongs
-	if err := h.Tmpl.ExecuteTemplate(w, "lyrics.html", pageData); err != nil {
-		slog.Error(
-			"unable to render updated song text",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"song_id", songID,
-			"field", field,
-			"error", err,
-		)
-		http.Error(w, "Unable to load updated song text", http.StatusInternalServerError)
-	}
-}
-
-func songTextPageData(song models.Song, field, csrfToken string) (models.SongTextPageData, bool) {
-	data := models.SongTextPageData{
-		CSRFToken: csrfToken,
-		SongID:    song.SongID,
-		SongTitle: song.Title,
-		Field:     field,
-	}
-
-	switch field {
-	case "lyrics":
-		data.Label = "Lyrics"
-		data.Value = song.Lyrics
-	case "description":
-		data.Label = "Description"
-		data.Value = song.Description
-	case "notes":
-		data.Label = "Notes"
-		data.Value = song.Notes
-	default:
-		return models.SongTextPageData{}, false
-	}
-
-	return data, true
-}
-
-func (h Handler) HandlerSongDelete(w http.ResponseWriter, r *http.Request) {
-
-	auth, err := HelperGetAuthContext(r)
-	if err != nil {
-		slog.Error(
-			"unable to load auth context",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
-		return
-	}
-
-	if !auth.User.Permissions.DeleteSongs {
-		http.Error(w, "Forbidden", http.StatusForbidden)
-		return
-	}
-
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
 	songID := strings.TrimSpace(r.FormValue("song-id"))
 
@@ -1272,7 +965,7 @@ func (h Handler) HandlerSongDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = h.Services.SongDelete(r.Context(), user, band, songID)
+	err = h.service.SongDelete(r.Context(), user, band, songID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			http.NotFound(w, r)
@@ -1295,21 +988,21 @@ func (h Handler) HandlerSongDelete(w http.ResponseWriter, r *http.Request) {
 	// http.Redirect(w, r, "/songs?toast=song-deleted", http.StatusSeeOther)
 }
 
-func (h *Handler) HandlerSongsSearch(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) Search(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"error", err,
 		)
-		http.Error(w, "unable to load authenticated user", http.StatusInternalServerError)
+		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
 	query := r.FormValue("q")
 
@@ -1329,7 +1022,7 @@ func (h *Handler) HandlerSongsSearch(w http.ResponseWriter, r *http.Request) {
 		Band:  band,
 		Songs: songs,
 	}
-	err = h.Tmpl.ExecuteTemplate(w, "songs-list.html", data)
+	err = h.tmpl.ExecuteTemplate(w, "songs-list.html", data)
 	if err != nil {
 		slog.Error(
 			"unable to execute songs-list.html template",
@@ -1340,194 +1033,4 @@ func (h *Handler) HandlerSongsSearch(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to load songs-list templage", http.StatusInternalServerError)
 		return
 	}
-}
-
-func (h *Handler) HandlerSongChartUpload(w http.ResponseWriter, r *http.Request) {
-
-	auth, err := HelperGetAuthContext(r)
-	if err != nil {
-		slog.Error(
-			"unable to load auth context",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "unable to load authenticated user", http.StatusInternalServerError)
-		return
-	}
-
-	if !auth.User.Permissions.EditSongs {
-		http.Error(w, "Forbidden", http.StatusForbidden)
-		return
-	}
-
-	band := auth.CurrentBand
-
-	r.Body = http.MaxBytesReader(w, r.Body, 22<<20)
-	if err = r.ParseMultipartForm(20 << 20); err != nil {
-		var sizeErr *http.MaxBytesError
-		if errors.As(err, &sizeErr) {
-			http.Error(w, "Upload too large", http.StatusRequestEntityTooLarge)
-			return
-		}
-		http.Error(w, "Invalid multipart form", http.StatusBadRequest)
-		return
-	}
-	defer r.MultipartForm.RemoveAll()
-
-	songID := strings.TrimSpace(r.FormValue("song-id"))
-	if songID == "" {
-		http.Error(w, "Song ID is required", http.StatusBadRequest)
-		return
-	}
-
-	song, err := database.SongsTableGetSongBySongID(songID, band.BandID)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			http.Error(w, "Song not found", http.StatusNotFound)
-			return
-		}
-		slog.Error(
-			"unable to get song",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"song_id", songID,
-			"error", err,
-		)
-		http.Error(w, "Unable to load song", http.StatusInternalServerError)
-		return
-	}
-	if song.TitleSlug == "" {
-		song.TitleSlug = helpers.MakeSlug(song.Title)
-	}
-	oldChartLink := song.ChartLink
-
-	chartFile, fileHeader, err := r.FormFile("chart")
-	if err != nil {
-		http.Error(w, "Unable to read chart upload", http.StatusBadRequest)
-		return
-	}
-	defer chartFile.Close()
-	if fileHeader.Size > 20<<20 {
-		http.Error(w, "Upload too large", http.StatusRequestEntityTooLarge)
-		return
-	}
-
-	chartID := uuid.New().String()
-
-	chartPath, err := h.Services.ServicesUploadSongChart(
-		r.Context(),
-		chartFile,
-		chartID,
-		band.Slug,
-		song.TitleSlug,
-		fileHeader.Header.Get("Content-Type"),
-	)
-	if err != nil {
-		slog.Error(
-			"unable to upload song chart to R2",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"image_id", chartID,
-			"error", err,
-		)
-		http.Error(w, "Unable to save chart", http.StatusInternalServerError)
-		return
-	}
-
-	song.ChartLink = chartPath
-
-	err = database.SongsTableUpdateSong(song, band.BandID)
-	if err != nil {
-		slog.Error(
-			"unable to update song with chart link",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"image_id", chartID,
-			"error", err,
-		)
-		http.Error(w, "Unable to save chart", http.StatusInternalServerError)
-		return
-	}
-	if oldChartLink != "" && oldChartLink != chartPath {
-		if err := h.Services.ServicesDeleteSongChart(r.Context(), oldChartLink); err != nil {
-			slog.Error(
-				"unable to delete replaced song chart",
-				"request_id", requestlog.GetRequestID(r.Context()),
-				"song_id", songID,
-				"error", err,
-			)
-		}
-	}
-
-	redirectURL := pages.InternalBackURL(
-		r.FormValue("return"),
-		"/song?song-id="+url.QueryEscape(songID),
-	)
-	http.Redirect(w, r, redirectURL, http.StatusSeeOther)
-}
-
-func (h *Handler) HandlerSongChartDelete(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
-	if err != nil {
-		slog.Error(
-			"unable to load auth context",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
-		return
-	}
-
-	if !auth.User.Permissions.EditSongs {
-		http.Error(w, "Forbidden", http.StatusForbidden)
-		return
-	}
-
-	songID := strings.TrimSpace(r.FormValue("song-id"))
-	if songID == "" {
-		http.Error(w, "Song ID is required", http.StatusBadRequest)
-		return
-	}
-
-	song, err := database.SongsTableGetSongBySongID(songID, auth.CurrentBand.BandID)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			http.Error(w, "Song not found", http.StatusNotFound)
-			return
-		}
-		slog.Error(
-			"unable to get song for chart deletion",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"song_id", songID,
-			"error", err,
-		)
-		http.Error(w, "Unable to load song", http.StatusInternalServerError)
-		return
-	}
-
-	chartLink := song.ChartLink
-	if chartLink == "" {
-		http.Redirect(w, r, "/song?song-id="+url.QueryEscape(songID), http.StatusSeeOther)
-		return
-	}
-
-	song.ChartLink = ""
-	if err := database.SongsTableUpdateSong(song, auth.CurrentBand.BandID); err != nil {
-		slog.Error(
-			"unable to clear song chart link",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"song_id", songID,
-			"error", err,
-		)
-		http.Error(w, "Unable to delete chart", http.StatusInternalServerError)
-		return
-	}
-
-	if err := h.Services.ServicesDeleteSongChart(r.Context(), chartLink); err != nil {
-		slog.Error(
-			"unable to delete song chart from R2",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"song_id", songID,
-			"error", err,
-		)
-	}
-
-	http.Redirect(w, r, "/song?song-id="+url.QueryEscape(songID), http.StatusSeeOther)
 }

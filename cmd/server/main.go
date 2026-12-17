@@ -20,6 +20,7 @@ import (
 	"bandplan/internal/promotion"
 	"bandplan/internal/reminders"
 	"bandplan/internal/settings"
+	"bandplan/internal/songs"
 	"bandplan/internal/todos"
 	"bandplan/internal/websocket"
 	"bandplan/src/database"
@@ -286,28 +287,31 @@ func main() {
 	handleAuth(mux, "POST /chat/message/pin/remove", chatsHandler.MessageUnpin)
 	handleAuth(mux, "POST /chat/message/delete", chatsHandler.MessageDelete)
 
-	handleAuth(mux, "GET  /songs", h.HandlerSongsPage)
-	handleAuth(mux, "GET  /song/create", h.HandlerSongCreatePage)
-	handleAuth(mux, "POST /songs/temp-art/add", h.HandlerSongTempArt)
-	handleAuth(mux, "DELETE /songs/temp-art/delete", h.HandlerSongTempArtDelete)
-	handleAuth(mux, "POST /song/save", h.HandlerSongSave)
-	handleAuth(mux, "GET  /songs/search", h.HandlerSongsSearch)
+	filesService := files.NewService(r2Storage)
+	songsService := songs.NewService(r2Storage, imageService, h.Services)
+	songsHandler := songs.NewHandler(tmpl, imageService, filesService, songsService)
+	handleAuth(mux, "GET  /songs", songsHandler.SongsPage)
+	handleAuth(mux, "GET  /song/create", songsHandler.Create)
+	handleAuth(mux, "POST /songs/temp-art/add", songsHandler.SongTempArt)
+	handleAuth(mux, "DELETE /songs/temp-art/delete", songsHandler.SongTempArtDelete)
+	handleAuth(mux, "POST /song/save", songsHandler.Save)
+	handleAuth(mux, "GET  /songs/search", songsHandler.Search)
 	handleAuth(mux, "GET  /songs/itunes/query", h.HandlerSongsITunesQueryPage)
 	handleAuth(mux, "GET  /songs/itunes/download", h.HandlerSongsITunesQuery)
 	handleAuth(mux, "GET  /songs/itunes/results", h.HandlerSongsITunesResults)
 	handleAuth(mux, "POST /songs/itunes/create", h.HandlerSongsITunesResultsAddSong)
-	handleAuth(mux, "GET  /song", h.HandlerSongPage)
-	handleAuth(mux, "GET  /song/edit", h.HandlerSongEditPage)
-	handleAuth(mux, "POST /song/update", h.HandlerSongUpdate)
-	handleAuth(mux, "POST /songs/song/delete", h.HandlerSongDelete)
-	handleAuth(mux, "GET  /song/lyrics", h.HandlerSongLyrics)
-	handleAuth(mux, "GET  /song/description", h.HandlerSongDescription)
-	handleAuth(mux, "GET  /song/notes", h.HandlerSongNotes)
-	handleAuth(mux, "GET  /song/text/edit", h.HandlerSongTextEdit)
-	handleAuth(mux, "POST /song/text/update", h.HandlerSongTextUpdate)
-	handleAuth(mux, "GET  /song/chart", h.HandlerSongChartPage)
-	handleAuth(mux, "POST /song/chart/upload", h.HandlerSongChartUpload)
-	handleAuth(mux, "POST /song/chart/delete", h.HandlerSongChartDelete)
+	handleAuth(mux, "GET  /song", songsHandler.Page)
+	handleAuth(mux, "GET  /song/edit", songsHandler.Edit)
+	handleAuth(mux, "POST /song/update", songsHandler.Update)
+	handleAuth(mux, "POST /songs/song/delete", songsHandler.Delete)
+	handleAuth(mux, "GET  /song/lyrics", songsHandler.Lyrics)
+	handleAuth(mux, "GET  /song/description", songsHandler.Description)
+	handleAuth(mux, "GET  /song/notes", songsHandler.Notes)
+	handleAuth(mux, "GET  /song/text/edit", songsHandler.TextEdit)
+	handleAuth(mux, "POST /song/text/update", songsHandler.TextUpdate)
+	handleAuth(mux, "GET  /song/chart", songsHandler.ChartPage)
+	handleAuth(mux, "POST /song/chart/upload", songsHandler.ChartUpload)
+	handleAuth(mux, "POST /song/chart/delete", songsHandler.ChartDelte)
 
 	handleAuth(mux, "GET  /setlists", h.HandlerSetlistsPage)
 	handleAuth(mux, "GET  /setlists/add", h.HandlerSetlistsAddPage)
@@ -459,7 +463,6 @@ func main() {
 	promotionHandler := promotion.NewHandler(tmpl, promotionService)
 	handleAuth(mux, "GET /promotion", promotionHandler.Page)
 
-	filesService := files.NewService(r2Storage)
 	filesHandler := files.NewHandler(tmpl, filesService)
 
 	handleAuth(mux, "GET /files", filesHandler.List)

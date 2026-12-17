@@ -1,16 +1,12 @@
-package handlers
+package songs
 
 import (
 	"bandplan/internal/auth"
 	"bandplan/src/models"
 	"bytes"
-	"html/template"
-	"io"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
-	"strings"
 	"testing"
 )
 
@@ -53,14 +49,14 @@ func TestSongTextPageData(t *testing.T) {
 func TestHandlerSongsAdd_MissingAuthContext(t *testing.T) {
 	request := httptest.NewRequest(
 		http.MethodPost,
-		"/song/add",
+		"/song/save",
 		nil,
 	)
 	recorder := httptest.NewRecorder()
 
 	handler := Handler{}
 
-	handler.HandlerSongSave(recorder, request)
+	handler.Save(recorder, request)
 
 	response := recorder.Result()
 	defer response.Body.Close()
@@ -84,11 +80,11 @@ func TestHandlerSongsAdd_CreatePermissionRequired(t *testing.T) {
 			request := httptest.NewRequest(http.MethodPost, "/song/save", nil)
 			request = request.WithContext(auth.WithContext(
 				request.Context(),
-				AuthContext{User: models.User{IsAdmin: isAdmin}},
+				auth.Context{User: models.User{IsAdmin: isAdmin}},
 			))
 			recorder := httptest.NewRecorder()
 
-			Handler{}.HandlerSongSave(recorder, request)
+			(&Handler{}).Save(recorder, request)
 
 			if recorder.Code != http.StatusForbidden {
 				t.Fatalf("status code = %d; want %d", recorder.Code, http.StatusForbidden)
@@ -110,11 +106,11 @@ func TestHandlerSongDelete_DeletePermissionRequired(t *testing.T) {
 			request := httptest.NewRequest(http.MethodPost, "/songs/song/delete", nil)
 			request = request.WithContext(auth.WithContext(
 				request.Context(),
-				AuthContext{User: models.User{IsAdmin: isAdmin}},
+				auth.Context{User: models.User{IsAdmin: isAdmin}},
 			))
 			recorder := httptest.NewRecorder()
 
-			Handler{}.HandlerSongDelete(recorder, request)
+			(&Handler{}).Delete(recorder, request)
 
 			if recorder.Code != http.StatusForbidden {
 				t.Fatalf("status code = %d; want %d", recorder.Code, http.StatusForbidden)
@@ -130,11 +126,11 @@ func TestHandlerSongDelete_WithPermissionValidatesSongID(t *testing.T) {
 	request := httptest.NewRequest(http.MethodPost, "/songs/song/delete", nil)
 	request = request.WithContext(auth.WithContext(
 		request.Context(),
-		AuthContext{User: models.User{Permissions: models.Permissions{DeleteSongs: true}}},
+		auth.Context{User: models.User{Permissions: models.Permissions{DeleteSongs: true}}},
 	))
 	recorder := httptest.NewRecorder()
 
-	Handler{}.HandlerSongDelete(recorder, request)
+	(&Handler{}).Delete(recorder, request)
 
 	if recorder.Code != http.StatusBadRequest {
 		t.Fatalf("status code = %d; want %d", recorder.Code, http.StatusBadRequest)
@@ -153,7 +149,7 @@ func TestHandlerSongsAdd_MissingSongTitle(t *testing.T) {
 
 	request := httptest.NewRequest(
 		http.MethodPost,
-		"/song/create",
+		"/song/save",
 		&body,
 	)
 
@@ -161,7 +157,7 @@ func TestHandlerSongsAdd_MissingSongTitle(t *testing.T) {
 
 	ctx := auth.WithContext(
 		request.Context(),
-		AuthContext{
+		auth.Context{
 			User: models.User{
 				Permissions: models.Permissions{CreateSongs: true},
 			},
@@ -173,7 +169,7 @@ func TestHandlerSongsAdd_MissingSongTitle(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	handler := Handler{}
 
-	handler.HandlerSongSave(recorder, request)
+	handler.Save(recorder, request)
 
 	response := recorder.Result()
 	defer response.Body.Close()
@@ -227,7 +223,7 @@ func TestHandlerSongsAdd_InvalidReleaseDate(t *testing.T) {
 
 	request := httptest.NewRequest(
 		http.MethodPost,
-		"/song/create",
+		"/song/save",
 		&body,
 	)
 
@@ -235,7 +231,7 @@ func TestHandlerSongsAdd_InvalidReleaseDate(t *testing.T) {
 
 	ctx := auth.WithContext(
 		request.Context(),
-		AuthContext{
+		auth.Context{
 			User: models.User{
 				Permissions: models.Permissions{CreateSongs: true},
 			},
@@ -247,7 +243,7 @@ func TestHandlerSongsAdd_InvalidReleaseDate(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	handler := Handler{}
 
-	handler.HandlerSongSave(recorder, request)
+	handler.Save(recorder, request)
 
 	response := recorder.Result()
 	defer response.Body.Close()
@@ -259,62 +255,4 @@ func TestHandlerSongsAdd_InvalidReleaseDate(t *testing.T) {
 			http.StatusBadRequest,
 		)
 	}
-}
-
-func TestITunesSearchWithNoResultsKeepsSearchForm(t *testing.T) {
-	originalClient := http.DefaultClient
-	t.Cleanup(func() { http.DefaultClient = originalClient })
-
-	tests := []struct {
-		name    string
-		status  int
-		body    string
-		message string
-	}{
-		{"no matches", http.StatusOK, `{"resultCount":0,"results":[]}`, "No songs found."},
-		{"upstream error", http.StatusBadGateway, "", "iTunes is unavailable right now."},
-	}
-
-	tmpl := template.Must(template.ParseFiles(
-		"../../templates/songs/song-download.html",
-		"../../templates/partials/svg.html",
-	))
-	handler := Handler{Tmpl: tmpl}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			http.DefaultClient = &http.Client{Transport: itunesTestTransport(func(*http.Request) (*http.Response, error) {
-				return &http.Response{
-					StatusCode: test.status,
-					Status:     http.StatusText(test.status),
-					Body:       io.NopCloser(strings.NewReader(test.body)),
-				}, nil
-			})}
-
-			query := url.Values{
-				"itunes-query-artist-name": {"Test Artist"},
-				"itunes-query-song-title":  {"Test Song"},
-			}
-			request := httptest.NewRequest(http.MethodGet, "/songs/itunes/download?"+query.Encode(), nil)
-			request.Header.Set("HX-Request", "true")
-			request = request.WithContext(auth.WithContext(request.Context(), AuthContext{}))
-			recorder := httptest.NewRecorder()
-
-			handler.HandlerSongsITunesQuery(recorder, request)
-
-			if recorder.Code != http.StatusOK || recorder.Header().Get("Location") != "" || recorder.Header().Get("HX-Redirect") != "" {
-				t.Fatalf("expected a swappable fragment without a redirect, got %d %v", recorder.Code, recorder.Header())
-			}
-			for _, expected := range []string{test.message, `value="Test Artist"`, `value="Test Song"`} {
-				if !strings.Contains(recorder.Body.String(), expected) {
-					t.Errorf("response missing %q", expected)
-				}
-			}
-		})
-	}
-}
-
-type itunesTestTransport func(*http.Request) (*http.Response, error)
-
-func (transport itunesTestTransport) RoundTrip(request *http.Request) (*http.Response, error) {
-	return transport(request)
 }

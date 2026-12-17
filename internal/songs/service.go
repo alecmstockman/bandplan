@@ -1,14 +1,27 @@
-package services
+package songs
 
 import (
+	"bandplan/internal/images"
 	"bandplan/src/database"
 	"bandplan/src/models"
+	"bandplan/src/services"
+	"bandplan/src/storage"
 	"context"
 	"fmt"
 	"net/url"
 
 	"github.com/google/uuid"
 )
+
+type Service struct {
+	storage *storage.R2Storage
+	images  *images.Service
+	legacy  *services.Service
+}
+
+func NewService(r2 *storage.R2Storage, imageService *images.Service, legacy *services.Service) *Service {
+	return &Service{storage: r2, images: imageService, legacy: legacy}
+}
 
 func (s Service) SongsPage(ctx context.Context, user models.User, band models.Band) (models.MenuPageData, error) {
 
@@ -101,7 +114,7 @@ func (s Service) ServiceDeleteSongArtwork(ctx context.Context, imageID, artworkP
 
 	localArtworkPath := "/static/uploads/song-images/" + imageID
 	storedArtworkPath, err := url.JoinPath(
-		s.Storage.PublicURL,
+		s.storage.PublicURL,
 		"song-images",
 		band.Slug,
 		imageID,
@@ -112,11 +125,11 @@ func (s Service) ServiceDeleteSongArtwork(ctx context.Context, imageID, artworkP
 
 	switch artworkPath {
 	case localArtworkPath:
-		if err := s.ServiceDeleteITunesArtworkImageVersions(imageID); err != nil {
+		if err := s.legacy.ServiceDeleteITunesArtworkImageVersions(imageID); err != nil {
 			return fmt.Errorf("delete imported song artwork: %w", err)
 		}
 	case storedArtworkPath:
-		if err := s.ServiceDeleteArtworkImageVersions(ctx, imageID, band.Slug); err != nil {
+		if err := s.images.ServiceDeleteArtworkImageVersions(ctx, imageID, band.Slug); err != nil {
 			return fmt.Errorf("delete song artwork: %w", err)
 		}
 	}
