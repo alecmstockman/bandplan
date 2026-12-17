@@ -1,6 +1,7 @@
-package handlers
+package chats
 
 import (
+	"bandplan/internal/auth"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
 	requestlog "bandplan/src/logging"
@@ -14,9 +15,9 @@ import (
 	"github.com/gorilla/csrf"
 )
 
-func (h Handler) HandlerChatsPage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) ChatsPage(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -65,12 +66,12 @@ func (h Handler) HandlerChatsPage(w http.ResponseWriter, r *http.Request) {
 		Notifications: notifications,
 	}
 
-	err = h.Tmpl.ExecuteTemplate(w, "chats.html", data)
+	err = h.tmpl.ExecuteTemplate(w, "chats.html", data)
 	if err != nil {
 		slog.Error(
 			"unable to execute chats.html template",
 			"request_id", requestlog.GetRequestID(r.Context()),
-			"template", "songs-list.html",
+			"template", "chats.html",
 			"error", err,
 		)
 		http.Error(w, "Unable to load chats page", http.StatusInternalServerError)
@@ -78,14 +79,14 @@ func (h Handler) HandlerChatsPage(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h Handler) HandlerChatLeave(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) Leave(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
-	auth, err := HelperGetAuthContext(r)
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -134,14 +135,14 @@ func (h Handler) HandlerChatLeave(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
-func (h Handler) HandlerChatDelete(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
-	auth, err := HelperGetAuthContext(r)
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -197,10 +198,10 @@ func (h Handler) HandlerChatDelete(w http.ResponseWriter, r *http.Request) {
 	return
 }
 
-func (h Handler) HandlerChatAddPage(w http.ResponseWriter, r *http.Request) {
-	slog.Debug("HandlerChatAddPage", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
+func (h *Handler) CreatePage(w http.ResponseWriter, r *http.Request) {
+	slog.Debug("loading chat creation page", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
 
-	auth, err := HelperGetAuthContext(r)
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -240,22 +241,22 @@ func (h Handler) HandlerChatAddPage(w http.ResponseWriter, r *http.Request) {
 		Notifications: notifications,
 	}
 
-	err = h.Tmpl.ExecuteTemplate(w, "chat-create.html", data)
+	err = h.tmpl.ExecuteTemplate(w, "chat-create.html", data)
 	if err != nil {
 		slog.Error("unable to render chat-create.html", "request_id", requestlog.GetRequestID(r.Context()), "error", err)
 		return
 	}
 }
 
-func (h Handler) HandlerChatSelectMember(w http.ResponseWriter, r *http.Request) {
-	slog.Debug("HandlerChatSelectMember", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
+func (h *Handler) MemberSelect(w http.ResponseWriter, r *http.Request) {
+	slog.Debug("selecting chat member", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
 
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
-	auth, err := HelperGetAuthContext(r)
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -320,7 +321,7 @@ func (h Handler) HandlerChatSelectMember(w http.ResponseWriter, r *http.Request)
 			Members: []models.User{selectedMember},
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		if err := h.Tmpl.ExecuteTemplate(w, "chat_settings_member_added", data); err != nil {
+		if err := h.tmpl.ExecuteTemplate(w, "chat_settings_member_added", data); err != nil {
 			slog.Error("unable to render chat_settings_member_added", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "member_id", memberID, "error", err)
 			http.Error(w, "Unable to render added chat member", http.StatusInternalServerError)
 		}
@@ -328,20 +329,20 @@ func (h Handler) HandlerChatSelectMember(w http.ResponseWriter, r *http.Request)
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := h.Tmpl.ExecuteTemplate(w, "chat_create_member_added", selectedMember); err != nil {
+	if err := h.tmpl.ExecuteTemplate(w, "chat_create_member_added", selectedMember); err != nil {
 		slog.Error("unable to render chat_create_member_added", "request_id", requestlog.GetRequestID(r.Context()), "member_id", memberID, "error", err)
 		http.Error(w, "Unable to select band member", http.StatusInternalServerError)
 	}
 }
 
-func (h Handler) HandlerChatRemoveMember(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) MemberRemove(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
-	auth, err := HelperGetAuthContext(r)
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -404,7 +405,7 @@ func (h Handler) HandlerChatRemoveMember(w http.ResponseWriter, r *http.Request)
 			NonMembers: []models.User{removedMember},
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		if err := h.Tmpl.ExecuteTemplate(w, "chat_settings_member_restored", data); err != nil {
+		if err := h.tmpl.ExecuteTemplate(w, "chat_settings_member_restored", data); err != nil {
 			slog.Error("unable to render chat_settings_member_restored", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "member_id", memberID, "error", err)
 			http.Error(w, "Unable to render removed chat member", http.StatusInternalServerError)
 		}
@@ -412,13 +413,13 @@ func (h Handler) HandlerChatRemoveMember(w http.ResponseWriter, r *http.Request)
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := h.Tmpl.ExecuteTemplate(w, "chat_create_member_restored", removedMember); err != nil {
+	if err := h.tmpl.ExecuteTemplate(w, "chat_create_member_restored", removedMember); err != nil {
 		slog.Error("unable to render chat_create_member_restored", "request_id", requestlog.GetRequestID(r.Context()), "member_id", memberID, "error", err)
 		http.Error(w, "Unable to restore band member", http.StatusInternalServerError)
 	}
 }
 
-func getChatForMemberUpdate(w http.ResponseWriter, r *http.Request, auth AuthContext, chatID string) (models.Chat, bool) {
+func getChatForMemberUpdate(w http.ResponseWriter, r *http.Request, auth auth.Context, chatID string) (models.Chat, bool) {
 	chat, err := database.ChatsTableGetChatByChatIDForMember(
 		chatID,
 		auth.CurrentBand.BandID,
@@ -436,10 +437,10 @@ func getChatForMemberUpdate(w http.ResponseWriter, r *http.Request, auth AuthCon
 	return chat, true
 }
 
-func (h Handler) HandlerChatCreate(w http.ResponseWriter, r *http.Request) {
-	slog.Debug("HandlerChatCreate", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
+func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
+	slog.Debug("creating chat", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
 
-	auth, err := HelperGetAuthContext(r)
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -489,8 +490,6 @@ func (h Handler) HandlerChatCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// http.Redirect(w, r, "/chats", http.StatusSeeOther)
 	w.Header().Set("HX-Redirect", "/chats")
 	w.WriteHeader(http.StatusOK)
-
 }

@@ -1,14 +1,11 @@
 package bands
 
-import (
-	"bandplan/src/models"
-	"context"
-)
+import "bandplan/src/services"
 
 type Service struct {
-	sendEmailVerification func(context.Context, models.Band) error
+	services *services.Service
 }
 
-func NewService(sendEmailVerification func(context.Context, models.Band) error) *Service {
-	return &Service{sendEmailVerification: sendEmailVerification}
+func NewService(services *services.Service) *Service {
+	return &Service{services: services}
 }

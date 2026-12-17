@@ -1,13 +1,14 @@
-package handlers
+package admin
 
 import (
+	"bandplan/internal/auth"
 	"bandplan/internal/pages"
 	"bandplan/src/database"
 	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
-	"bandplan/src/services"
 	"database/sql"
 	"errors"
+	"html/template"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -15,9 +16,17 @@ import (
 	"github.com/gorilla/csrf"
 )
 
-func (h Handler) HandlerSettingsPage(w http.ResponseWriter, r *http.Request) {
+type Handler struct {
+	tmpl *template.Template
+}
 
-	auth, err := HelperGetAuthContext(r)
+func NewHandler(tmpl *template.Template) *Handler {
+	return &Handler{tmpl: tmpl}
+}
+
+func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
+
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -28,137 +37,8 @@ func (h Handler) HandlerSettingsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := models.SettingsPageData{
-		CSRFToken:   csrf.Token(r),
-		User:        auth.User,
-		CurrentBand: auth.CurrentBand,
-	}
-
-	err = h.Tmpl.ExecuteTemplate(w, "settings.html", data)
-	if err != nil {
-		slog.Error(
-			"unable to load settings",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-		http.Error(w, "Unable to load settings", http.StatusInternalServerError)
-	}
-}
-
-func (h Handler) renderPasswordSettingsPage(
-	w http.ResponseWriter,
-	r *http.Request,
-	status int,
-	message string,
-) {
-	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.WriteHeader(status)
-
-	data := models.PasswordSettingsPageData{
-		CSRFToken: csrf.Token(r),
-		Error:     message,
-	}
-
-	if err := h.Tmpl.ExecuteTemplate(w, "password-settings.html", data); err != nil {
-		slog.Error(
-			"unable to load password settings",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-	}
-}
-
-func (h Handler) HandlerPasswordSettingsPage(w http.ResponseWriter, r *http.Request) {
-	if _, err := HelperGetAuthContext(r); err != nil {
-		slog.Error(
-			"unable to load auth context",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
-		return
-	}
-
-	h.renderPasswordSettingsPage(w, r, http.StatusOK, "")
-}
-
-func (h Handler) HandlerPasswordSettingsUpdate(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
-	if err != nil {
-		slog.Error(
-			"unable to load auth context",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
-		return
-	}
-
-	r.Body = http.MaxBytesReader(w, r.Body, 8*1024)
-	if err := r.ParseForm(); err != nil {
-		var sizeErr *http.MaxBytesError
-		if errors.As(err, &sizeErr) {
-			http.Error(w, "Request too large", http.StatusRequestEntityTooLarge)
-		} else {
-			http.Error(w, "Invalid form", http.StatusBadRequest)
-		}
-		return
-	}
-
-	password := r.FormValue("password")
-	confirmation := r.FormValue("password-confirmation")
-
-	if password != confirmation {
-		h.renderPasswordSettingsPage(
-			w,
-			r,
-			http.StatusBadRequest,
-			"Passwords do not match.",
-		)
-		return
-	}
-
-	if err := h.Services.PasswordUpdate(r.Context(), auth.User.UserID, password); err != nil {
-		if errors.Is(err, services.ErrInvalidPassword) {
-			h.renderPasswordSettingsPage(
-				w,
-				r,
-				http.StatusBadRequest,
-				"Password must be between 8 and 255 characters.",
-			)
-			return
-		}
-
-		slog.Error(
-			"unable to update password",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"user_id", auth.User.UserID,
-			"error", err,
-		)
-		http.Error(w, "Unable to update password", http.StatusInternalServerError)
-		return
-	}
-
-	http.Redirect(w, r, "/settings?toast=password-updated", http.StatusSeeOther)
-}
-
-func (h Handler) HandlerAdmin(w http.ResponseWriter, r *http.Request) {
-
-	auth, err := HelperGetAuthContext(r)
-	if err != nil {
-		slog.Error(
-			"unable to load auth context",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
-		return
-	}
-
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
 	if user.IsAdmin == false {
 		slog.Warn("admin page access denied",
@@ -210,7 +90,7 @@ func (h Handler) HandlerAdmin(w http.ResponseWriter, r *http.Request) {
 		PageHeader:    pages.HeaderData(r, "Admin"),
 	}
 
-	err = h.Tmpl.ExecuteTemplate(w, "admin.html", data)
+	err = h.tmpl.ExecuteTemplate(w, "admin.html", data)
 	if err != nil {
 		slog.Error(
 			"err getting admin page.html",
@@ -223,9 +103,9 @@ func (h Handler) HandlerAdmin(w http.ResponseWriter, r *http.Request) {
 	return
 }
 
-func (h Handler) HandlerUserPermisions(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) UserPermissionsPage(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -236,8 +116,8 @@ func (h Handler) HandlerUserPermisions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
 	memberID := r.URL.Query().Get("user-id")
 
@@ -269,7 +149,7 @@ func (h Handler) HandlerUserPermisions(w http.ResponseWriter, r *http.Request) {
 		Member:    member,
 	}
 
-	err = h.Tmpl.ExecuteTemplate(w, "user-permissions.html", data)
+	err = h.tmpl.ExecuteTemplate(w, "user-permissions.html", data)
 	if err != nil {
 		slog.Error(
 			"err getting user-permissions.html",
@@ -284,9 +164,9 @@ func (h Handler) HandlerUserPermisions(w http.ResponseWriter, r *http.Request) {
 	return
 }
 
-func (h Handler) HandlerUserPermisionsUpdate(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) UserPermissionsUpdate(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -297,8 +177,8 @@ func (h Handler) HandlerUserPermisionsUpdate(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
 	if user.IsAdmin == false {
 		slog.Warn("user permissions update denied",

@@ -1,4 +1,4 @@
-package handlers
+package checklists
 
 import (
 	"bandplan/src/helpers"

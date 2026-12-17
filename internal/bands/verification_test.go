@@ -1,4 +1,4 @@
-package handlers
+package bands
 
 import (
 	"net/http"
@@ -8,13 +8,14 @@ import (
 	"testing"
 )
 
-func TestHandlerBandEmailVerificationRejectsInvalidToken(t *testing.T) {
+func TestEmailVerificationRejectsInvalidToken(t *testing.T) {
 	form := url.Values{"token": {"invalid"}}
 	request := httptest.NewRequest(http.MethodPost, "/band/email/verification", strings.NewReader(form.Encode()))
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	recorder := httptest.NewRecorder()
 
-	Handler{}.HandlerBandEmailVerification(recorder, request)
+	handler := Handler{}
+	handler.EmailVerification(recorder, request)
 
 	response := recorder.Result()
 	defer response.Body.Close()

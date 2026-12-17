@@ -2,8 +2,11 @@ package main
 
 import (
 	"bandplan/internal/accountverification"
+	"bandplan/internal/admin"
 	"bandplan/internal/bands"
 	"bandplan/internal/calendar"
+	"bandplan/internal/chats"
+	"bandplan/internal/checklists"
 	"bandplan/internal/files"
 	"bandplan/internal/goals"
 	"bandplan/internal/health"
@@ -16,6 +19,7 @@ import (
 	"bandplan/internal/profile"
 	"bandplan/internal/promotion"
 	"bandplan/internal/reminders"
+	"bandplan/internal/settings"
 	"bandplan/internal/todos"
 	"bandplan/internal/websocket"
 	"bandplan/src/database"
@@ -245,8 +249,10 @@ func main() {
 	mux.HandleFunc("POST /email/verification", h.HandlerEmailVerification)
 	mux.HandleFunc("GET /email/verification/resend", h.HandlerEmailVerificationResendPage)
 	handleLimited(mux, "POST /email/verification/resend", h.HandlerEmailVerificationResend, verificationEmailLimiter)
-	mux.HandleFunc("GET  /band/email/verification/page", h.HandlerBandEmailVerificationPage)
-	mux.HandleFunc("POST /band/email/verification", h.HandlerBandEmailVerification)
+	bandsService := bands.NewService(h.Services)
+	bandsHandler := bands.NewHandler(tmpl, bandsService)
+	mux.HandleFunc("GET  /band/email/verification/page", bandsHandler.EmailVerificationPage)
+	mux.HandleFunc("POST /band/email/verification", bandsHandler.EmailVerification)
 
 	mux.HandleFunc("GET   /login", h.HandlerLoginPage)
 	handleLimited(mux, "POST  /login/enter", h.HandlerLogin, loginLimiter)
@@ -256,26 +262,29 @@ func main() {
 	websocketHandler := websocket.NewHandler(websocketService)
 	handleAuth(mux, "GET /ws/chat", websocketHandler.Chat)
 
-	handleAuth(mux, "GET  /chats", h.HandlerChatsPage)
-	handleAuth(mux, "GET  /chats/add", h.HandlerChatAddPage)
-	handleAuth(mux, "POST /chats/members/select", h.HandlerChatSelectMember)
-	handleAuth(mux, "POST /chats/members/remove", h.HandlerChatRemoveMember)
-	handleAuth(mux, "POST /chats/create", h.HandlerChatCreate)
-	handleAuth(mux, "GET  /chat", h.HandlerChatPage)
-	handleAuth(mux, "GET  /chat/settings", h.HandlerChatSettings)
-	handleAuth(mux, "GET  /chat/settings/members", h.HandlerChatSettingsMembers)
-	handleAuth(mux, "GET  /chat/settings/pinned-chats", h.HandlerPinnedChats)
-	handleAuth(mux, "POST /chat/leave", h.HandlerChatLeave)
-	handleAuth(mux, "POST /chat/delete", h.HandlerChatDelete)
-	handleAuth(mux, "GET  /chat/image", h.HandlerChatAddImagePage)
-	handleAuth(mux, "POST /chat/image/save", h.HandlerChatImageSave)
-	handleAuth(mux, "POST /chat/temp-art/add", h.HandlerChatTempArt)
-	handleAuth(mux, "DELETE /chat/temp-art/delete", h.HandlerChatTempArtDelete)
-	handleAuth(mux, "POST /chat/message/reaction", h.HandlerChatMessageReaction)
-	handleAuth(mux, "GET  /chat/message/edit", h.HandlerChatMessageEdit)
-	handleAuth(mux, "POST /chat/message/pin", h.HandlerChatMessagePinAdd)
-	handleAuth(mux, "POST /chat/message/pin/remove", h.HandlerChatMessagePinRemove)
-	handleAuth(mux, "POST /chat/message/delete", h.HandlerChatMessageDelete)
+	chatsService := chats.NewService(h.Services)
+	chatsHandler := chats.NewHandler(tmpl, chatsService)
+
+	handleAuth(mux, "GET  /chats", chatsHandler.ChatsPage)
+	handleAuth(mux, "GET  /chats/add", chatsHandler.CreatePage)
+	handleAuth(mux, "POST /chats/members/select", chatsHandler.MemberSelect)
+	handleAuth(mux, "POST /chats/members/remove", chatsHandler.MemberRemove)
+	handleAuth(mux, "POST /chats/create", chatsHandler.Create)
+	handleAuth(mux, "GET  /chat", chatsHandler.Page)
+	handleAuth(mux, "GET  /chat/settings", chatsHandler.Settings)
+	handleAuth(mux, "GET  /chat/settings/members", chatsHandler.MemberSettings)
+	handleAuth(mux, "GET  /chat/settings/pinned-chats", chatsHandler.PinnedMessages)
+	handleAuth(mux, "POST /chat/leave", chatsHandler.Leave)
+	handleAuth(mux, "POST /chat/delete", chatsHandler.Delete)
+	handleAuth(mux, "GET  /chat/image", chatsHandler.ImageAddPage)
+	handleAuth(mux, "POST /chat/image/save", chatsHandler.ImageSave)
+	handleAuth(mux, "POST /chat/temp-art/add", chatsHandler.TempArtUpload)
+	handleAuth(mux, "DELETE /chat/temp-art/delete", chatsHandler.TempArtReset)
+	handleAuth(mux, "POST /chat/message/reaction", chatsHandler.MessageReaction)
+	handleAuth(mux, "GET  /chat/message/edit", chatsHandler.MessageEdit)
+	handleAuth(mux, "POST /chat/message/pin", chatsHandler.MessagePin)
+	handleAuth(mux, "POST /chat/message/pin/remove", chatsHandler.MessageUnpin)
+	handleAuth(mux, "POST /chat/message/delete", chatsHandler.MessageDelete)
 
 	handleAuth(mux, "GET  /songs", h.HandlerSongsPage)
 	handleAuth(mux, "GET  /song/create", h.HandlerSongCreatePage)
@@ -319,9 +328,6 @@ func main() {
 	handleAuth(mux, "GET /setlist/add/songs", h.HandlerSetlistAddSongs)
 	handleAuth(mux, "POST /setlist/add/songs/save", h.HandlerSetlistAddSongsSave)
 
-	handleAuth(mux, "GET /setlist/pdf/print", h.HandlerSetlistPDFPrint)
-	handleAuth(mux, "POST /setlist/pdf/save", h.HandlerSetlistPDFSave)
-	handleAuth(mux, "POST /setlist/share", h.HandlerSetlistPDFSave)
 	handleAuth(mux, "GET  /setlist/songs", h.HandlerSetlistSongs)
 	handleAuth(mux, "GET  /setlist/transitions", h.HandlerSetlistTransitions)
 	handleAuth(mux, "GET  /setlist/breaks", h.HandlerSetlistBreaks)
@@ -416,21 +422,24 @@ func main() {
 	handleAuth(mux, "GET /todo/item/page", todosHandler.ItemPage)
 	handleAuth(mux, "POST /todo/item/delete", todosHandler.ItemDelete)
 
-	handleAuth(mux, "GET /checklists", h.HandlerChecklistsPage)
-	handleAuth(mux, "GET /checklists/create", h.HandlerChecklistCreatePage)
-	handleAuth(mux, "POST /checklist/add", h.HandlerChecklistAdd)
-	handleAuth(mux, "GET /checklist", h.HandlerChecklistPage)
-	handleAuth(mux, "GET /checklist/info", h.HandlerChecklistInfoPage)
-	handleAuth(mux, "GET /checklist/edit", h.HandlerChecklistEditPage)
-	handleAuth(mux, "POST /checklist/update", h.HandlerChecklistUpdate)
-	handleAuth(mux, "POST /checklist/duplicate", h.HandlerChecklistDuplicate)
-	handleAuth(mux, "POST /checklist/delete", h.HandlerChecklistDelete)
-	handleAuth(mux, "POST /checklist/item/add", h.HandlerChecklistItemAdd)
-	handleAuth(mux, "GET /checklist/item/edit", h.HandlerChecklistItemEdit)
-	handleAuth(mux, "POST /checklist/item/update", h.HandlerChecklistItemUpdate)
-	handleAuth(mux, "POST /checklist/item/complete", h.HandlerChecklistItemComplete)
-	handleAuth(mux, "POST /checklist/item/reopen", h.HandlerChecklistItemReopen)
-	handleAuth(mux, "POST /checklist/reset", h.HandlerChecklistReset)
+	checklistsService := checklists.NewService(h.Services, hub)
+	checklistsHandler := checklists.NewHandler(tmpl, checklistsService)
+
+	handleAuth(mux, "GET /checklists", checklistsHandler.HandlerChecklistsPage)
+	handleAuth(mux, "GET /checklists/create", checklistsHandler.HandlerChecklistCreatePage)
+	handleAuth(mux, "POST /checklist/add", checklistsHandler.HandlerChecklistAdd)
+	handleAuth(mux, "GET /checklist", checklistsHandler.HandlerChecklistPage)
+	handleAuth(mux, "GET /checklist/info", checklistsHandler.HandlerChecklistInfoPage)
+	handleAuth(mux, "GET /checklist/edit", checklistsHandler.HandlerChecklistEditPage)
+	handleAuth(mux, "POST /checklist/update", checklistsHandler.HandlerChecklistUpdate)
+	handleAuth(mux, "POST /checklist/duplicate", checklistsHandler.HandlerChecklistDuplicate)
+	handleAuth(mux, "POST /checklist/delete", checklistsHandler.HandlerChecklistDelete)
+	handleAuth(mux, "POST /checklist/item/add", checklistsHandler.HandlerChecklistItemAdd)
+	handleAuth(mux, "GET /checklist/item/edit", checklistsHandler.HandlerChecklistItemEdit)
+	handleAuth(mux, "POST /checklist/item/update", checklistsHandler.HandlerChecklistItemUpdate)
+	handleAuth(mux, "POST /checklist/item/complete", checklistsHandler.HandlerChecklistItemComplete)
+	handleAuth(mux, "POST /checklist/item/reopen", checklistsHandler.HandlerChecklistItemReopen)
+	handleAuth(mux, "POST /checklist/reset", checklistsHandler.HandlerChecklistReset)
 
 	calendarService := calendar.NewService()
 	calendarHandler := calendar.NewHandler(tmpl, calendarService)
@@ -471,9 +480,6 @@ func main() {
 	handleAuth(mux, "GET /profile/email-verification-sent", profileHandler.VerificationEmailSent)
 	handleAuth(mux, "POST /profile/add", profileHandler.AddPicture)
 
-	bandsService := bands.NewService(h.Services.BandSendEmailVerification)
-	bandsHandler := bands.NewHandler(tmpl, bandsService)
-
 	handleAuth(mux, "GET /bands", bandsHandler.BandsPage)
 	handleAuth(mux, "GET /band", bandsHandler.Page)
 	handleUser(mux, "GET /band/create", bandsHandler.CreatePage)
@@ -484,31 +490,33 @@ func main() {
 
 	handleAuth(mux, "GET /band/edit", bandsHandler.Edit)
 	handleAuth(mux, "POST /band/update", bandsHandler.Update)
-	handleAuth(mux, "POST /band/image/add", h.HandlerBandImageAdd)
-	handleAuth(mux, "GET /band/email-verification-sent", h.HandlerBandEmailVerificationSent)
-	handleAuth(mux, "POST /band/email/verification/resend", h.HandlerBandEmailVerificationResend)
+	handleAuth(mux, "POST /band/image/add", bandsHandler.ImageAdd)
+	handleAuth(mux, "GET /band/email-verification-sent", bandsHandler.EmailVerificationSent)
+	handleAuth(mux, "POST /band/email/verification/resend", bandsHandler.EmailVerificationResend)
 	handleAuth(mux, "POST /band/join", bandsHandler.Join)
 	handleAuth(mux, "POST /band/switch", bandsHandler.Switch)
-	handleAuth(mux, "POST /band/temp-art/add", h.HandlerBandTempArt)
-	handleAuth(mux, "DELETE /band/temp-art/delete", h.HandlerBandTempArtDelete)
+	handleAuth(mux, "POST /band/temp-art/add", bandsHandler.TempArtUpload)
+	handleAuth(mux, "DELETE /band/temp-art/delete", bandsHandler.TempArtDelete)
 	handleAuth(mux, "POST /band/member/remove", bandsHandler.RemoveMember)
 
 	membersService := members.NewService()
 	membersHandler := members.NewHandler(tmpl, membersService)
 	handleAuth(mux, "GET /members", membersHandler.Page)
 
-	handleAuth(mux, "GET /admin", h.HandlerAdmin)
-	handleAuth(mux, "GET /admin/user", h.HandlerUserPermisions)
-	handleAuth(mux, "POST /admin/user/save", h.HandlerUserPermisionsUpdate)
+	adminHandler := admin.NewHandler(tmpl)
+	handleAuth(mux, "GET /admin", adminHandler.Page)
+	handleAuth(mux, "GET /admin/user", adminHandler.UserPermissionsPage)
+	handleAuth(mux, "POST /admin/user/save", adminHandler.UserPermissionsUpdate)
 	handleAuth(mux, "POST /admin/access-code", h.HandlerCreateAccessCode)
 
-	handleAuth(mux, "GET /settings", h.HandlerSettingsPage)
+	settingsHandler := settings.NewHandler(tmpl, h.Services.PasswordUpdate)
+	handleAuth(mux, "GET /settings", settingsHandler.Page)
 
 	handleAuth(mux, "GET /settings/notifications", notificationHandler.SettingsPage)
 	handleAuth(mux, "POST /settings/notifications", notificationHandler.Update)
 
-	handleAuth(mux, "GET /settings/password", h.HandlerPasswordSettingsPage)
-	handleAuth(mux, "POST /settings/password", h.HandlerPasswordSettingsUpdate)
+	handleAuth(mux, "GET /settings/password", settingsHandler.PasswordPage)
+	handleAuth(mux, "POST /settings/password", settingsHandler.PasswordUpdate)
 
 	helpHandler := help.NewHandler(tmpl)
 	handleUser(mux, "GET /help", helpHandler.ServeHTTP)

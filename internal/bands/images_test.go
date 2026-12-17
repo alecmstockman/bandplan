@@ -1,4 +1,4 @@
-package handlers
+package bands
 
 import (
 	"bandplan/internal/auth"
@@ -9,12 +9,12 @@ import (
 	"testing"
 )
 
-func TestHandlerBandImageAddRejectsOtherMethods(t *testing.T) {
+func TestImageAddRejectsOtherMethods(t *testing.T) {
 	request := httptest.NewRequest(http.MethodGet, "/band/image/add", nil)
 	recorder := httptest.NewRecorder()
 
 	handler := Handler{}
-	handler.HandlerBandImageAdd(recorder, request)
+	handler.ImageAdd(recorder, request)
 
 	response := recorder.Result()
 	defer response.Body.Close()
@@ -24,12 +24,12 @@ func TestHandlerBandImageAddRejectsOtherMethods(t *testing.T) {
 	}
 }
 
-func TestHandlerBandImageAddMissingAuthContext(t *testing.T) {
+func TestImageAddMissingAuthContext(t *testing.T) {
 	request := httptest.NewRequest(http.MethodPost, "/band/image/add", nil)
 	recorder := httptest.NewRecorder()
 
 	handler := Handler{}
-	handler.HandlerBandImageAdd(recorder, request)
+	handler.ImageAdd(recorder, request)
 
 	response := recorder.Result()
 	defer response.Body.Close()
@@ -39,7 +39,7 @@ func TestHandlerBandImageAddMissingAuthContext(t *testing.T) {
 	}
 }
 
-func TestHandlerBandImageAddMissingBandID(t *testing.T) {
+func TestImageAddMissingBandID(t *testing.T) {
 	var body bytes.Buffer
 	writer := multipart.NewWriter(&body)
 	if err := writer.Close(); err != nil {
@@ -48,11 +48,11 @@ func TestHandlerBandImageAddMissingBandID(t *testing.T) {
 
 	request := httptest.NewRequest(http.MethodPost, "/band/image/add", &body)
 	request.Header.Set("Content-Type", writer.FormDataContentType())
-	request = request.WithContext(auth.WithContext(request.Context(), AuthContext{}))
+	request = request.WithContext(auth.WithContext(request.Context(), auth.Context{}))
 	recorder := httptest.NewRecorder()
 
 	handler := Handler{}
-	handler.HandlerBandImageAdd(recorder, request)
+	handler.ImageAdd(recorder, request)
 
 	response := recorder.Result()
 	defer response.Body.Close()

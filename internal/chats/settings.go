@@ -1,6 +1,8 @@
-package handlers
+package chats
 
 import (
+	"bandplan/internal/auth"
+	"bandplan/internal/images"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
 	requestlog "bandplan/src/logging"
@@ -13,9 +15,9 @@ import (
 	"github.com/google/uuid"
 )
 
-func (h Handler) HandlerChatSettings(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) Settings(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -59,7 +61,7 @@ func (h Handler) HandlerChatSettings(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := h.Tmpl.ExecuteTemplate(w, "chat-settings.html", pageData); err != nil {
+	if err := h.tmpl.ExecuteTemplate(w, "chat-settings.html", pageData); err != nil {
 		slog.Error("unable to render chat-settings.html",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"chat_id", chatID,
@@ -69,14 +71,14 @@ func (h Handler) HandlerChatSettings(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h Handler) HandlerChatSettingsMembers(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) MemberSettings(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method != http.MethodGet {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
-	auth, err := HelperGetAuthContext(r)
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -150,7 +152,7 @@ func (h Handler) HandlerChatSettingsMembers(w http.ResponseWriter, r *http.Reque
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := h.Tmpl.ExecuteTemplate(w, "chat-members.html", pageData); err != nil {
+	if err := h.tmpl.ExecuteTemplate(w, "chat-members.html", pageData); err != nil {
 		slog.Error("unable to render chat-members.html",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"chat_id", chatID,
@@ -160,9 +162,9 @@ func (h Handler) HandlerChatSettingsMembers(w http.ResponseWriter, r *http.Reque
 	}
 }
 
-func (h Handler) HandlerChatAddImagePage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) ImageAddPage(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -198,7 +200,7 @@ func (h Handler) HandlerChatAddImagePage(w http.ResponseWriter, r *http.Request)
 		Chat: chat,
 	}
 
-	err = h.Tmpl.ExecuteTemplate(w, "chat-image.html", data)
+	err = h.tmpl.ExecuteTemplate(w, "chat-image.html", data)
 	if err != nil {
 		slog.Error("unable to render chat-image.html",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -209,9 +211,9 @@ func (h Handler) HandlerChatAddImagePage(w http.ResponseWriter, r *http.Request)
 	}
 }
 
-func (h Handler) HandlerChatImageSave(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) ImageSave(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -267,7 +269,7 @@ func (h Handler) HandlerChatImageSave(w http.ResponseWriter, r *http.Request) {
 	temporaryArtworkID := r.FormValue("temporary-artwork-id")
 
 	if temporaryArtworkID != "" {
-		imagePath, err = h.Services.ServiceCreatePermChatImage(
+		imagePath, err = h.service.artwork.ServiceCreatePermChatImage(
 			r.Context(),
 			temporaryArtworkID,
 			band.Slug,
@@ -325,9 +327,9 @@ func (h Handler) HandlerChatImageSave(w http.ResponseWriter, r *http.Request) {
 	return
 }
 
-func (h Handler) HandlerChatTempArt(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) TempArtUpload(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -379,7 +381,7 @@ func (h Handler) HandlerChatTempArt(w http.ResponseWriter, r *http.Request) {
 
 		imageID = uuid.New().String()
 
-		previewURL, err = h.Services.ServiceSaveTempImage(r.Context(), file, imageID, band.Slug, "chat")
+		previewURL, err = h.service.artwork.ServiceSaveTempImage(r.Context(), file, imageID, band.Slug, "chat")
 		if err != nil {
 			slog.Error(
 				"unable to save temp image",
@@ -389,7 +391,7 @@ func (h Handler) HandlerChatTempArt(w http.ResponseWriter, r *http.Request) {
 				"path", r.URL.Path,
 				"error", err,
 			)
-			writeImageUploadError(w, err)
+			images.WriteUploadError(w, err)
 			return
 		}
 	}
@@ -399,16 +401,16 @@ func (h Handler) HandlerChatTempArt(w http.ResponseWriter, r *http.Request) {
 		PreviewURL: previewURL,
 	}
 
-	err = h.Tmpl.ExecuteTemplate(w, "chat_artwork_preview", data)
+	err = h.tmpl.ExecuteTemplate(w, "chat_artwork_preview", data)
 	if err != nil {
 		http.Error(w, "Unable to render preview", http.StatusInternalServerError)
 		return
 	}
 }
 
-func (h Handler) HandlerChatTempArtDelete(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) TempArtReset(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -427,7 +429,7 @@ func (h Handler) HandlerChatTempArtDelete(w http.ResponseWriter, r *http.Request
 		Band: band,
 	}
 
-	err = h.Tmpl.ExecuteTemplate(w, "chat_artwork_reset", data)
+	err = h.tmpl.ExecuteTemplate(w, "chat_artwork_reset", data)
 	if err != nil {
 		slog.Error("unable to render chat_artwork_reset",
 			"request_id", requestlog.GetRequestID(r.Context()),

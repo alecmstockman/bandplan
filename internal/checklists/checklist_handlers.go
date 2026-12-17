@@ -1,6 +1,7 @@
-package handlers
+package checklists
 
 import (
+	"bandplan/internal/auth"
 	"bandplan/internal/pages"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
@@ -21,10 +22,10 @@ import (
 	"github.com/gorilla/csrf"
 )
 
-func (h Handler) HandlerChecklistsPage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) HandlerChecklistsPage(w http.ResponseWriter, r *http.Request) {
 	log.Print("- HandlerChecklistsPage")
 
-	auth, err := HelperGetAuthContext(r)
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -81,12 +82,12 @@ func (h Handler) HandlerChecklistsPage(w http.ResponseWriter, r *http.Request) {
 		Notifications: notifications,
 	}
 
-	err = h.Tmpl.ExecuteTemplate(w, "checklists.html", data)
+	err = h.tmpl.ExecuteTemplate(w, "checklists.html", data)
 }
 
-func (h Handler) HandlerChecklistCreatePage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) HandlerChecklistCreatePage(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -190,7 +191,7 @@ func (h Handler) HandlerChecklistCreatePage(w http.ResponseWriter, r *http.Reque
 		Notifications:    notifications,
 	}
 
-	err = h.Tmpl.ExecuteTemplate(w, "checklist-create.html", data)
+	err = h.tmpl.ExecuteTemplate(w, "checklist-create.html", data)
 	if err != nil {
 		slog.Error(
 			"unable to execute checklist-create.html",
@@ -203,8 +204,8 @@ func (h Handler) HandlerChecklistCreatePage(w http.ResponseWriter, r *http.Reque
 	}
 }
 
-func (h Handler) HandlerChecklistAdd(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) HandlerChecklistAdd(w http.ResponseWriter, r *http.Request) {
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -341,7 +342,7 @@ func (h Handler) HandlerChecklistAdd(w http.ResponseWriter, r *http.Request) {
 		CreatedBy:  user.UserID,
 	}
 
-	recipientIDs, err := h.Services.CreateBandNotification(r.Context(), notification)
+	recipientIDs, err := h.service.notifications.CreateBandNotification(r.Context(), notification)
 	if err != nil {
 		slog.Error(
 			"unable to create notification",
@@ -351,8 +352,8 @@ func (h Handler) HandlerChecklistAdd(w http.ResponseWriter, r *http.Request) {
 		)
 	} else {
 		for _, recipientID := range recipientIDs {
-			if h.Hub != nil {
-				h.Hub.PublishNotification(band.BandID, recipientID)
+			if h.service.hub != nil {
+				h.service.hub.PublishNotification(band.BandID, recipientID)
 			}
 		}
 
@@ -361,7 +362,7 @@ func (h Handler) HandlerChecklistAdd(w http.ResponseWriter, r *http.Request) {
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.Services.SendPushToUser(ctx, userID, models.PushChecklistCreated, newChecklist.ChecklistID, band.BandID); err != nil {
+				if err := h.service.notifications.SendPushToUser(ctx, userID, models.PushChecklistCreated, newChecklist.ChecklistID, band.BandID); err != nil {
 					slog.Warn(
 						"unable to send event created push",
 						"user_id", userID,
@@ -375,8 +376,8 @@ func (h Handler) HandlerChecklistAdd(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/checklist?checklist-id="+url.QueryEscape(newChecklist.ChecklistID), http.StatusSeeOther)
 }
 
-func (h Handler) HandlerChecklistPage(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) HandlerChecklistPage(w http.ResponseWriter, r *http.Request) {
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
@@ -419,7 +420,7 @@ func (h Handler) HandlerChecklistPage(w http.ResponseWriter, r *http.Request) {
 	}
 	data.BackURL = checklistBackURL(r)
 
-	if err := h.Tmpl.ExecuteTemplate(w, "checklist.html", data); err != nil {
+	if err := h.tmpl.ExecuteTemplate(w, "checklist.html", data); err != nil {
 		slog.Error("unable to render checklist", "error", err)
 		http.Error(w, "Unable to load checklist", http.StatusInternalServerError)
 	}
@@ -434,8 +435,8 @@ func checklistDetailURL(r *http.Request, checklistID string) string {
 	return "/checklist?" + query.Encode()
 }
 
-func (h Handler) HandlerChecklistEditPage(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) HandlerChecklistEditPage(w http.ResponseWriter, r *http.Request) {
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
@@ -493,14 +494,14 @@ func (h Handler) HandlerChecklistEditPage(w http.ResponseWriter, r *http.Request
 		Members:       members,
 		Notifications: notifications,
 	}
-	if err := h.Tmpl.ExecuteTemplate(w, "checklist-create.html", data); err != nil {
+	if err := h.tmpl.ExecuteTemplate(w, "checklist-create.html", data); err != nil {
 		slog.Error("unable to render checklist edit page", "error", err)
 		http.Error(w, "Unable to load checklist edit page", http.StatusInternalServerError)
 	}
 }
 
-func (h Handler) HandlerChecklistInfoPage(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) HandlerChecklistInfoPage(w http.ResponseWriter, r *http.Request) {
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
@@ -581,14 +582,14 @@ func (h Handler) HandlerChecklistInfoPage(w http.ResponseWriter, r *http.Request
 		Notifications:    notifications,
 	}
 
-	if err := h.Tmpl.ExecuteTemplate(w, "checklist-info.html", data); err != nil {
+	if err := h.tmpl.ExecuteTemplate(w, "checklist-info.html", data); err != nil {
 		slog.Error("unable to render checklist info", "error", err)
 		http.Error(w, "Unable to load checklist info", http.StatusInternalServerError)
 	}
 }
 
-func (h Handler) HandlerChecklistUpdate(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) HandlerChecklistUpdate(w http.ResponseWriter, r *http.Request) {
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
@@ -715,7 +716,7 @@ func (h Handler) HandlerChecklistUpdate(w http.ResponseWriter, r *http.Request) 
 	if checklist.AssignedTo != nil {
 		notification.UserID = *checklist.AssignedTo
 
-		recipientID, err := h.Services.CreateUserNotification(r.Context(), notification)
+		recipientID, err := h.service.notifications.CreateUserNotification(r.Context(), notification)
 		if err != nil {
 			slog.Error(
 				"unable to create notification",
@@ -724,15 +725,15 @@ func (h Handler) HandlerChecklistUpdate(w http.ResponseWriter, r *http.Request) 
 				"error", err,
 			)
 		} else {
-			if h.Hub != nil {
-				h.Hub.PublishNotification(band.BandID, recipientID)
+			if h.service.hub != nil {
+				h.service.hub.PublishNotification(band.BandID, recipientID)
 			}
 
 			go func(userID string) {
 				ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 				defer cancel()
 
-				if err := h.Services.SendPushToUser(ctx, userID, models.PushChecklistUpdated, checklistID, band.BandID); err != nil {
+				if err := h.service.notifications.SendPushToUser(ctx, userID, models.PushChecklistUpdated, checklistID, band.BandID); err != nil {
 					slog.Warn(
 						"unable to send task assignment push",
 						"user_id", userID,
@@ -745,7 +746,7 @@ func (h Handler) HandlerChecklistUpdate(w http.ResponseWriter, r *http.Request) 
 	} else if checklist.BandID != nil {
 		notification.BandID = checklist.BandID
 
-		recipientIDs, err := h.Services.CreateBandNotification(r.Context(), notification)
+		recipientIDs, err := h.service.notifications.CreateBandNotification(r.Context(), notification)
 		if err != nil {
 			slog.Error(
 				"unable to create notification",
@@ -755,8 +756,8 @@ func (h Handler) HandlerChecklistUpdate(w http.ResponseWriter, r *http.Request) 
 			)
 		}
 		for _, recipientID := range recipientIDs {
-			if h.Hub != nil {
-				h.Hub.PublishNotification(band.BandID, recipientID)
+			if h.service.hub != nil {
+				h.service.hub.PublishNotification(band.BandID, recipientID)
 			}
 		}
 	}
@@ -764,8 +765,8 @@ func (h Handler) HandlerChecklistUpdate(w http.ResponseWriter, r *http.Request) 
 	http.Redirect(w, r, checklistDetailURL(r, checklistID), http.StatusSeeOther)
 }
 
-func (h Handler) HandlerChecklistDuplicate(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) HandlerChecklistDuplicate(w http.ResponseWriter, r *http.Request) {
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
@@ -820,8 +821,8 @@ func (h Handler) HandlerChecklistDuplicate(w http.ResponseWriter, r *http.Reques
 	http.Redirect(w, r, redirectURL, http.StatusSeeOther)
 }
 
-func (h Handler) HandlerChecklistDelete(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) HandlerChecklistDelete(w http.ResponseWriter, r *http.Request) {
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
@@ -876,8 +877,8 @@ func (h Handler) HandlerChecklistDelete(w http.ResponseWriter, r *http.Request) 
 	http.Redirect(w, r, "/checklists", http.StatusSeeOther)
 }
 
-func (h Handler) HandlerChecklistItemAdd(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) HandlerChecklistItemAdd(w http.ResponseWriter, r *http.Request) {
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
@@ -970,8 +971,8 @@ func (h Handler) HandlerChecklistItemAdd(w http.ResponseWriter, r *http.Request)
 	)
 }
 
-func (h Handler) HandlerChecklistItemEdit(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) HandlerChecklistItemEdit(w http.ResponseWriter, r *http.Request) {
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
@@ -1030,13 +1031,13 @@ func (h Handler) HandlerChecklistItemEdit(w http.ResponseWriter, r *http.Request
 		http.Error(w, "Unable to load checklist item", http.StatusInternalServerError)
 		return
 	}
-	if err := h.Tmpl.ExecuteTemplate(w, "checklist_item_edit", data); err != nil {
+	if err := h.tmpl.ExecuteTemplate(w, "checklist_item_edit", data); err != nil {
 		slog.Error("unable to render checklist item edit", "error", err)
 	}
 }
 
-func (h Handler) HandlerChecklistItemUpdate(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) HandlerChecklistItemUpdate(w http.ResponseWriter, r *http.Request) {
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
@@ -1157,21 +1158,21 @@ func (h Handler) HandlerChecklistItemUpdate(w http.ResponseWriter, r *http.Reque
 		http.Error(w, "Unable to load updated checklist item", http.StatusInternalServerError)
 		return
 	}
-	if err := h.Tmpl.ExecuteTemplate(w, "checklist_item_update", data); err != nil {
+	if err := h.tmpl.ExecuteTemplate(w, "checklist_item_update", data); err != nil {
 		slog.Error("unable to render updated checklist item", "error", err)
 	}
 }
 
-func (h Handler) HandlerChecklistItemComplete(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) HandlerChecklistItemComplete(w http.ResponseWriter, r *http.Request) {
 	h.setChecklistItemCompletion(w, r, true)
 }
 
-func (h Handler) HandlerChecklistItemReopen(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) HandlerChecklistItemReopen(w http.ResponseWriter, r *http.Request) {
 	h.setChecklistItemCompletion(w, r, false)
 }
 
-func (h Handler) HandlerChecklistReset(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) HandlerChecklistReset(w http.ResponseWriter, r *http.Request) {
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
@@ -1230,8 +1231,8 @@ func (h Handler) HandlerChecklistReset(w http.ResponseWriter, r *http.Request) {
 	)
 }
 
-func (h Handler) setChecklistItemCompletion(w http.ResponseWriter, r *http.Request, complete bool) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) setChecklistItemCompletion(w http.ResponseWriter, r *http.Request, complete bool) {
+	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return

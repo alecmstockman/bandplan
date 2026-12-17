@@ -1,6 +1,8 @@
-package handlers
+package bands
 
 import (
+	"bandplan/internal/auth"
+	"bandplan/internal/images"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
 	requestlog "bandplan/src/logging"
@@ -17,15 +19,15 @@ import (
 	"github.com/gorilla/csrf"
 )
 
-func (h Handler) HandlerBandEmailVerificationSent(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) EmailVerificationSent(w http.ResponseWriter, r *http.Request) {
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
 
 	bandID := strings.TrimSpace(r.URL.Query().Get("band-id"))
-	band, err := database.BandsTableGetBandByBandIDAndUserID(bandID, auth.User.UserID)
+	band, err := database.BandsTableGetBandByBandIDAndUserID(bandID, authCtx.User.UserID)
 	if errors.Is(err, sql.ErrNoRows) {
 		http.NotFound(w, r)
 		return
@@ -34,7 +36,7 @@ func (h Handler) HandlerBandEmailVerificationSent(w http.ResponseWriter, r *http
 		http.Error(w, "Unable to load band", http.StatusInternalServerError)
 		return
 	}
-	member, err := database.BandMembersTableGetMemberByID(auth.User.UserID, band.BandID)
+	member, err := database.BandMembersTableGetMemberByID(authCtx.User.UserID, band.BandID)
 	if err != nil {
 		http.Error(w, "Unable to verify band access", http.StatusInternalServerError)
 		return
@@ -51,13 +53,13 @@ func (h Handler) HandlerBandEmailVerificationSent(w http.ResponseWriter, r *http
 		Email:     band.EmailAddress,
 		Sent:      r.URL.Query().Get("delivery") != "failed",
 	}
-	if err := h.Tmpl.ExecuteTemplate(w, "band-email-verification-sent.html", data); err != nil {
+	if err := h.tmpl.ExecuteTemplate(w, "band-email-verification-sent.html", data); err != nil {
 		http.Error(w, "Unable to load page", http.StatusInternalServerError)
 	}
 }
 
-func (h Handler) HandlerBandEmailVerificationResend(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) EmailVerificationResend(w http.ResponseWriter, r *http.Request) {
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
@@ -69,7 +71,7 @@ func (h Handler) HandlerBandEmailVerificationResend(w http.ResponseWriter, r *ht
 		return
 	}
 	bandID := strings.TrimSpace(r.FormValue("band-id"))
-	band, err := database.BandsTableGetBandByBandIDAndUserID(bandID, auth.User.UserID)
+	band, err := database.BandsTableGetBandByBandIDAndUserID(bandID, authCtx.User.UserID)
 	if errors.Is(err, sql.ErrNoRows) {
 		http.NotFound(w, r)
 		return
@@ -78,7 +80,7 @@ func (h Handler) HandlerBandEmailVerificationResend(w http.ResponseWriter, r *ht
 		http.Error(w, "Unable to load band", http.StatusInternalServerError)
 		return
 	}
-	member, err := database.BandMembersTableGetMemberByID(auth.User.UserID, band.BandID)
+	member, err := database.BandMembersTableGetMemberByID(authCtx.User.UserID, band.BandID)
 	if err != nil {
 		http.Error(w, "Unable to verify band access", http.StatusInternalServerError)
 		return
@@ -88,7 +90,7 @@ func (h Handler) HandlerBandEmailVerificationResend(w http.ResponseWriter, r *ht
 		return
 	}
 
-	if err := h.Services.BandResendEmailVerification(r.Context(), band); err != nil {
+	if err := h.service.services.BandResendEmailVerification(r.Context(), band); err != nil {
 		slog.Error("unable to resend band email verification", "request_id", requestlog.GetRequestID(r.Context()), "band_id", band.BandID, "error", err)
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -96,17 +98,17 @@ func (h Handler) HandlerBandEmailVerificationResend(w http.ResponseWriter, r *ht
 	w.Write([]byte("* If the band email is unverified, a verification email will be sent *"))
 }
 
-func (h Handler) HandlerBandEmailVerificationPage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) EmailVerificationPage(w http.ResponseWriter, r *http.Request) {
 	data := models.BandVerificationPage{
 		CSRFToken: csrf.Token(r),
 		Token:     r.URL.Query().Get("token"),
 	}
-	if err := h.Tmpl.ExecuteTemplate(w, "band-email-verification.html", data); err != nil {
+	if err := h.tmpl.ExecuteTemplate(w, "band-email-verification.html", data); err != nil {
 		http.Error(w, "Unable to load page", http.StatusInternalServerError)
 	}
 }
 
-func (h Handler) HandlerBandEmailVerification(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) EmailVerification(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "Invalid form", http.StatusBadRequest)
@@ -126,18 +128,18 @@ func (h Handler) HandlerBandEmailVerification(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	if err := h.Tmpl.ExecuteTemplate(w, "band-email-verified.html", models.BandVerificationPage{BandID: bandID}); err != nil {
+	if err := h.tmpl.ExecuteTemplate(w, "band-email-verified.html", models.BandVerificationPage{BandID: bandID}); err != nil {
 		http.Error(w, "Unable to load page", http.StatusInternalServerError)
 	}
 }
 
-func (h Handler) HandlerBandImageAdd(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) ImageAdd(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -167,7 +169,7 @@ func (h Handler) HandlerBandImageAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	band, err := database.BandsTableGetBandByBandIDAndUserID(bandID, auth.User.UserID)
+	band, err := database.BandsTableGetBandByBandIDAndUserID(bandID, authCtx.User.UserID)
 	if errors.Is(err, sql.ErrNoRows) {
 		http.NotFound(w, r)
 		return
@@ -176,7 +178,7 @@ func (h Handler) HandlerBandImageAdd(w http.ResponseWriter, r *http.Request) {
 		slog.Error(
 			"unable to load band for profile image upload",
 			"request_id", requestlog.GetRequestID(r.Context()),
-			"user_id", auth.User.UserID,
+			"user_id", authCtx.User.UserID,
 			"band_id", bandID,
 			"error", err,
 		)
@@ -184,12 +186,12 @@ func (h Handler) HandlerBandImageAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	member, err := database.BandMembersTableGetMemberByID(auth.User.UserID, band.BandID)
+	member, err := database.BandMembersTableGetMemberByID(authCtx.User.UserID, band.BandID)
 	if err != nil {
 		slog.Error(
 			"unable to load band admin status",
 			"request_id", requestlog.GetRequestID(r.Context()),
-			"user_id", auth.User.UserID,
+			"user_id", authCtx.User.UserID,
 			"band_id", band.BandID,
 			"error", err,
 		)
@@ -213,7 +215,7 @@ func (h Handler) HandlerBandImageAdd(w http.ResponseWriter, r *http.Request) {
 	defer file.Close()
 
 	imageID := uuid.NewString()
-	browserPath, err := h.Services.ServiceSaveBandImageVersions(r.Context(), file, imageID, band.Slug)
+	browserPath, err := h.service.services.ServiceSaveBandImageVersions(r.Context(), file, imageID, band.Slug)
 	if err != nil {
 		slog.Error(
 			"unable to save band profile images",
@@ -221,7 +223,7 @@ func (h Handler) HandlerBandImageAdd(w http.ResponseWriter, r *http.Request) {
 			"band_id", band.BandID,
 			"error", err,
 		)
-		writeImageUploadError(w, err)
+		images.WriteUploadError(w, err)
 		return
 	}
 
@@ -237,7 +239,7 @@ func (h Handler) HandlerBandImageAdd(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if band.ProfileImageID != "" {
-		if err := h.Services.ServiceDeleteBandImageVersions(r.Context(), band.ProfileImageID, band.Slug); err != nil {
+		if err := h.service.services.ServiceDeleteBandImageVersions(r.Context(), band.ProfileImageID, band.Slug); err != nil {
 			slog.Warn(
 				"unable to delete old band profile images",
 				"request_id", requestlog.GetRequestID(r.Context()),
@@ -251,9 +253,9 @@ func (h Handler) HandlerBandImageAdd(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/band?band-id="+url.QueryEscape(band.BandID), http.StatusSeeOther)
 }
 
-func (h Handler) HandlerBandTempArt(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) TempArtUpload(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -264,12 +266,12 @@ func (h Handler) HandlerBandTempArt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !auth.User.Permissions.EditBand {
+	if !authCtx.User.Permissions.EditBand {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
-	band := auth.CurrentBand
+	band := authCtx.CurrentBand
 
 	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
 
@@ -297,7 +299,7 @@ func (h Handler) HandlerBandTempArt(w http.ResponseWriter, r *http.Request) {
 
 		imageID = uuid.New().String()
 
-		previewURL, err = h.Services.ServiceSaveTempImage(r.Context(), file, imageID, band.Slug, "setlist")
+		previewURL, err = h.service.services.ServiceSaveTempImage(r.Context(), file, imageID, band.Slug, "setlist")
 		if err != nil {
 			slog.Error(
 				"unable to save temp image",
@@ -305,7 +307,7 @@ func (h Handler) HandlerBandTempArt(w http.ResponseWriter, r *http.Request) {
 				"path", r.URL.Path,
 				"error", err,
 			)
-			writeImageUploadError(w, err)
+			images.WriteUploadError(w, err)
 			return
 		}
 	}
@@ -315,7 +317,7 @@ func (h Handler) HandlerBandTempArt(w http.ResponseWriter, r *http.Request) {
 		PreviewURL: previewURL,
 	}
 
-	err = h.Tmpl.ExecuteTemplate(w, "setlist_artwork_preview", data)
+	err = h.tmpl.ExecuteTemplate(w, "setlist_artwork_preview", data)
 	if err != nil {
 		http.Error(w, "Unable to render preview", http.StatusInternalServerError)
 		return
@@ -323,9 +325,9 @@ func (h Handler) HandlerBandTempArt(w http.ResponseWriter, r *http.Request) {
 
 }
 
-func (h Handler) HandlerBandTempArtDelete(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) TempArtDelete(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -335,7 +337,7 @@ func (h Handler) HandlerBandTempArtDelete(w http.ResponseWriter, r *http.Request
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
-	if !auth.User.Permissions.EditBand {
+	if !authCtx.User.Permissions.EditBand {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
