@@ -41,26 +41,6 @@ const insertBandMemberWithFullPermissions = `
 	)
 `
 
-func BandMembersCreateMember(bandID string, userID string) error {
-
-	query := `
-	INSERT INTO band_members(
-		band_id,
-		user_id
-	) VALUES ($1, $2)
-	`
-	_, err := DB.Exec(
-		query,
-		bandID,
-		userID,
-	)
-	if err != nil {
-		return fmt.Errorf("BandMembersCreateMember - create member:  %w", err)
-	}
-
-	return nil
-}
-
 func BandMembersJoinWithAccessCode(ctx context.Context, userID, sessionToken, accessCodeHash string) (string, error) {
 	tx, err := DB.BeginTx(ctx, nil)
 	if err != nil {
@@ -248,26 +228,6 @@ func BandMembersGetMemberNameAndID(userID, bandID string) ([]models.User, error)
 	}
 
 	return members, nil
-}
-
-func BandMembersGetAdminStatus(userID, bandID string) (bool, error) {
-
-	query := `
-		SELECT is_admin
-		FROM band_members
-		WHERE user_id = $1
-			AND band_id = $2
-	`
-
-	var isAdmin bool
-
-	err := DB.QueryRow(query, userID, bandID).Scan(&isAdmin)
-
-	if err != nil {
-		return false, fmt.Errorf("BandMembersGetAdminStatus - get admin status:  %w", err)
-	}
-
-	return isAdmin, nil
 }
 
 func BandMembersTableGetMemberByID(userID, bandID string) (models.UserPermissions, error) {

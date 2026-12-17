@@ -15,10 +15,6 @@ type Goal struct {
 	Position int
 	Body     string
 
-	song_id    *string
-	setlist_id *string
-	event_id   *string
-
 	AssignedTo  *string
 	IsComplete  bool
 	CompletedAt *time.Time
@@ -39,10 +35,6 @@ type GoalsList struct {
 	Name        string
 	Description string
 	Items       []Goal
-
-	song_id    *string
-	setlist_id *string
-	event_id   *string
 
 	AssignedTo  *string
 	IsComplete  bool

@@ -1,9 +1,10 @@
-package handlers
+package setlists
 
 import (
+	"bandplan/internal/auth"
+	requestlog "bandplan/internal/logging"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
-	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
 	"database/sql"
 	"errors"
@@ -17,7 +18,7 @@ import (
 	"github.com/gorilla/csrf"
 )
 
-func (h Handler) HandlerTransitionPage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) TransitionPage(w http.ResponseWriter, r *http.Request) {
 
 	transitionID := r.URL.Query().Get("transition-id")
 	setlistID := r.URL.Query().Get("setlist-id")
@@ -27,7 +28,7 @@ func (h Handler) HandlerTransitionPage(w http.ResponseWriter, r *http.Request) {
 		backURL = "/setlist?setlist-id=" + url.QueryEscape(setlistID)
 	}
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -38,8 +39,8 @@ func (h Handler) HandlerTransitionPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
 	transition, err := database.TransitionsTableGetTransitionByID(transitionID, band.BandID, user.UserID)
 	if err != nil {
@@ -59,7 +60,7 @@ func (h Handler) HandlerTransitionPage(w http.ResponseWriter, r *http.Request) {
 		Transition: transition,
 	}
 
-	err = h.Tmpl.ExecuteTemplate(w, "transition.html", data)
+	err = h.tmpl.ExecuteTemplate(w, "transition.html", data)
 	if err != nil {
 		slog.Error("unable to execute transition.html",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -72,16 +73,16 @@ func (h Handler) HandlerTransitionPage(w http.ResponseWriter, r *http.Request) {
 	return
 }
 
-func (h Handler) HandlerTransitionLyrics(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) TransitionLyrics(w http.ResponseWriter, r *http.Request) {
 	h.handlerTransitionTextPage(w, r, "Lyrics")
 }
 
-func (h Handler) HandlerTransitionNotes(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) TransitionNotes(w http.ResponseWriter, r *http.Request) {
 	h.handlerTransitionTextPage(w, r, "Notes")
 }
 
-func (h Handler) handlerTransitionTextPage(w http.ResponseWriter, r *http.Request, label string) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) handlerTransitionTextPage(w http.ResponseWriter, r *http.Request, label string) {
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error("unable to load auth context",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -97,7 +98,7 @@ func (h Handler) handlerTransitionTextPage(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	transition, err := database.TransitionsTableGetTransitionByID(transitionID, auth.CurrentBand.BandID, auth.User.UserID)
+	transition, err := database.TransitionsTableGetTransitionByID(transitionID, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			http.NotFound(w, r)
@@ -124,13 +125,13 @@ func (h Handler) handlerTransitionTextPage(w http.ResponseWriter, r *http.Reques
 		TransitionPageData: models.TransitionPageData{
 			SetlistID:  setlistID,
 			BackURL:    "/transition?" + params.Encode(),
-			User:       auth.User,
-			Band:       auth.CurrentBand,
+			User:       authCtx.User,
+			Band:       authCtx.CurrentBand,
 			Transition: transition,
 		},
 		Label: label,
 	}
-	if err := h.Tmpl.ExecuteTemplate(w, "transition-text.html", data); err != nil {
+	if err := h.tmpl.ExecuteTemplate(w, "transition-text.html", data); err != nil {
 		slog.Error("unable to render transition text",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"transition_id", transitionID,
@@ -140,9 +141,9 @@ func (h Handler) handlerTransitionTextPage(w http.ResponseWriter, r *http.Reques
 	}
 }
 
-func (h Handler) HandlerTransitionCreatePage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) TransitionCreate(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -153,13 +154,13 @@ func (h Handler) HandlerTransitionCreatePage(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	if !auth.User.Permissions.EditSetlists {
+	if !authCtx.User.Permissions.EditSetlists {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 	setlistID := r.URL.Query().Get("setlist-id")
 
 	data := models.TransitionCreateData{
@@ -169,7 +170,7 @@ func (h Handler) HandlerTransitionCreatePage(w http.ResponseWriter, r *http.Requ
 		SetlistID: setlistID,
 	}
 
-	err = h.Tmpl.ExecuteTemplate(w, "transition-create.html", data)
+	err = h.tmpl.ExecuteTemplate(w, "transition-create.html", data)
 	if err != nil {
 		slog.Error("unable to execute transition-create.html",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -180,9 +181,9 @@ func (h Handler) HandlerTransitionCreatePage(w http.ResponseWriter, r *http.Requ
 	}
 }
 
-func (h Handler) HandlerTransitionSave(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) TransitionSave(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -193,13 +194,13 @@ func (h Handler) HandlerTransitionSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !auth.User.Permissions.EditSetlists {
+	if !authCtx.User.Permissions.EditSetlists {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 	setlistID := r.FormValue("setlist_id")
 
 	title := strings.TrimSpace(r.FormValue("transition-title"))
@@ -299,9 +300,9 @@ func (h Handler) HandlerTransitionSave(w http.ResponseWriter, r *http.Request) {
 	return
 }
 
-func (h Handler) HandlerDeleteTransition(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) TransitionDelete(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -312,7 +313,7 @@ func (h Handler) HandlerDeleteTransition(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	if !auth.User.Permissions.EditSetlists {
+	if !authCtx.User.Permissions.EditSetlists {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
@@ -344,15 +345,15 @@ func (h Handler) HandlerDeleteTransition(w http.ResponseWriter, r *http.Request)
 		transitionID,
 		position,
 		setlistID,
-		auth.CurrentBand.BandID,
-		auth.User.UserID,
+		authCtx.CurrentBand.BandID,
+		authCtx.User.UserID,
 	)
 	if err != nil {
 		slog.Error("unable to remove transition from setlist",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"transition_id", transitionID,
 			"setlist_id", setlistID,
-			"band_id", auth.CurrentBand.BandID,
+			"band_id", authCtx.CurrentBand.BandID,
 			"position", position,
 			"error", err,
 		)
@@ -365,7 +366,7 @@ func (h Handler) HandlerDeleteTransition(w http.ResponseWriter, r *http.Request)
 	return
 }
 
-func (h Handler) HandlerTransitionEditPage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) TransitionEdit(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method != http.MethodGet {
 		w.Header().Set("Allow", http.MethodGet)
@@ -373,7 +374,7 @@ func (h Handler) HandlerTransitionEditPage(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -384,13 +385,13 @@ func (h Handler) HandlerTransitionEditPage(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	if !auth.User.Permissions.EditSetlists {
+	if !authCtx.User.Permissions.EditSetlists {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 	transitionID := strings.TrimSpace(r.URL.Query().Get("transition-id"))
 	if transitionID == "" {
 		http.Error(w, "Missing transition ID", http.StatusBadRequest)
@@ -429,7 +430,7 @@ func (h Handler) HandlerTransitionEditPage(w http.ResponseWriter, r *http.Reques
 		Transition: transition,
 	}
 
-	err = h.Tmpl.ExecuteTemplate(w, "transition-edit.html", data)
+	err = h.tmpl.ExecuteTemplate(w, "transition-edit.html", data)
 	if err != nil {
 		slog.Error("unable to execute transition-edit.html",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -440,7 +441,7 @@ func (h Handler) HandlerTransitionEditPage(w http.ResponseWriter, r *http.Reques
 	}
 }
 
-func (h Handler) HandlerTransitionUpdate(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) TransitionUpdate(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", http.MethodPost)
@@ -448,7 +449,7 @@ func (h Handler) HandlerTransitionUpdate(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -459,7 +460,7 @@ func (h Handler) HandlerTransitionUpdate(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	if !auth.User.Permissions.EditSetlists {
+	if !authCtx.User.Permissions.EditSetlists {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
@@ -472,8 +473,8 @@ func (h Handler) HandlerTransitionUpdate(w http.ResponseWriter, r *http.Request)
 
 	existingTransition, err := database.TransitionsTableGetTransitionByID(
 		transitionID,
-		auth.CurrentBand.BandID,
-		auth.User.UserID,
+		authCtx.CurrentBand.BandID,
+		authCtx.User.UserID,
 	)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -483,7 +484,7 @@ func (h Handler) HandlerTransitionUpdate(w http.ResponseWriter, r *http.Request)
 		slog.Error("unable to load transition for update",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"transition_id", transitionID,
-			"band_id", auth.CurrentBand.BandID,
+			"band_id", authCtx.CurrentBand.BandID,
 			"error", err,
 		)
 		http.Error(w, "Unable to get transition", http.StatusInternalServerError)
@@ -530,7 +531,7 @@ func (h Handler) HandlerTransitionUpdate(w http.ResponseWriter, r *http.Request)
 
 	transition := models.Transition{
 		TransitionID: transitionID,
-		BandID:       auth.CurrentBand.BandID,
+		BandID:       authCtx.CurrentBand.BandID,
 		Title:        title,
 		Slug:         slug,
 
@@ -545,19 +546,19 @@ func (h Handler) HandlerTransitionUpdate(w http.ResponseWriter, r *http.Request)
 		LinkOne:   strings.TrimSpace(r.FormValue("link-one")),
 		Lyrics:    r.FormValue("lyrics"),
 		Notes:     r.FormValue("notes"),
-		UpdatedBy: auth.User.UserID,
+		UpdatedBy: authCtx.User.UserID,
 	}
 
 	updated, err := database.TransitionsTableUpdateTransition(
 		transition,
-		auth.CurrentBand.BandID,
-		auth.User.UserID,
+		authCtx.CurrentBand.BandID,
+		authCtx.User.UserID,
 	)
 	if err != nil {
 		slog.Error("unable to update transition",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"transition_id", transitionID,
-			"band_id", auth.CurrentBand.BandID,
+			"band_id", authCtx.CurrentBand.BandID,
 			"error", err,
 		)
 		http.Error(w, "Unable to update transition", http.StatusInternalServerError)

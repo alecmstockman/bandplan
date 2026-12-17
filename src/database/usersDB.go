@@ -262,32 +262,6 @@ func UsersTableCheckEmailVerification(userID string) (bool, error) {
 	return verified, nil
 }
 
-func UsersTableVerifyEmail(userID string) error {
-	query := `
-		UPDATE users
-		SET
-			is_email_verified = TRUE,
-			email_verified_at = COALESCE(email_verified_at, CURRENT_TIMESTAMP),
-			updated_at = CURRENT_TIMESTAMP
-		WHERE user_id = $1
-	`
-
-	result, err := DB.Exec(query, userID)
-	if err != nil {
-		return fmt.Errorf("UsersTableVerifyEmail - verify email:  %w", err)
-	}
-
-	rowsAffected, err := result.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("UsersTableVerifyEmail - count updated users:  %w", err)
-	}
-	if rowsAffected == 0 {
-		return sql.ErrNoRows
-	}
-
-	return nil
-}
-
 func UsersTableGetUsersByBand(bandID string) ([]models.User, error) {
 
 	query := `

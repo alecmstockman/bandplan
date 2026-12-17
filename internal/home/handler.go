@@ -2,7 +2,7 @@ package home
 
 import (
 	"bandplan/internal/auth"
-	requestlog "bandplan/src/logging"
+	requestlog "bandplan/internal/logging"
 	"html/template"
 	"log"
 	"log/slog"

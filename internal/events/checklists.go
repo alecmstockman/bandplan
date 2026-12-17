@@ -1,6 +1,8 @@
-package handlers
+package events
 
 import (
+	"bandplan/internal/auth"
+	requestlog "bandplan/internal/logging"
 	"bandplan/src/database"
 	"bandplan/src/models"
 	"database/sql"
@@ -12,42 +14,31 @@ import (
 	"unicode/utf8"
 )
 
-func readEventChecklistTemplates(r *http.Request) []models.EventChecklistTemplate {
-	attachments := []models.EventChecklistTemplate{}
-	names := r.PostForm["event-checklist-name"]
-	for i, id := range r.PostForm["event-checklist-template"] {
-		id = strings.TrimSpace(id)
-		if id == "" {
-			continue
-		}
-		attachment := models.EventChecklistTemplate{TemplateID: id}
-		if i < len(names) {
-			attachment.Name = strings.TrimSpace(names[i])
-		}
-		attachments = append(attachments, attachment)
-	}
-	return attachments
-}
-
-func (h Handler) HandlerEventChecklistAdd(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) HandlerEventChecklistAdd(w http.ResponseWriter, r *http.Request) {
 	h.handleEventChecklistAction(w, r, "add")
 }
 
-func (h Handler) HandlerEventChecklistDelete(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) HandlerEventChecklistDelete(w http.ResponseWriter, r *http.Request) {
 	h.handleEventChecklistAction(w, r, "delete")
 }
 
-func (h Handler) HandlerEventChecklistTemplateRemove(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) HandlerEventChecklistTemplateRemove(w http.ResponseWriter, r *http.Request) {
 	h.handleEventChecklistAction(w, r, "remove-template")
 }
 
-func (h Handler) handleEventChecklistAction(w http.ResponseWriter, r *http.Request, action string) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) handleEventChecklistAction(w http.ResponseWriter, r *http.Request, action string) {
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
+		slog.Error(
+			"unable to load auth context",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
-	permissions := auth.User.Permissions
+
+	permissions := authCtx.User.Permissions
 	if !permissions.EditEvents ||
 		(action == "add" && !permissions.CreateTodos) ||
 		(action == "delete" && !permissions.DeleteTodos) ||
@@ -83,12 +74,12 @@ func (h Handler) handleEventChecklistAction(w http.ResponseWriter, r *http.Reque
 			http.Error(w, "Choose a template and a name of at most 120 characters", http.StatusBadRequest)
 			return
 		}
-		err = database.EventChecklistsAdd(r.Context(), eventID, auth.CurrentBand.BandID, auth.User.UserID, attachment, scope)
+		err = database.EventChecklistsAdd(r.Context(), eventID, authCtx.CurrentBand.BandID, authCtx.User.UserID, attachment, scope)
 	case "delete":
-		err = database.EventChecklistDelete(r.Context(), eventID, strings.TrimSpace(r.PostForm.Get("checklist-id")), auth.CurrentBand.BandID)
+		err = database.EventChecklistDelete(r.Context(), eventID, strings.TrimSpace(r.PostForm.Get("checklist-id")), authCtx.CurrentBand.BandID)
 	case "remove-template":
 		err = database.EventSeriesChecklistTemplateRemove(r.Context(), eventID,
-			strings.TrimSpace(r.PostForm.Get("attachment-id")), auth.CurrentBand.BandID, scope)
+			strings.TrimSpace(r.PostForm.Get("attachment-id")), authCtx.CurrentBand.BandID, scope)
 	}
 	if errors.Is(err, sql.ErrNoRows) {
 		http.NotFound(w, r)
@@ -103,7 +94,12 @@ func (h Handler) handleEventChecklistAction(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	if err != nil {
-		slog.Error("unable to update event checklists", "event_id", eventID, "action", action, "error", err)
+		slog.Error(
+			"unable to update event checklists",
+			"event_id", eventID,
+			"action", action,
+			"error", err,
+		)
 		http.Error(w, "Unable to update event checklists", http.StatusInternalServerError)
 		return
 	}

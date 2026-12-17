@@ -132,10 +132,6 @@ func transitionsTableCreateTransition(q queryRower, transition models.Transition
 	return newTransition, nil
 }
 
-func TransitionsTableCreateTransition(transition models.Transition, bandID, userID string) (models.Transition, error) {
-	return transitionsTableCreateTransition(DB, transition, bandID, userID)
-}
-
 func TransitionsTableCreateAndAttachTransition(transition models.Transition, setlistID, bandID, userID string) (models.Transition, error) {
 	tx, err := DB.Begin()
 	if err != nil {
@@ -168,30 +164,6 @@ func TransitionsTableCreateAndAttachTransition(transition models.Transition, set
 	}
 
 	return newTransition, nil
-}
-
-func TransitionsTableDeleteTransition(transitionID, bandID, userID string) (bool, error) {
-
-	query := `
-	DELETE FROM transitions
-	WHERE transition_id = $1
-		AND band_id = $2
-		AND EXISTS (
-			SELECT 1
-			FROM band_members bm
-			WHERE bm.band_id = transitions.band_id
-				AND bm.user_id = $3
-		)
-	`
-	result, err := DB.Exec(query, transitionID, bandID, userID)
-	if err != nil {
-		return false, fmt.Errorf("TransitionsTableDeleteTransition - delete transition:  %w", err)
-	}
-	rowsAffected, err := result.RowsAffected()
-	if err != nil {
-		return false, fmt.Errorf("TransitionsTableDeleteTransition - confirm transition deletion:  %w", err)
-	}
-	return rowsAffected == 1, nil
 }
 
 func TransitionsTableGetTransitionByID(transitionID, bandID, userID string) (models.Transition, error) {

@@ -3,7 +3,6 @@ package helpers
 import (
 	"bandplan/src/database"
 	"bandplan/src/models"
-	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
@@ -23,11 +22,6 @@ import (
 )
 
 var ErrNoBand = errors.New("authenticated user has no band")
-
-func UserCurrentBandValidation(ctx context.Context, tokenHash, bandID string) (models.User, models.Band, error) {
-
-	return models.User{}, models.Band{}, nil
-}
 
 func HelperGetAuthenticatedUserAndBand(r *http.Request) (models.User, models.Band, error) {
 

@@ -22,7 +22,10 @@ func Run(ctx context.Context) {
 			return
 		case <-ticker.C:
 			if err := processDueReminders(ctx); err != nil {
-				slog.Error("process due reminders", "error", err)
+				slog.Error(
+					"process due reminders",
+					"error", err,
+				)
 			}
 		}
 	}

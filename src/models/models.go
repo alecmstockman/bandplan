@@ -214,12 +214,6 @@ type Band struct {
 	UpdatedBy string
 }
 
-type AuthContext struct {
-	User        User
-	CurrentBand Band
-	Session     Session
-}
-
 type CreateSessionParams struct {
 	UserID    string
 	BandID    *string
@@ -234,10 +228,6 @@ type Session struct {
 	Token     string
 	CreatedAt time.Time
 	ExpiresAt time.Time
-}
-
-type ToastData struct {
-	Body string
 }
 
 type CalendarPageData struct {

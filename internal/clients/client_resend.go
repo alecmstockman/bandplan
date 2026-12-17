@@ -18,26 +18,6 @@ import (
 	"github.com/resend/resend-go/v4"
 )
 
-func SendTestEmail() error {
-	client := resend.NewClient(os.Getenv("RESEND_API_KEY"))
-
-	sent, err := client.Emails.Send(&resend.SendEmailRequest{
-		From:    os.Getenv("EMAIL_FROM"),
-		To:      []string{"bandplanapp@gmail.com"},
-		Subject: "BandPlan email test",
-		Html:    "<p>Email sending is working!</p>",
-	})
-	if err != nil {
-		return err
-	}
-
-	slog.Info("email sent",
-		"email_id", sent.Id,
-		"email_type", "test",
-	)
-	return nil
-}
-
 func SendTestVerificationEmail() error {
 	client := resend.NewClient(os.Getenv("RESEND_API_KEY"))
 

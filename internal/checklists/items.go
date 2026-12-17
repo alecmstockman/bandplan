@@ -95,7 +95,10 @@ func (h *Handler) ItemAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		slog.Error("unable to create checklist item", "error", err)
+		slog.Error(
+			"unable to create checklist item",
+			"error", err,
+		)
 		http.Error(w, "Unable to create checklist item", http.StatusInternalServerError)
 		return
 	}
@@ -169,7 +172,10 @@ func (h *Handler) ItemEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.tmpl.ExecuteTemplate(w, "checklist_item_edit", data); err != nil {
-		slog.Error("unable to render checklist item edit", "error", err)
+		slog.Error(
+			"unable to render checklist item edit",
+			"error", err,
+		)
 	}
 }
 
@@ -278,7 +284,10 @@ func (h *Handler) ItemUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		slog.Error("unable to update checklist item", "error", err)
+		slog.Error(
+			"unable to update checklist item",
+			"error", err,
+		)
 		http.Error(w, "Unable to update checklist item", http.StatusInternalServerError)
 		return
 	}
@@ -296,7 +305,10 @@ func (h *Handler) ItemUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.tmpl.ExecuteTemplate(w, "checklist_item_update", data); err != nil {
-		slog.Error("unable to render updated checklist item", "error", err)
+		slog.Error(
+			"unable to render updated checklist item",
+			"error", err,
+		)
 	}
 }
 

@@ -155,7 +155,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	var page bytes.Buffer
 	if err := h.tmpl.ExecuteTemplate(&page, "help.html", data); err != nil {
-		slog.Error("render help page", "error", err)
+		slog.Error(
+			"render help page",
+			"error", err,
+		)
 		http.Error(w, "Unable to load help", http.StatusInternalServerError)
 		return
 	}

@@ -62,11 +62,6 @@ type SongTextPageData struct {
 	Value     string
 }
 
-type ReorderRequest struct {
-	SetlistID string        `json:"setlistID"`
-	Order     []ReorderItem `json:"order"`
-}
-
 type ReorderItem struct {
 	ItemID   string `json:"itemID"`
 	Position int    `json:"position"`

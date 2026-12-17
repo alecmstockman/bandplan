@@ -7,6 +7,7 @@ import (
 	"bandplan/internal/calendar"
 	"bandplan/internal/chats"
 	"bandplan/internal/checklists"
+	"bandplan/internal/events"
 	"bandplan/internal/files"
 	"bandplan/internal/goals"
 	"bandplan/internal/health"
@@ -19,8 +20,10 @@ import (
 	"bandplan/internal/profile"
 	"bandplan/internal/promotion"
 	"bandplan/internal/reminders"
+	"bandplan/internal/setlists"
 	"bandplan/internal/settings"
 	"bandplan/internal/songs"
+	"bandplan/internal/storage"
 	"bandplan/internal/todos"
 	"bandplan/internal/websocket"
 	"bandplan/src/database"
@@ -29,7 +32,6 @@ import (
 	"bandplan/src/middleware"
 	"bandplan/src/realtime"
 	"bandplan/src/services"
-	"bandplan/src/storage"
 	"context"
 	"encoding/hex"
 	"errors"
@@ -136,14 +138,10 @@ func main() {
 	verificationService := accountverification.NewService(database.DB)
 
 	h := handlers.Handler{
-		DB:                  database.DB,
 		Tmpl:                tmpl,
-		Storage:             r2Storage,
-		Hub:                 hub,
 		AccountVerification: verificationService,
 		Services: &services.Service{
 			DB:                database.DB,
-			Storage:           r2Storage,
 			LoginEmailLimiter: loginEmailLimiter,
 			PushPresence:      hub.PushPresence,
 		},
@@ -250,7 +248,7 @@ func main() {
 	mux.HandleFunc("POST /email/verification", h.HandlerEmailVerification)
 	mux.HandleFunc("GET /email/verification/resend", h.HandlerEmailVerificationResendPage)
 	handleLimited(mux, "POST /email/verification/resend", h.HandlerEmailVerificationResend, verificationEmailLimiter)
-	bandsService := bands.NewService(h.Services)
+	bandsService := bands.NewService(h.Services, imageService)
 	bandsHandler := bands.NewHandler(tmpl, bandsService)
 	mux.HandleFunc("GET  /band/email/verification/page", bandsHandler.EmailVerificationPage)
 	mux.HandleFunc("POST /band/email/verification", bandsHandler.EmailVerification)
@@ -263,7 +261,7 @@ func main() {
 	websocketHandler := websocket.NewHandler(websocketService)
 	handleAuth(mux, "GET /ws/chat", websocketHandler.Chat)
 
-	chatsService := chats.NewService(h.Services)
+	chatsService := chats.NewService(imageService)
 	chatsHandler := chats.NewHandler(tmpl, chatsService)
 
 	handleAuth(mux, "GET  /chats", chatsHandler.ChatsPage)
@@ -288,7 +286,7 @@ func main() {
 	handleAuth(mux, "POST /chat/message/delete", chatsHandler.MessageDelete)
 
 	filesService := files.NewService(r2Storage)
-	songsService := songs.NewService(r2Storage, imageService, h.Services)
+	songsService := songs.NewService(r2Storage, imageService, h.Services, notificationService)
 	songsHandler := songs.NewHandler(tmpl, imageService, filesService, songsService)
 	handleAuth(mux, "GET  /songs", songsHandler.SongsPage)
 	handleAuth(mux, "GET  /song/create", songsHandler.Create)
@@ -313,90 +311,94 @@ func main() {
 	handleAuth(mux, "POST /song/chart/upload", songsHandler.ChartUpload)
 	handleAuth(mux, "POST /song/chart/delete", songsHandler.ChartDelte)
 
-	handleAuth(mux, "GET  /setlists", h.HandlerSetlistsPage)
-	handleAuth(mux, "GET  /setlists/add", h.HandlerSetlistsAddPage)
-	handleAuth(mux, "POST /setlists/temp-art/add", h.HandlerSetlistsTempArt)
-	handleAuth(mux, "DELETE /setlists/temp-art/delete", h.HandlerSetlistsTempArtDelete)
-	handleAuth(mux, "POST /setlists/create", h.HandlerSetlistsCreate)
-	handleAuth(mux, "POST /setlists/delete", h.HandlerSetlistsDelete)
-	handleAuth(mux, "GET  /setlist", h.HandlerSetlistPage)
-	handleAuth(mux, "GET  /setlist/info", h.HandlerSetlistInfoPage)
-	handleAuth(mux, "GET  /setlist/info/notes/edit", h.HandlerSetlistInfoEditNotes)
-	handleAuth(mux, "POST /setlist/info/notes/save", h.HandlerSetlistInfoSaveNotes)
-	handleAuth(mux, "POST /setlist/add", h.HandlerSetlistAddSong)
-	handleAuth(mux, "GET  /setlist/edit", h.HandlerSetlistEditPage)
-	handleAuth(mux, "POST /setlist/update", h.HandlerSetlistUpdate)
-	handleAuth(mux, "POST /setlist/delete", h.HandlerSetlistDeleteSong)
-	handleAuth(mux, "POST /setlist/transition/delete", h.HandlerSetlistDeleteTransition)
+	setlistsService := setlists.NewService(notificationService, imageService, hub)
+	setlistsHandler := setlists.NewHandler(tmpl, setlistsService)
+	handleAuth(mux, "GET  /setlists", setlistsHandler.SetlistsPage)
+	handleAuth(mux, "GET  /setlists/add", setlistsHandler.SetlistsAdd)
+	handleAuth(mux, "POST /setlists/temp-art/add", setlistsHandler.SetlistTempArt)
+	handleAuth(mux, "DELETE /setlists/temp-art/delete", setlistsHandler.SetlistTempArtDelete)
+	handleAuth(mux, "POST /setlists/create", setlistsHandler.Create)
+	handleAuth(mux, "POST /setlists/delete", setlistsHandler.Delete)
+	handleAuth(mux, "GET  /setlist", setlistsHandler.Page)
+	handleAuth(mux, "GET  /setlist/info", setlistsHandler.Info)
+	handleAuth(mux, "GET  /setlist/info/notes/edit", setlistsHandler.InfoNotesEdit)
+	handleAuth(mux, "POST /setlist/info/notes/save", setlistsHandler.InfoNotesSave)
+	handleAuth(mux, "POST /setlist/add", setlistsHandler.SongAdd)
+	handleAuth(mux, "GET  /setlist/edit", setlistsHandler.Edit)
+	handleAuth(mux, "POST /setlist/update", setlistsHandler.Update)
+	handleAuth(mux, "POST /setlist/delete", setlistsHandler.RemoveSong)
+	handleAuth(mux, "POST /setlist/transition/delete", setlistsHandler.RemoveTransition)
 
-	handleAuth(mux, "GET /setlist/add/songs", h.HandlerSetlistAddSongs)
-	handleAuth(mux, "POST /setlist/add/songs/save", h.HandlerSetlistAddSongsSave)
+	handleAuth(mux, "GET /setlist/add/songs", setlistsHandler.SongsAddPage)
+	handleAuth(mux, "POST /setlist/add/songs/save", setlistsHandler.SongsAdd)
 
-	handleAuth(mux, "GET  /setlist/songs", h.HandlerSetlistSongs)
-	handleAuth(mux, "GET  /setlist/transitions", h.HandlerSetlistTransitions)
-	handleAuth(mux, "GET  /setlist/breaks", h.HandlerSetlistBreaks)
-	handleAuth(mux, "GET  /setlist/items", h.HandlerSetlistItems)
-	handleAuth(mux, "POST /setlist/delete/song", h.HandlerSetlistDeleteSong)
-	handleAuth(mux, "POST /setlist/delete/transition", h.HandlerSetlistDeleteTransition)
-	handleAuth(mux, "POST /setlist/delete/break", h.HandlerSetlistDeleteBreak)
-	handleAuth(mux, "POST /setlist/dublicate", h.HandlerSetlistDuplicate)
-	handleAuth(mux, "GET  /setlist/reorder", h.HandlerSetlistReorder)
-	handleAuth(mux, "POST /setlist/reorder/save", h.HandlerSetlistReorderSave)
-	handleAuth(mux, "GET  /setlist/time/songs", h.HandlerSetlistUpdateTimeButtonSongs)
-	handleAuth(mux, "GET  /setlist/time/transitions", h.HandlerSetlistUpdateTimeButtonTransitions)
-	handleAuth(mux, "GET  /setlist/time/breaks", h.HandlerSetlistUpdateTimeButtonBreaks)
-	handleAuth(mux, "GET  /setlist/time/items", h.HandlerSetlistUpdateTimeButtonItems)
-	handleAuth(mux, "GET  /setlist/share/email", h.HandlerSetlistShareEmailOptions)
-	handleAuth(mux, "POST /setlist/share/email", h.HandlerSetlistShareEmail)
-	handleAuth(mux, "GET  /setlist/notes", h.HandlerSetlistOpenNotesPage)
-	handleAuth(mux, "GET  /setlist/notes/edit", h.HandlerSetlistEditNotesPage)
-	handleAuth(mux, "POST /setlist/notes/save", h.HandlerSetlistSaveNotesPage)
-	handleAuth(mux, "GET  /setlist/item/edit", h.HandlerSetlistEditInfoCard)
-	handleAuth(mux, "POST /setlist/item/save", h.HandlerSetlistSaveInfoCard)
-	handleAuth(mux, "GET  /setlist/item/cancel", h.HandlerSetlistPopupInfoCard)
-	handleAuth(mux, "GET  /setlist/{id}/export/pdf", h.HandlerPrintSetist)
+	handleAuth(mux, "GET  /setlist/songs", setlistsHandler.SetlistSongs)
+	handleAuth(mux, "GET  /setlist/transitions", setlistsHandler.SetlistTransition)
+	handleAuth(mux, "GET  /setlist/breaks", setlistsHandler.SetlistBreaks)
+	handleAuth(mux, "GET  /setlist/items", setlistsHandler.SetlistItems)
+	handleAuth(mux, "POST /setlist/delete/song", setlistsHandler.RemoveSong)
+	handleAuth(mux, "POST /setlist/delete/transition", setlistsHandler.RemoveTransition)
+	handleAuth(mux, "POST /setlist/delete/break", setlistsHandler.RemoveBreak)
+	handleAuth(mux, "POST /setlist/dublicate", setlistsHandler.Duplicate)
+	handleAuth(mux, "GET  /setlist/reorder", setlistsHandler.Reorder)
+	handleAuth(mux, "POST /setlist/reorder/save", setlistsHandler.ReorderSave)
+	handleAuth(mux, "GET  /setlist/time/songs", setlistsHandler.SongsTime)
+	handleAuth(mux, "GET  /setlist/time/transitions", setlistsHandler.TransitionsTime)
+	handleAuth(mux, "GET  /setlist/time/breaks", setlistsHandler.BreaksTime)
+	handleAuth(mux, "GET  /setlist/time/items", setlistsHandler.ItemsTime)
+	handleAuth(mux, "GET  /setlist/share/email", setlistsHandler.ShareEmailOptions)
+	handleAuth(mux, "POST /setlist/share/email", setlistsHandler.ShareEmail)
+	handleAuth(mux, "GET  /setlist/notes", setlistsHandler.Notes)
+	handleAuth(mux, "GET  /setlist/notes/edit", setlistsHandler.NotesEdit)
+	handleAuth(mux, "POST /setlist/notes/save", setlistsHandler.NotesSave)
+	handleAuth(mux, "GET  /setlist/item/edit", setlistsHandler.ItemEdit)
+	handleAuth(mux, "POST /setlist/item/save", setlistsHandler.ItemSave)
+	handleAuth(mux, "GET  /setlist/item/cancel", setlistsHandler.ItemPopup)
+	handleAuth(mux, "GET  /setlist/{id}/export/pdf", setlistsHandler.ExportPDF)
 
-	handleAuth(mux, "GET  /transition", h.HandlerTransitionPage)
-	handleAuth(mux, "GET  /transition/lyrics", h.HandlerTransitionLyrics)
-	handleAuth(mux, "GET  /transition/notes", h.HandlerTransitionNotes)
-	handleAuth(mux, "GET  /transition/text/edit", h.HandlerTransitionTextEdit)
-	handleAuth(mux, "POST /transition/text/edit", h.HandlerTransitionTextEdit)
-	handleAuth(mux, "GET  /transition/create", h.HandlerTransitionCreatePage)
-	handleAuth(mux, "POST /transition/save", h.HandlerTransitionSave)
-	handleAuth(mux, "GET  /transition/edit", h.HandlerTransitionEditPage)
-	handleAuth(mux, "POST /transition/update", h.HandlerTransitionUpdate)
-	handleAuth(mux, "POST /transition/delete", h.HandlerDeleteTransition)
+	handleAuth(mux, "GET  /transition", setlistsHandler.TransitionPage)
+	handleAuth(mux, "GET  /transition/lyrics", setlistsHandler.TransitionLyrics)
+	handleAuth(mux, "GET  /transition/notes", setlistsHandler.TransitionNotes)
+	handleAuth(mux, "GET  /transition/text/edit", setlistsHandler.TransitionTextEdit)
+	handleAuth(mux, "POST /transition/text/edit", setlistsHandler.TransitionTextEdit)
+	handleAuth(mux, "GET  /transition/create", setlistsHandler.TransitionCreate)
+	handleAuth(mux, "POST /transition/save", setlistsHandler.TransitionSave)
+	handleAuth(mux, "GET  /transition/edit", setlistsHandler.TransitionEdit)
+	handleAuth(mux, "POST /transition/update", setlistsHandler.TransitionUpdate)
+	handleAuth(mux, "POST /transition/delete", setlistsHandler.TransitionDelete)
 
-	handleAuth(mux, "GET  /break", h.HandlerBreakPage)
-	handleAuth(mux, "GET  /break/notes", h.HandlerBreakNotes)
-	handleAuth(mux, "GET  /break/notes/edit", h.HandlerBreakNotesEdit)
-	handleAuth(mux, "POST /break/notes/edit", h.HandlerBreakNotesEdit)
-	handleAuth(mux, "GET  /break/create", h.HandlerBreakCreatePage)
-	handleAuth(mux, "POST /break/save", h.HandlerBreakSave)
-	handleAuth(mux, "GET  /break/edit", h.HandlerBreakEditPage)
-	handleAuth(mux, "POST /break/update", h.HandlerBreakUpdate)
-	handleAuth(mux, "POST /break/delete", h.HandlerDeleteBreak)
+	handleAuth(mux, "GET  /break", setlistsHandler.BreakPage)
+	handleAuth(mux, "GET  /break/notes", setlistsHandler.BreakNotes)
+	handleAuth(mux, "GET  /break/notes/edit", setlistsHandler.BreakNotesEdit)
+	handleAuth(mux, "POST /break/notes/edit", setlistsHandler.BreakNotesEdit)
+	handleAuth(mux, "GET  /break/create", setlistsHandler.BreakCreate)
+	handleAuth(mux, "POST /break/save", setlistsHandler.BreakSave)
+	handleAuth(mux, "GET  /break/edit", setlistsHandler.BreakEdit)
+	handleAuth(mux, "POST /break/update", setlistsHandler.BreakUpdate)
+	handleAuth(mux, "POST /break/delete", setlistsHandler.BreakDelete)
 
-	handleAuth(mux, "GET  /events", h.HandlerEventsPage)
-	handleAuth(mux, "GET  /events/create", h.HandlerEventCreate)
-	handleAuth(mux, "POST /events/save", h.HandlerEventSave)
-	handleAuth(mux, "GET  /event", h.HandlerEventPage)
-	handleAuth(mux, "GET  /event/notes", h.HandlerEventNotes)
-	handleAuth(mux, "GET  /event/notes/edit", h.HandlerEventNotesEdit)
-	handleAuth(mux, "POST /event/notes/update", h.HandlerEventNotesUpdate)
-	handleAuth(mux, "GET  /event/edit", h.HandlerEventEdit)
-	handleAuth(mux, "POST /event/update", h.HandlerEventUpdate)
-	handleAuth(mux, "POST /event/checklists/add", h.HandlerEventChecklistAdd)
-	handleAuth(mux, "POST /event/checklists/delete", h.HandlerEventChecklistDelete)
-	handleAuth(mux, "POST /event/checklists/template/remove", h.HandlerEventChecklistTemplateRemove)
-	handleAuth(mux, "POST /event/attendance", h.HandlerEventAttendanceUpdate)
-	handleAuth(mux, "POST /event/delete", h.HandlerEventDelete)
-	handleAuth(mux, "POST /event/delete/series/future", h.HandlerEventDeleteSeriesFuture)
-	handleAuth(mux, "POST /event/delete/series/all", h.HandlerEventDeleteSeriesAll)
-	handleAuth(mux, "POST /event/temp-art/add", h.HandlerEventTempArt)
-	handleAuth(mux, "DELETE /event/temp-art/delete", h.HandlerEventTempArtDelete)
-	handleAuth(mux, "GET  /event/share/email", h.HandlerEventShareEmailOptions)
-	handleAuth(mux, "POST /event/share/email", h.HandlerEventShareEmail)
+	eventsService := events.NewService(r2Storage, imageService, h.Services, notificationService, hub)
+	eventsHandler := events.NewHandler(tmpl, imageService, filesService, eventsService)
+	handleAuth(mux, "GET  /events", eventsHandler.EventsPage)
+	handleAuth(mux, "GET  /events/create", eventsHandler.Create)
+	handleAuth(mux, "POST /events/save", eventsHandler.Save)
+	handleAuth(mux, "GET  /event", eventsHandler.Page)
+	handleAuth(mux, "GET  /event/notes", eventsHandler.HandlerEventNotes)
+	handleAuth(mux, "GET  /event/notes/edit", eventsHandler.HandlerEventNotesEdit)
+	handleAuth(mux, "POST /event/notes/update", eventsHandler.HandlerEventNotesUpdate)
+	handleAuth(mux, "GET  /event/edit", eventsHandler.Edit)
+	handleAuth(mux, "POST /event/update", eventsHandler.Update)
+	handleAuth(mux, "POST /event/checklists/add", eventsHandler.HandlerEventChecklistAdd)
+	handleAuth(mux, "POST /event/checklists/delete", eventsHandler.HandlerEventChecklistDelete)
+	handleAuth(mux, "POST /event/checklists/template/remove", eventsHandler.HandlerEventChecklistTemplateRemove)
+	handleAuth(mux, "POST /event/attendance", eventsHandler.EventAttendanceUpdate)
+	handleAuth(mux, "POST /event/delete", eventsHandler.Delete)
+	handleAuth(mux, "POST /event/delete/series/future", eventsHandler.DeleteSeriesFuture)
+	handleAuth(mux, "POST /event/delete/series/all", eventsHandler.DeleteSeriesAll)
+	handleAuth(mux, "POST /event/temp-art/add", eventsHandler.EventTempArt)
+	handleAuth(mux, "DELETE /event/temp-art/delete", eventsHandler.EventTempArtDelete)
+	handleAuth(mux, "GET  /event/share/email", eventsHandler.EmailShare)
+	handleAuth(mux, "POST /event/share/email", eventsHandler.Email)
 
 	goalsService := goals.NewService()
 	goalsHandler := goals.NewHandler(tmpl, goalsService)
@@ -404,7 +406,7 @@ func main() {
 	handleAuth(mux, "GET  /goals/create", goalsHandler.CreatePage)
 	handleAuth(mux, "POST /goal/add", goalsHandler.Add)
 
-	todosService := todos.NewService(h.Services, hub)
+	todosService := todos.NewService(notificationService, h.Services, hub)
 	todosHandler := todos.NewHandler(tmpl, todosService)
 
 	handleAuth(mux, "GET  /todos", todosHandler.ListsPage)
@@ -426,7 +428,7 @@ func main() {
 	handleAuth(mux, "GET /todo/item/page", todosHandler.ItemPage)
 	handleAuth(mux, "POST /todo/item/delete", todosHandler.ItemDelete)
 
-	checklistsService := checklists.NewService(h.Services, hub)
+	checklistsService := checklists.NewService(notificationService, h.Services, hub)
 	checklistsHandler := checklists.NewHandler(tmpl, checklistsService)
 
 	handleAuth(mux, "GET /checklists", checklistsHandler.ChecklistsPage)

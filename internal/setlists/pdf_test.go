@@ -1,4 +1,4 @@
-package services
+package setlists
 
 import (
 	"bandplan/src/models"
@@ -161,7 +161,7 @@ func TestGenerateSetlistPDFFitting(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Chdir("../..")
-			data, err := (Service{}).GenerateSetlistPDF("Band", setlistTestSongs(tt.count, tt.title), models.SetlistPDFOptions{Songs: true, Numbered: true})
+			data, err := generatePDF("Band", setlistTestSongs(tt.count, tt.title), models.SetlistPDFOptions{Songs: true, Numbered: true})
 			if err != nil {
 				t.Fatal(err)
 			}

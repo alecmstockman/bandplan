@@ -2,7 +2,7 @@ package settings
 
 import (
 	"bandplan/internal/auth"
-	requestlog "bandplan/src/logging"
+	requestlog "bandplan/internal/logging"
 	"bandplan/src/models"
 	"bandplan/src/services"
 	"context"

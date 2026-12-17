@@ -139,50 +139,6 @@ func SessionsTableGetUserByToken(token string) (models.User, error) {
 	return user, nil
 }
 
-func SessionsTableGetCurrentBandByToken(token, userID string) (models.Band, error) {
-	query := `
-		SELECT
-			bands.id,
-			bands.band_id,
-			bands.name,
-			bands.slug,
-			COALESCE(bands.profile_image_id, ''),
-			COALESCE(bands.profile_image_path, ''),
-			bands.created_at,
-			bands.created_by,
-			bands.updated_at,
-			bands.updated_by
-		FROM sessions
-		JOIN bands
-			ON bands.band_id = sessions.band_id
-		JOIN band_members
-			ON band_members.band_id = bands.band_id
-			AND band_members.user_id = sessions.user_id
-		WHERE sessions.token = $1
-			AND sessions.user_id = $2
-			AND sessions.expires_at > NOW()
-	`
-
-	var band models.Band
-	err := DB.QueryRow(query, token, userID).Scan(
-		&band.ID,
-		&band.BandID,
-		&band.Name,
-		&band.Slug,
-		&band.ProfileImageID,
-		&band.ProfileImagePath,
-		&band.CreatedAt,
-		&band.CreatedBy,
-		&band.UpdatedAt,
-		&band.UpdatedBy,
-	)
-	if err != nil {
-		return models.Band{}, fmt.Errorf("SessionsTableGetCurrentBandByToken - get current band by token:  %w", err)
-	}
-
-	return band, nil
-}
-
 func SessionsTableGetUserAndBandByToken(ctx context.Context, token string) (models.User, models.Band, error) {
 	var user models.User
 	var bandID sql.NullString

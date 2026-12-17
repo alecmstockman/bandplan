@@ -1,7 +1,6 @@
 package images
 
 import (
-	"bandplan/src/helpers"
 	"errors"
 	"fmt"
 	"image"
@@ -9,6 +8,9 @@ import (
 	"log/slog"
 	"mime/multipart"
 	"net/http"
+
+	"github.com/disintegration/imaging"
+	"github.com/rwcarlsen/goexif/exif"
 )
 
 const (
@@ -80,9 +82,54 @@ func DecodeValidatedImage(file multipart.File) (image.Image, error) {
 		return nil, fmt.Errorf("decodeValidatedImage - rewind before decoding: %w", err)
 	}
 
-	img, err := helpers.NormalizeImageOrientation(file)
+	img, err := normalizeImageOrientation(file)
 	if err != nil {
 		return nil, fmt.Errorf("decodeValidatedImage - normalize orientation: %w: %w", ErrInvalidImage, err)
+	}
+
+	return img, nil
+}
+
+func normalizeImageOrientation(file multipart.File) (image.Image, error) {
+
+	orientation := 1
+
+	x, err := exif.Decode(file)
+	if err == nil {
+		tag, err := x.Get(exif.Orientation)
+		if err == nil {
+			value, err := tag.Int(0)
+			if err == nil {
+				orientation = value
+			}
+		}
+	}
+
+	_, err = file.Seek(0, io.SeekStart)
+	if err != nil {
+		return nil, err
+	}
+
+	img, err := imaging.Decode(file)
+	if err != nil {
+		return nil, err
+	}
+
+	switch orientation {
+	case 2:
+		img = imaging.FlipH(img)
+	case 3:
+		img = imaging.Rotate180(img)
+	case 4:
+		img = imaging.FlipV(img)
+	case 5:
+		img = imaging.Rotate270(imaging.FlipH(img))
+	case 6:
+		img = imaging.Rotate270(img)
+	case 7:
+		img = imaging.Rotate90(imaging.FlipH(img))
+	case 8:
+		img = imaging.Rotate90(img)
 	}
 
 	return img, nil

@@ -1,6 +1,7 @@
-package handlers
+package setlists
 
 import (
+	"bandplan/internal/auth"
 	"bandplan/src/database"
 	"database/sql"
 	"errors"
@@ -12,21 +13,21 @@ import (
 	"github.com/gorilla/csrf"
 )
 
-func (h Handler) HandlerBreakNotesEdit(w http.ResponseWriter, r *http.Request) {
-	h.handlerSetlistItemTextEdit(w, r, true)
+func (h *Handler) BreakNotesEdit(w http.ResponseWriter, r *http.Request) {
+	h.editItemText(w, r, true)
 }
 
-func (h Handler) HandlerTransitionTextEdit(w http.ResponseWriter, r *http.Request) {
-	h.handlerSetlistItemTextEdit(w, r, false)
+func (h *Handler) TransitionTextEdit(w http.ResponseWriter, r *http.Request) {
+	h.editItemText(w, r, false)
 }
 
-func (h Handler) handlerSetlistItemTextEdit(w http.ResponseWriter, r *http.Request, isBreak bool) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) editItemText(w http.ResponseWriter, r *http.Request, isBreak bool) {
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
-	if !auth.User.Permissions.EditSetlists {
+	if !authCtx.User.Permissions.EditSetlists {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
@@ -62,18 +63,18 @@ func (h Handler) handlerSetlistItemTextEdit(w http.ResponseWriter, r *http.Reque
 	var title, value string
 	var updated bool
 	if isBreak {
-		item, loadErr := database.BreaksTableGetBreakByID(id, auth.CurrentBand.BandID)
+		item, loadErr := database.BreaksTableGetBreakByID(id, authCtx.CurrentBand.BandID)
 		err = loadErr
 		if err == nil {
 			title, value = item.Title, item.Notes
 			if r.Method == http.MethodPost {
 				item.Notes = r.PostFormValue("value")
-				item.UpdatedBy = auth.User.UserID
+				item.UpdatedBy = authCtx.User.UserID
 				updated, err = database.BreaksTableUpdateBreak(item)
 			}
 		}
 	} else {
-		item, loadErr := database.TransitionsTableGetTransitionByID(id, auth.CurrentBand.BandID, auth.User.UserID)
+		item, loadErr := database.TransitionsTableGetTransitionByID(id, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 		err = loadErr
 		if err == nil {
 			title, value = item.Title, item.Notes
@@ -86,7 +87,7 @@ func (h Handler) handlerSetlistItemTextEdit(w http.ResponseWriter, r *http.Reque
 				} else {
 					item.Notes = r.PostFormValue("value")
 				}
-				updated, err = database.TransitionsTableUpdateTransition(item, auth.CurrentBand.BandID, auth.User.UserID)
+				updated, err = database.TransitionsTableUpdateTransition(item, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 			}
 		}
 	}
@@ -95,7 +96,12 @@ func (h Handler) handlerSetlistItemTextEdit(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	if err != nil {
-		slog.Error("unable to load or update setlist item text", "kind", kind, "item_id", id, "error", err)
+		slog.Error(
+			"unable to load or update setlist item text",
+			"kind", kind,
+			"item_id", id,
+			"error", err,
+		)
 		http.Error(w, "Unable to load or save text", http.StatusInternalServerError)
 		return
 	}
@@ -115,8 +121,11 @@ func (h Handler) handlerSetlistItemTextEdit(w http.ResponseWriter, r *http.Reque
 		Action: r.URL.Path, IDKey: idKey, ID: id, Field: field,
 		SetlistID: setlistID, CSRFToken: csrf.Token(r),
 	}
-	if err := h.Tmpl.ExecuteTemplate(w, "setlist-item-text-edit.html", data); err != nil {
-		slog.Error("unable to render setlist item text editor", "error", err)
+	if err := h.tmpl.ExecuteTemplate(w, "setlist-item-text-edit.html", data); err != nil {
+		slog.Error(
+			"unable to render setlist item text editor",
+			"error", err,
+		)
 		http.Error(w, "Unable to load text editor", http.StatusInternalServerError)
 	}
 }

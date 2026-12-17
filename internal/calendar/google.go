@@ -1,4 +1,4 @@
-package helpers
+package calendar
 
 import (
 	"bandplan/src/models"

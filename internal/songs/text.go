@@ -2,8 +2,8 @@ package songs
 
 import (
 	"bandplan/internal/auth"
+	requestlog "bandplan/internal/logging"
 	"bandplan/src/database"
-	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
 	"database/sql"
 	"errors"

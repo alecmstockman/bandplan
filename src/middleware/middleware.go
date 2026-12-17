@@ -2,9 +2,9 @@ package middleware
 
 import (
 	"bandplan/internal/auth"
+	requestlog "bandplan/internal/logging"
 	"bandplan/src/handlers"
 	"bandplan/src/helpers"
-	requestlog "bandplan/src/logging"
 	"context"
 	"database/sql"
 	"errors"

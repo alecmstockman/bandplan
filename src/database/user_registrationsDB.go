@@ -227,25 +227,6 @@ func UsersRegTableGetRegistrationToken(registrationTokenHash string) (models.Use
 	return newUser, nil
 }
 
-func UsersRegTableDeleteUserByID(registrationTokenHash string) (bool, error) {
-	log.Println("- UsersRegTableDeleteUserByID")
-
-	query := `
-		DELETE FROM user_registrations
-		WHERE user_registration_id = $1
-	`
-
-	result, err := DB.Exec(query, registrationTokenHash)
-	if err != nil {
-		log.Println("Unable to delete user registration", err)
-		return false, fmt.Errorf("UsersRegTableDeleteUserByID - delete user registration:  %w", err)
-	}
-
-	deleted, err := result.RowsAffected()
-
-	return deleted > 0, nil
-}
-
 func UsersRegTableDeleteExpiredUserByEmail(email string) error {
 	log.Println("- UsersRegTableDeleteExpiredUserByEmail")
 

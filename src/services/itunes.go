@@ -1,7 +1,7 @@
 package services
 
 import (
-	"bandplan/src/clients"
+	"bandplan/internal/clients"
 	"bandplan/src/models"
 	"encoding/json"
 	"fmt"

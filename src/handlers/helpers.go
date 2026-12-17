@@ -2,16 +2,11 @@ package handlers
 
 import (
 	"bandplan/internal/auth"
-	"bandplan/internal/images"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
 	"bandplan/src/models"
 	"net/http"
 )
-
-func writeImageUploadError(w http.ResponseWriter, err error) {
-	images.WriteUploadError(w, err)
-}
 
 func HelperGetAuthContext(r *http.Request) (AuthContext, error) {
 	return auth.FromContext(r.Context())

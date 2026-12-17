@@ -2,8 +2,8 @@ package files
 
 import (
 	"bandplan/internal/auth"
+	requestlog "bandplan/internal/logging"
 	"bandplan/src/database"
-	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
 	"database/sql"
 	"errors"
@@ -103,7 +103,10 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 
 	files, err := database.BandFilesTableGetFiles(r.Context(), band.BandID)
 	if err != nil {
-		slog.Error("unable to load band files", "error", err)
+		slog.Error(
+			"unable to load band files",
+			"error", err,
+		)
 		http.Error(w, "Unable to load files", http.StatusInternalServerError)
 		return
 	}
@@ -123,7 +126,10 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		Files: slots,
 	}
 	if err := h.tmpl.ExecuteTemplate(w, "files.html", data); err != nil {
-		slog.Error("unable to render files page", "error", err)
+		slog.Error(
+			"unable to render files page",
+			"error", err,
+		)
 		http.Error(w, "Unable to load files", http.StatusInternalServerError)
 	}
 }
@@ -207,7 +213,10 @@ func (h *Handler) Upload(w http.ResponseWriter, r *http.Request) {
 			"error", err,
 		)
 		if cleanupErr := h.service.DeleteBandFile(r.Context(), fileURL); cleanupErr != nil {
-			slog.Error("unable to clean up failed band file upload", "error", cleanupErr)
+			slog.Error(
+				"unable to clean up failed band file upload",
+				"error", cleanupErr,
+			)
 		}
 		http.Error(w, "Unable to save file", http.StatusInternalServerError)
 		return

@@ -1,17 +1,34 @@
-package services
+package setlists
 
 import (
+	"bandplan/internal/images"
+	"bandplan/internal/notifications"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
 	"bandplan/src/models"
+	"bandplan/src/realtime"
 	"context"
-	"errors"
-	"fmt"
 	"log"
 	"strings"
 
 	"github.com/google/uuid"
 )
+
+type Service struct {
+	notifications *notifications.Service
+	images        *images.Service
+	hub           *realtime.Hub
+}
+
+func NewService(notifications *notifications.Service, imageService *images.Service, hub *realtime.Hub) *Service {
+	return &Service{notifications: notifications, images: imageService, hub: hub}
+}
+
+type CreateSetlistInput struct {
+	Title     string
+	Notes     string
+	TempArtID string
+}
 
 func (s Service) SetlistCreate(ctx context.Context, user models.User, band models.Band, input CreateSetlistInput) (models.Setlist, error) {
 	log.Println("- CreateSetlist")
@@ -22,7 +39,7 @@ func (s Service) SetlistCreate(ctx context.Context, user models.User, band model
 	slug := helpers.MakeSlug(title)
 
 	if input.TempArtID != "" {
-		path, err := s.ServiceCreatePermSetlistImage(
+		path, err := s.images.ServiceCreatePermSetlistImage(
 			ctx,
 			input.TempArtID,
 			band.Slug,
@@ -54,27 +71,4 @@ func (s Service) SetlistCreate(ctx context.Context, user models.User, band model
 	}
 
 	return setlist, nil
-}
-
-func (s Service) DeleteTempImage(ctx context.Context, imageID string, bandSlug string) error {
-	log.Println("- HelperDeleteTempImage")
-
-	if imageID == "" {
-		log.Println("   No imageID provided")
-		return errors.New("imageID empty")
-	}
-
-	key := fmt.Sprintf(
-		"temp-images/%s/%s.webp",
-		bandSlug,
-		imageID,
-	)
-
-	err := s.Storage.Delete(ctx, key)
-	if err != nil {
-		log.Println("   Unable to delete temporary image from R2:", err)
-		return errors.New("Unable to delete temporary image from R2")
-	}
-
-	return nil
 }

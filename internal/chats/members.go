@@ -1,11 +1,11 @@
-package helpers
+package chats
 
 import (
 	"bandplan/src/models"
 	"slices"
 )
 
-func GetChatNonMembers(chatMembers, bandMembers []models.User) []models.User {
+func getChatNonMembers(chatMembers, bandMembers []models.User) []models.User {
 	var chatMemberIDs []string
 
 	for _, chatMember := range chatMembers {

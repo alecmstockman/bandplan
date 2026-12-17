@@ -1,4 +1,4 @@
-package services
+package notifications
 
 import (
 	"bandplan/src/database"
@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 )
 
-func (s Service) CreateBandNotification(ctx context.Context, notification models.Notification) ([]string, error) {
+func (s *Service) CreateBandNotification(ctx context.Context, notification models.Notification) ([]string, error) {
 
 	notID := uuid.New().String()
 
@@ -22,11 +22,11 @@ func (s Service) CreateBandNotification(ctx context.Context, notification models
 	return userIDs, nil
 }
 
-func (s Service) CreateMemberNotifications(ctx context.Context, notification models.Notification, recipientIDs []string) ([]string, error) {
+func (s *Service) CreateMemberNotifications(ctx context.Context, notification models.Notification, recipientIDs []string) ([]string, error) {
 	return database.NotifTableCreateMemberNotifications(ctx, notification, recipientIDs)
 }
 
-func (s Service) CreateUserNotification(ctx context.Context, notification models.Notification) (string, error) {
+func (s *Service) CreateUserNotification(ctx context.Context, notification models.Notification) (string, error) {
 
 	notID := uuid.New().String()
 

@@ -2,9 +2,9 @@ package calendar
 
 import (
 	"bandplan/internal/auth"
+	requestlog "bandplan/internal/logging"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
-	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
 	"context"
 	"database/sql"
@@ -364,7 +364,7 @@ func (h *Handler) Feed(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	calendar, err := helpers.BuildCalendarFeed(feed, events, tasks)
+	calendar, err := buildFeed(feed, events, tasks)
 	if err != nil {
 		calendarFeedError(w, r, err)
 		return

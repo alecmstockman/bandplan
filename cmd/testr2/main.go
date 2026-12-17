@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"strings"
 
-	"bandplan/src/storage"
+	"bandplan/internal/storage"
 )
 
 func main() {

@@ -1,10 +1,10 @@
 package services
 
 import (
-	"bandplan/src/clients"
+	"bandplan/internal/clients"
+	requestlog "bandplan/internal/logging"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
-	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
 	"context"
 	"database/sql"

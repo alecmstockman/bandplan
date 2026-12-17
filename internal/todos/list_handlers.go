@@ -2,10 +2,10 @@ package todos
 
 import (
 	"bandplan/internal/auth"
+	requestlog "bandplan/internal/logging"
 	"bandplan/internal/pages"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
-	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
 	"context"
 	"database/sql"
@@ -363,7 +363,7 @@ func (h *Handler) ListAdd(w http.ResponseWriter, r *http.Request) {
 				defer cancel()
 
 				for _, userID := range userIDs {
-					if err := h.service.notifications.SendPushToUser(ctx, userID, models.PushTodoAssigned, newToDoList.ToDoListID, band.BandID); err != nil {
+					if err := h.service.push.SendPushToUser(ctx, userID, models.PushTodoAssigned, newToDoList.ToDoListID, band.BandID); err != nil {
 						slog.Warn(
 							"unable to send to-do assignment push",
 							"user_id", userID,
@@ -398,7 +398,7 @@ func (h *Handler) ListAdd(w http.ResponseWriter, r *http.Request) {
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.service.notifications.SendPushToUser(ctx, userID, models.PushTodoAssigned, newToDoList.ToDoListID, band.BandID); err != nil {
+				if err := h.service.push.SendPushToUser(ctx, userID, models.PushTodoAssigned, newToDoList.ToDoListID, band.BandID); err != nil {
 					slog.Warn(
 						"unable to send to-do assignment push",
 						"user_id", userID,
@@ -454,26 +454,46 @@ func (h *Handler) ListEdit(w http.ResponseWriter, r *http.Request) {
 
 	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), user.UserID, band.BandID)
 	if err != nil {
-		slog.Error("unable to load notifications", "request_id", requestlog.GetRequestID(r.Context()), "error", err)
+		slog.Error(
+			"unable to load notifications", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
 		http.Error(w, "Unable to load notifications", http.StatusInternalServerError)
 		return
 	}
 
 	songs, err := database.SongsTableGetSongNameAndID(user.UserID, band.BandID)
 	if err != nil {
-		slog.Error("unable to get song names and IDs", "request_id", requestlog.GetRequestID(r.Context()), "error", err)
+		slog.Error(
+			"unable to get song names and IDs", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
 	}
 	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(band.BandID, user.UserID)
 	if err != nil {
-		slog.Error("unable to get setlist names and IDs", "request_id", requestlog.GetRequestID(r.Context()), "error", err)
+		slog.Error(
+			"unable to get setlist names and IDs", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
 	}
 	events, err := database.EventsTableGetEventNameAndID(user.UserID, band.BandID)
 	if err != nil {
-		slog.Error("unable to get event names and IDs", "request_id", requestlog.GetRequestID(r.Context()), "error", err)
+		slog.Error(
+			"unable to get event names and IDs", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
 	}
 	members, err := database.BandMembersGetMemberNameAndID(user.UserID, band.BandID)
 	if err != nil {
-		slog.Error("unable to get band member names and IDs", "request_id", requestlog.GetRequestID(r.Context()), "error", err)
+		slog.Error(
+			"unable to get band member names and IDs", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
 	}
 
 	assigneeIDs, err := database.ToDoListAssigneesTableGetAssigneeIDs(r.Context(), listID, band.BandID)
@@ -539,7 +559,10 @@ func (h *Handler) Info(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		slog.Error("unable to load to-do list info", "error", err)
+		slog.Error(
+			"unable to load to-do list info",
+			"error", err,
+		)
 		http.Error(w, "Unable to load to do list", http.StatusInternalServerError)
 		return
 	}
@@ -606,7 +629,10 @@ func (h *Handler) Info(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.tmpl.ExecuteTemplate(w, "todo-info.html", data); err != nil {
-		slog.Error("unable to render to-do list info", "error", err)
+		slog.Error(
+			"unable to render to-do list info",
+			"error", err,
+		)
 		http.Error(w, "Unable to load to do list info", http.StatusInternalServerError)
 	}
 }
@@ -830,7 +856,7 @@ func (h *Handler) ListUpdate(w http.ResponseWriter, r *http.Request) {
 				defer cancel()
 
 				for _, userID := range userIDs {
-					if err := h.service.notifications.SendPushToUser(ctx, userID, models.PushTodoAssigned, updatedList.ToDoListID, band.BandID); err != nil {
+					if err := h.service.push.SendPushToUser(ctx, userID, models.PushTodoAssigned, updatedList.ToDoListID, band.BandID); err != nil {
 						slog.Warn(
 							"unable to send to-do assignment push",
 							"user_id", userID,
@@ -865,7 +891,7 @@ func (h *Handler) ListUpdate(w http.ResponseWriter, r *http.Request) {
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.service.notifications.SendPushToUser(ctx, userID, models.PushTodoListUpdated, updatedList.ToDoListID, band.BandID); err != nil {
+				if err := h.service.push.SendPushToUser(ctx, userID, models.PushTodoListUpdated, updatedList.ToDoListID, band.BandID); err != nil {
 					slog.Warn(
 						"unable to send to-do assignment push",
 						"user_id", userID,
@@ -1039,7 +1065,10 @@ func (h *Handler) All(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := loadToDoItemAssignees(r.Context(), list, band.BandID, listItems, members); err != nil {
-		slog.Error("unable to load to-do item assignees", "error", err)
+		slog.Error(
+			"unable to load to-do item assignees",
+			"error", err,
+		)
 		http.Error(w, "Unable to load to-do item assignees", http.StatusInternalServerError)
 		return
 	}
@@ -1171,7 +1200,10 @@ func (h *Handler) Active(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := loadToDoItemAssignees(r.Context(), list, band.BandID, listItems, members); err != nil {
-		slog.Error("unable to load to-do item assignees", "error", err)
+		slog.Error(
+			"unable to load to-do item assignees",
+			"error", err,
+		)
 		http.Error(w, "Unable to load to-do item assignees", http.StatusInternalServerError)
 		return
 	}
@@ -1290,7 +1322,10 @@ func (h *Handler) Completed(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := loadToDoItemAssignees(r.Context(), list, band.BandID, listItems, members); err != nil {
-		slog.Error("unable to load to-do item assignees", "error", err)
+		slog.Error(
+			"unable to load to-do item assignees",
+			"error", err,
+		)
 		http.Error(w, "Unable to load to-do item assignees", http.StatusInternalServerError)
 		return
 	}

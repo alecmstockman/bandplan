@@ -1,10 +1,10 @@
 package handlers
 
 import (
-	"bandplan/src/clients"
+	"bandplan/internal/clients"
+	requestlog "bandplan/internal/logging"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
-	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
 	"bandplan/src/services"
 	"bytes"
@@ -105,7 +105,6 @@ func (h Handler) HandlerRegisterAccessCodePage(w http.ResponseWriter, r *http.Re
 }
 
 func (h Handler) HandlerRegisterUserInfoPage(w http.ResponseWriter, r *http.Request) {
-	slog.Debug("HandlerRegisterUserInfoPage", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
 	w.Header().Set("Cache-Control", "no-store")
 
 	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
@@ -895,22 +894,6 @@ func (h Handler) HandlerLogout(w http.ResponseWriter, r *http.Request) {
 
 }
 
-func (h Handler) HandlerUserAgreementPage(w http.ResponseWriter, r *http.Request) {
-
-	if err := h.Tmpl.ExecuteTemplate(w, "user-agreement.html", nil); err != nil {
-		http.Error(w, "Unable to load page", http.StatusInternalServerError)
-	}
-	return
-}
-
-func (h Handler) HandlerUserAgreement(w http.ResponseWriter, r *http.Request) {
-
-	if err := h.Tmpl.ExecuteTemplate(w, "login.html", nil); err != nil {
-		http.Error(w, "Unable to load page", http.StatusInternalServerError)
-	}
-	return
-}
-
 func (h Handler) HandlerCreateAccessCode(w http.ResponseWriter, r *http.Request) {
 	slog.Debug("HandlerCreateAccessCode", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
 
@@ -1191,7 +1174,6 @@ func (h Handler) HandlerPasswordResetSendEmail(w http.ResponseWriter, r *http.Re
 }
 
 func (h Handler) HandlerPasswordResetPage(w http.ResponseWriter, r *http.Request) {
-
 	token := r.URL.Query().Get("token")
 
 	data := models.PasswordResetPageData{

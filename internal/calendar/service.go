@@ -1,6 +1,6 @@
 package calendar
 
-import "bandplan/src/storage"
+import "bandplan/internal/storage"
 
 type Service struct {
 	storage *storage.R2Storage

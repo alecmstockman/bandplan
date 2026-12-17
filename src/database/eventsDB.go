@@ -8,39 +8,6 @@ import (
 	"time"
 )
 
-func EventsTableCreateEvent(event models.Event) (models.Event, error) {
-	tx, err := DB.Begin()
-	if err != nil {
-		return models.Event{}, fmt.Errorf("EventsTableCreateEvent - begin: %w", err)
-	}
-	defer tx.Rollback()
-
-	var created []models.Event
-	if event.Recurrence != models.EventRecurrenceNone && event.RecurrenceCount > 0 {
-		events, createErr := eventsTableCreateRecurringEvent(tx, event)
-		if createErr != nil {
-			return models.Event{}, createErr
-		}
-		event = events[0]
-		created = events
-	} else {
-		event, err = eventsTableCreateEvent(tx, event)
-		if err != nil {
-			return models.Event{}, err
-		}
-		created = []models.Event{event}
-	}
-	if err := createInitialEventChecklists(tx, created); err != nil {
-		return models.Event{}, err
-	}
-
-	if err := tx.Commit(); err != nil {
-		return models.Event{}, fmt.Errorf("EventsTableCreateEvent - commit: %w", err)
-	}
-
-	return event, nil
-}
-
 type eventQueryRower interface {
 	QueryRow(query string, args ...any) *sql.Row
 	Exec(query string, args ...any) (sql.Result, error)
@@ -1217,35 +1184,6 @@ func eventsTableUpdateEvent(db eventQueryRower, event models.Event) (models.Even
 	}
 
 	return event, nil
-}
-
-func EventsTableGetEventImageIDAndPath(eventID, userID string) (string, string, error) {
-
-	query := `
-		SELECT 
-			e.image_id,
-			e.image_path
-		FROM events e
-		WHERE event_id = $1
-		AND EXISTS (
-			SELECT 1
-			FROM band_members bm
-			WHERE bm.band_id = e.band_id
-			AND bm.user_id = $2
-		)
-	`
-	imageID := ""
-	imagePath := ""
-
-	err := DB.QueryRow(query, eventID, userID).Scan(
-		&imageID,
-		&imagePath,
-	)
-	if err != nil {
-		return "", "", fmt.Errorf("EventsTableGetEventImageIDAndPath - scan:  %w", err)
-	}
-
-	return imageID, imagePath, nil
 }
 
 func EventsTableGetNextEvent(ctx context.Context, bandID, userID string) (models.Event, error) {

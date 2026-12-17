@@ -84,24 +84,6 @@ func SetLengthToSeconds(setLength string) (int, error) {
 	return setLengthMinutes * 60, nil
 }
 
-func ReturnRecurrence(EventRecurrence string) models.EventRecurrence {
-
-	switch EventRecurrence {
-	case "daily":
-		return models.EventRecurrenceDaily
-	case "weekly":
-		return models.EventRecurrenceWeekly
-	case "biweekly":
-		return models.EventRecurrenceBiweekly
-	case "monthly":
-		return models.EventRecurrenceMonthly
-	case "yearly":
-		return models.EventRecurrenceYearly
-	default:
-		return models.EventRecurrenceNone
-	}
-}
-
 func ParseEventDates(startDateValue, startTimeValue, endDateValue, endTimeValue string, location *time.Location) (time.Time, *time.Time, *time.Time, *time.Time, error) {
 	startDate, err := time.ParseInLocation("2006-01-02", startDateValue, location)
 	if err != nil {

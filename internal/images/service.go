@@ -1,8 +1,8 @@
 package images
 
 import (
-	requestlog "bandplan/src/logging"
-	"bandplan/src/storage"
+	requestlog "bandplan/internal/logging"
+	"bandplan/internal/storage"
 	"bytes"
 	"context"
 	"errors"
@@ -292,6 +292,28 @@ func (s Service) ServiceSaveTempImage(ctx context.Context, file multipart.File, 
 	return previewURL, nil
 }
 
+func (s Service) ServiceDeleteTempImage(ctx context.Context, imageID, bandSlug string) error {
+	return s.deleteTempImageVersions(ctx, imageID, bandSlug, []string{"small", "medium", "large"})
+}
+
+func (s Service) deleteTempImageVersions(ctx context.Context, imageID, bandSlug string, sizes []string) error {
+	slog.Debug("deleting temporary image", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID)
+
+	if imageID == "" {
+		return errors.New("ServiceDeleteTempImage - image ID is empty")
+	}
+
+	var deleteErrors []error
+	for _, size := range sizes {
+		key := fmt.Sprintf("temp-images/%s/%s/%s.webp", bandSlug, imageID, size)
+		if err := s.storage.Delete(ctx, key); err != nil {
+			deleteErrors = append(deleteErrors, fmt.Errorf("delete temporary %s image from R2: %w", size, err))
+		}
+	}
+
+	return errors.Join(deleteErrors...)
+}
+
 func (s Service) SaveProfileImageVersions(ctx context.Context, file multipart.File, imageID, userSlug string) (string, error) {
 	slog.Debug("saving profile image versions", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID)
 
@@ -388,4 +410,94 @@ func (s Service) DeleteProfileImageVersions(ctx context.Context, imageID, userSl
 	}
 
 	return nil
+}
+
+func (s Service) ServiceCreatePermEventImage(ctx context.Context, imageID, bandSlug string) (string, error) {
+	if imageID == "" {
+		return "", errors.New("ServiceCreatePermEventImage - image ID is empty")
+	}
+
+	sizes := []string{"small", "medium", "large"}
+	for _, size := range sizes {
+		sourceKey := fmt.Sprintf("temp-images/%s/%s/%s.webp", bandSlug, imageID, size)
+		destinationKey := fmt.Sprintf("event-images/%s/%s/%s.webp", bandSlug, imageID, size)
+
+		if err := s.storage.Copy(ctx, sourceKey, destinationKey); err != nil {
+			return "", fmt.Errorf("ServiceCreatePermEventImage - R2 copy %s image: %w", size, err)
+		}
+	}
+
+	for _, size := range sizes {
+		key := fmt.Sprintf("temp-images/%s/%s/%s.webp", bandSlug, imageID, size)
+		if err := s.storage.Delete(ctx, key); err != nil {
+			slog.Warn("unable to delete temporary event image", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID, "size", size, "object_key", key, "error", err)
+		}
+	}
+
+	browserPath, err := url.JoinPath(
+		s.storage.PublicURL,
+		"event-images",
+		bandSlug,
+		imageID,
+	)
+	if err != nil {
+		return "", fmt.Errorf("ServiceCreatePermEventImage - build browser path: %w", err)
+	}
+
+	return browserPath, nil
+}
+
+func (s Service) ServiceSaveEventImageVersions(ctx context.Context, file multipart.File, imageID, bandSlug string) (string, error) {
+	slog.Debug("saving event image versions", "request_id", requestlog.GetRequestID(ctx), "image_id", imageID)
+
+	img, err := DecodeValidatedImage(file)
+	if err != nil {
+		return "", fmt.Errorf("ServiceSaveEventImageVersions - decode image: %w", err)
+	}
+
+	sizes := map[string]int{
+		"small":  128,
+		"medium": 512,
+		"large":  1024,
+	}
+
+	for name, size := range sizes {
+		resized := imaging.Fit(img, size, size, imaging.Lanczos)
+
+		var buffer bytes.Buffer
+
+		err = webp.Encode(&buffer, resized, &webp.Options{Quality: 85})
+		if err != nil {
+			return "", fmt.Errorf("ServiceSaveEventImageVersions - encoding webp: %w", err)
+		}
+
+		objectKey := fmt.Sprintf(
+			"event-images/%s/%s/%s.webp",
+			bandSlug,
+			imageID,
+			name,
+		)
+
+		_, err := s.storage.Upload(
+			ctx,
+			objectKey,
+			&buffer,
+			"image/webp",
+		)
+		if err != nil {
+			return "", fmt.Errorf("ServiceSaveEventImageVersions - R2 save event image: %w", err)
+		}
+	}
+
+	browserPath, err := url.JoinPath(
+		s.storage.PublicURL,
+		"event-images",
+		bandSlug,
+		imageID,
+	)
+	if err != nil {
+		return "", fmt.Errorf("ServiceSaveEventImageVersions - build browser path: %w", err)
+	}
+
+	return browserPath, nil
 }

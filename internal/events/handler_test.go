@@ -1,4 +1,4 @@
-package handlers
+package events
 
 import (
 	"bandplan/internal/auth"
@@ -15,17 +15,17 @@ func TestEventHandlersRequirePermission(t *testing.T) {
 		method string
 		handle http.HandlerFunc
 	}{
-		{"create page", http.MethodGet, h.HandlerEventCreate},
-		{"create", http.MethodPost, h.HandlerEventSave},
-		{"edit page", http.MethodGet, h.HandlerEventEdit},
-		{"update", http.MethodPost, h.HandlerEventUpdate},
+		{"create page", http.MethodGet, h.Create},
+		{"create", http.MethodPost, h.Save},
+		{"edit page", http.MethodGet, h.Edit},
+		{"update", http.MethodPost, h.Update},
 		{"edit notes", http.MethodGet, h.HandlerEventNotesEdit},
 		{"update notes", http.MethodPost, h.HandlerEventNotesUpdate},
-		{"delete", http.MethodPost, h.HandlerEventDelete},
-		{"delete future", http.MethodPost, h.HandlerEventDeleteSeriesFuture},
-		{"delete series", http.MethodPost, h.HandlerEventDeleteSeriesAll},
-		{"upload artwork", http.MethodPost, h.HandlerEventTempArt},
-		{"remove artwork", http.MethodDelete, h.HandlerEventTempArtDelete},
+		{"delete", http.MethodPost, h.Delete},
+		{"delete future", http.MethodPost, h.DeleteSeriesFuture},
+		{"delete series", http.MethodPost, h.DeleteSeriesAll},
+		{"upload artwork", http.MethodPost, h.EventTempArt},
+		{"remove artwork", http.MethodDelete, h.EventTempArtDelete},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -33,7 +33,7 @@ func TestEventHandlersRequirePermission(t *testing.T) {
 				request := httptest.NewRequest(test.method, "/", nil)
 				request = request.WithContext(auth.WithContext(
 					request.Context(),
-					AuthContext{User: models.User{IsAdmin: isAdmin}},
+					auth.Context{User: models.User{IsAdmin: isAdmin}},
 				))
 				recorder := httptest.NewRecorder()
 
@@ -54,20 +54,20 @@ func TestEventHandlersWithPermissionReachValidation(t *testing.T) {
 		permissions models.Permissions
 		handle      http.HandlerFunc
 	}{
-		{"create", models.Permissions{CreateEvents: true}, h.HandlerEventSave},
-		{"edit", models.Permissions{EditEvents: true}, h.HandlerEventUpdate},
+		{"create", models.Permissions{CreateEvents: true}, h.Save},
+		{"edit", models.Permissions{EditEvents: true}, h.Update},
 		{"update notes", models.Permissions{EditEvents: true}, h.HandlerEventNotesUpdate},
-		{"delete future", models.Permissions{DeleteEvents: true}, h.HandlerEventDeleteSeriesFuture},
-		{"delete series", models.Permissions{DeleteEvents: true}, h.HandlerEventDeleteSeriesAll},
-		{"artwork with create", models.Permissions{CreateEvents: true}, h.HandlerEventTempArt},
-		{"artwork with edit", models.Permissions{EditEvents: true}, h.HandlerEventTempArt},
+		{"delete future", models.Permissions{DeleteEvents: true}, h.DeleteSeriesFuture},
+		{"delete series", models.Permissions{DeleteEvents: true}, h.DeleteSeriesAll},
+		{"artwork with create", models.Permissions{CreateEvents: true}, h.EventTempArt},
+		{"artwork with edit", models.Permissions{EditEvents: true}, h.EventTempArt},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			request := httptest.NewRequest(http.MethodPost, "/", nil)
 			request = request.WithContext(auth.WithContext(
 				request.Context(),
-				AuthContext{User: models.User{Permissions: test.permissions}},
+				auth.Context{User: models.User{Permissions: test.permissions}},
 			))
 			recorder := httptest.NewRecorder()
 

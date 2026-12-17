@@ -6,12 +6,8 @@ import (
 	"embed"
 	"fmt"
 	"html/template"
-	"log/slog"
 	"net/url"
-	"os"
 	"time"
-
-	"github.com/resend/resend-go/v4"
 )
 
 //go:embed templates/event-invite.html
@@ -69,30 +65,4 @@ func renderEventInviteEmail(data models.EventInviteEmailData) (string, error) {
 		return "", fmt.Errorf("render event invite email: %w", err)
 	}
 	return body.String(), nil
-}
-
-func SendEventInviteEmail(data models.EventInviteEmailData) error {
-	body, err := renderEventInviteEmail(data)
-	if err != nil {
-		return err
-	}
-
-	client := resend.NewClient(os.Getenv("RESEND_API_KEY"))
-	sent, err := client.Emails.Send(&resend.SendEmailRequest{
-		From:    os.Getenv("EMAIL_FROM"),
-		To:      []string{data.Recipient.Email},
-		Subject: "BandPlan: " + data.Inviter.DisplayName + " invited you to " + data.Event.Name,
-		Html:    body,
-	})
-	if err != nil {
-		return fmt.Errorf("send event invite email: %w", err)
-	}
-
-	slog.Info("email sent",
-		"email_id", sent.Id,
-		"email_type", "event_invite",
-		"event_id", data.Event.EventID,
-		"band_id", data.Band.BandID,
-	)
-	return nil
 }

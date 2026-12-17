@@ -2,10 +2,10 @@ package songs
 
 import (
 	"bandplan/internal/auth"
+	requestlog "bandplan/internal/logging"
 	"bandplan/internal/pages"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
-	requestlog "bandplan/src/logging"
 	"database/sql"
 	"errors"
 	"log/slog"

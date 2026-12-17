@@ -1,4 +1,4 @@
-package handlers
+package events
 
 import (
 	"bandplan/internal/auth"
@@ -15,7 +15,7 @@ import (
 func eventNotesRequest(method, target, body string) *http.Request {
 	r := httptest.NewRequest(method, target, strings.NewReader(body))
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	return r.WithContext(auth.WithContext(r.Context(), AuthContext{
+	return r.WithContext(auth.WithContext(r.Context(), auth.Context{
 		User: models.User{
 			UserID: "user-id", Permissions: models.Permissions{EditEvents: true},
 		},
@@ -84,7 +84,7 @@ func TestEventNotesDoNotExposeEventsOutsideCurrentBand(t *testing.T) {
 
 func TestEventNotesUpdateRejectsOversizedBody(t *testing.T) {
 	w := httptest.NewRecorder()
-	Handler{}.HandlerEventNotesUpdate(w, eventNotesRequest(
+	(&Handler{}).HandlerEventNotesUpdate(w, eventNotesRequest(
 		http.MethodPost, "/event/notes/update",
 		"event-id=event-id&value="+strings.Repeat("x", 1<<20),
 	))

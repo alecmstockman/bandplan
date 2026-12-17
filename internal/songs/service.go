@@ -2,10 +2,11 @@ package songs
 
 import (
 	"bandplan/internal/images"
+	"bandplan/internal/notifications"
+	"bandplan/internal/storage"
 	"bandplan/src/database"
 	"bandplan/src/models"
 	"bandplan/src/services"
-	"bandplan/src/storage"
 	"context"
 	"fmt"
 	"net/url"
@@ -14,13 +15,14 @@ import (
 )
 
 type Service struct {
-	storage *storage.R2Storage
-	images  *images.Service
-	legacy  *services.Service
+	storage       *storage.R2Storage
+	images        *images.Service
+	legacy        *services.Service
+	notifications *notifications.Service
 }
 
-func NewService(r2 *storage.R2Storage, imageService *images.Service, legacy *services.Service) *Service {
-	return &Service{storage: r2, images: imageService, legacy: legacy}
+func NewService(r2 *storage.R2Storage, imageService *images.Service, legacy *services.Service, notifications *notifications.Service) *Service {
+	return &Service{storage: r2, images: imageService, legacy: legacy, notifications: notifications}
 }
 
 func (s Service) SongsPage(ctx context.Context, user models.User, band models.Band) (models.MenuPageData, error) {

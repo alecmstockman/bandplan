@@ -1,7 +1,7 @@
 package notifications
 
 import (
-	requestlog "bandplan/src/logging"
+	requestlog "bandplan/internal/logging"
 	"bytes"
 	"html/template"
 	"log/slog"

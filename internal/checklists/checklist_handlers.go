@@ -2,10 +2,10 @@ package checklists
 
 import (
 	"bandplan/internal/auth"
+	requestlog "bandplan/internal/logging"
 	"bandplan/internal/pages"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
-	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
 	"context"
 	"errors"
@@ -362,7 +362,7 @@ func (h *Handler) Add(w http.ResponseWriter, r *http.Request) {
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.service.notifications.SendPushToUser(ctx, userID, models.PushChecklistCreated, newChecklist.ChecklistID, band.BandID); err != nil {
+				if err := h.service.push.SendPushToUser(ctx, userID, models.PushChecklistCreated, newChecklist.ChecklistID, band.BandID); err != nil {
 					slog.Warn(
 						"unable to send event created push",
 						"user_id", userID,
@@ -399,14 +399,20 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		slog.Error("unable to load checklist", "error", err)
+		slog.Error(
+			"unable to load checklist",
+			"error", err,
+		)
 		http.Error(w, "Unable to load checklist", http.StatusInternalServerError)
 		return
 	}
 
 	items, err := database.ChecklistItemsTableGetItems(checklistID)
 	if err != nil {
-		slog.Error("unable to load checklist items", "error", err)
+		slog.Error(
+			"unable to load checklist items",
+			"error", err,
+		)
 		http.Error(w, "Unable to load checklist", http.StatusInternalServerError)
 		return
 	}
@@ -414,14 +420,20 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 
 	data, err := loadChecklistPageData(r, auth.User, auth.CurrentBand, checklist)
 	if err != nil {
-		slog.Error("unable to load checklist options", "error", err)
+		slog.Error(
+			"unable to load checklist options",
+			"error", err,
+		)
 		http.Error(w, "Unable to load checklist", http.StatusInternalServerError)
 		return
 	}
 	data.BackURL = checklistBackURL(r)
 
 	if err := h.tmpl.ExecuteTemplate(w, "checklist.html", data); err != nil {
-		slog.Error("unable to render checklist", "error", err)
+		slog.Error(
+			"unable to render checklist",
+			"error", err,
+		)
 		http.Error(w, "Unable to load checklist", http.StatusInternalServerError)
 	}
 }
@@ -457,7 +469,10 @@ func (h *Handler) Edit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		slog.Error("unable to load checklist for editing", "error", err)
+		slog.Error(
+			"unable to load checklist for editing",
+			"error", err,
+		)
 		http.Error(w, "Unable to load checklist", http.StatusInternalServerError)
 		return
 	}
@@ -495,7 +510,10 @@ func (h *Handler) Edit(w http.ResponseWriter, r *http.Request) {
 		Notifications: notifications,
 	}
 	if err := h.tmpl.ExecuteTemplate(w, "checklist-create.html", data); err != nil {
-		slog.Error("unable to render checklist edit page", "error", err)
+		slog.Error(
+			"unable to render checklist edit page",
+			"error", err,
+		)
 		http.Error(w, "Unable to load checklist edit page", http.StatusInternalServerError)
 	}
 }
@@ -523,7 +541,10 @@ func (h *Handler) Info(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		slog.Error("unable to load checklist info", "error", err)
+		slog.Error(
+			"unable to load checklist info",
+			"error", err,
+		)
 		http.Error(w, "Unable to load checklist", http.StatusInternalServerError)
 		return
 	}
@@ -583,7 +604,10 @@ func (h *Handler) Info(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.tmpl.ExecuteTemplate(w, "checklist-info.html", data); err != nil {
-		slog.Error("unable to render checklist info", "error", err)
+		slog.Error(
+			"unable to render checklist info",
+			"error", err,
+		)
 		http.Error(w, "Unable to load checklist info", http.StatusInternalServerError)
 	}
 }
@@ -694,7 +718,10 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		slog.Error("unable to update checklist", "error", err)
+		slog.Error(
+			"unable to update checklist",
+			"error", err,
+		)
 		http.Error(w, "Unable to update checklist", http.StatusInternalServerError)
 		return
 	}
@@ -733,7 +760,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 				ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 				defer cancel()
 
-				if err := h.service.notifications.SendPushToUser(ctx, userID, models.PushChecklistUpdated, checklistID, band.BandID); err != nil {
+				if err := h.service.push.SendPushToUser(ctx, userID, models.PushChecklistUpdated, checklistID, band.BandID); err != nil {
 					slog.Warn(
 						"unable to send task assignment push",
 						"user_id", userID,
@@ -806,7 +833,10 @@ func (h *Handler) Duplicate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		slog.Error("unable to duplicate checklist", "error", err)
+		slog.Error(
+			"unable to duplicate checklist",
+			"error", err,
+		)
 		http.Error(w, "Unable to duplicate checklist", http.StatusInternalServerError)
 		return
 	}
@@ -865,7 +895,10 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		slog.Error("unable to delete checklist", "error", err)
+		slog.Error(
+			"unable to delete checklist",
+			"error", err,
+		)
 		http.Error(w, "Unable to delete checklist", http.StatusInternalServerError)
 		return
 	}

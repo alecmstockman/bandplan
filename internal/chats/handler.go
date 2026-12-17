@@ -2,8 +2,8 @@ package chats
 
 import (
 	"bandplan/internal/auth"
+	requestlog "bandplan/internal/logging"
 	"bandplan/src/database"
-	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
 	"database/sql"
 	"errors"
@@ -47,7 +47,14 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 
 	chat, err := database.ChatsTableGetChatByChatIDForMember(chatID, band.BandID, user.UserID)
 	if err != nil {
-		slog.Error("unable to load chat", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "band_id", band.BandID, "user_id", user.UserID, "error", err)
+		slog.Error(
+			"unable to load chat", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"chat_id", chatID,
+			"band_id", band.BandID,
+			"user_id", user.UserID,
+			"error", err,
+		)
 		if errors.Is(err, sql.ErrNoRows) {
 			http.Error(w, "Chat not found", http.StatusNotFound)
 			return
@@ -58,7 +65,12 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 
 	messages, err := database.MessagesTableGetAllMessagesByChatID(chatID, band.BandID, user.UserID)
 	if err != nil {
-		slog.Error("unable to load chat messages", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "error", err)
+		slog.Error(
+			"unable to load chat messages", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"chat_id", chatID,
+			"error", err,
+		)
 		http.Error(w, "Unable to get messages", http.StatusInternalServerError)
 		return
 	}
@@ -70,7 +82,12 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 
 	members, err := database.ChatMembersTableGetMembersByChatID(chatID)
 	if err != nil {
-		slog.Error("unable to load chat members", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "error", err)
+		slog.Error(
+			"unable to load chat members", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"chat_id", chatID,
+			"error", err,
+		)
 		http.Error(w, "Unable to get messages", http.StatusInternalServerError)
 		return
 	}
@@ -92,7 +109,13 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 
 	err = h.tmpl.ExecuteTemplate(w, templateName, pageData)
 	if err != nil {
-		slog.Error("unable to render chat page", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "template", templateName, "error", err)
+		slog.Error(
+			"unable to render chat page", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"chat_id", chatID,
+			"template", templateName,
+			"error", err,
+		)
 		return
 	}
 }
@@ -131,14 +154,24 @@ func (h *Handler) MessageReaction(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 			return
 		}
-		slog.Error("unable to add message reaction", "request_id", requestlog.GetRequestID(r.Context()), "message_id", messageID, "error", err)
+		slog.Error(
+			"unable to add message reaction", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"message_id", messageID,
+			"error", err,
+		)
 		http.Error(w, "Unable to save reaction", http.StatusInternalServerError)
 		return
 	}
 
 	reactions, err := database.MessageReactionsTableGetReactionsByMessageID(messageID, user.UserID, band.BandID)
 	if err != nil {
-		slog.Error("unable to load message reactions", "request_id", requestlog.GetRequestID(r.Context()), "message_id", messageID, "error", err)
+		slog.Error(
+			"unable to load message reactions", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"message_id", messageID,
+			"error", err,
+		)
 		http.Error(w, "Unable to get load message reactions", http.StatusNotFound)
 		return
 	}
@@ -216,7 +249,13 @@ func (h *Handler) MessagePin(w http.ResponseWriter, r *http.Request) {
 
 	updated, err := database.MessagesTablePinMessage(messageID, chatID, band.BandID, user.UserID)
 	if err != nil {
-		slog.Error("unable to pin message", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "message_id", messageID, "error", err)
+		slog.Error(
+			"unable to pin message", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"chat_id", chatID,
+			"message_id", messageID,
+			"error", err,
+		)
 		http.Error(w, "Unable to pin message", http.StatusInternalServerError)
 		return
 	}
@@ -254,7 +293,13 @@ func (h *Handler) MessageUnpin(w http.ResponseWriter, r *http.Request) {
 		authCtx.User.UserID,
 	)
 	if err != nil {
-		slog.Error("unable to unpin message", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "message_id", messageID, "error", err)
+		slog.Error(
+			"unable to unpin message", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"chat_id", chatID,
+			"message_id", messageID,
+			"error", err,
+		)
 		http.Error(w, "Unable to unpin message", http.StatusInternalServerError)
 		return
 	}
@@ -269,7 +314,12 @@ func (h *Handler) MessageUnpin(w http.ResponseWriter, r *http.Request) {
 		authCtx.User.UserID,
 	)
 	if err != nil {
-		slog.Error("unable to load pinned messages", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "error", err)
+		slog.Error(
+			"unable to load pinned messages", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"chat_id", chatID,
+			"error", err,
+		)
 		http.Error(w, "Unable to get pinned messages", http.StatusInternalServerError)
 		return
 	}
@@ -322,14 +372,26 @@ func (h *Handler) PinnedMessages(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 			return
 		}
-		slog.Error("unable to authorize pinned messages", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "band_id", band.BandID, "user_id", user.UserID, "error", err)
+		slog.Error(
+			"unable to authorize pinned messages", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"chat_id", chatID,
+			"band_id", band.BandID,
+			"user_id", user.UserID,
+			"error", err,
+		)
 		http.Error(w, "Unable to get pinned messages", http.StatusInternalServerError)
 		return
 	}
 
 	messages, err := database.MessagesTableGetPinnedMessagesByChatID(chatID, band.BandID, user.UserID)
 	if err != nil {
-		slog.Error("unable to load pinned messages", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "error", err)
+		slog.Error(
+			"unable to load pinned messages", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"chat_id", chatID,
+			"error", err,
+		)
 		http.Error(w, "Unable to get pinned messages", http.StatusInternalServerError)
 		return
 	}
@@ -343,7 +405,12 @@ func (h *Handler) PinnedMessages(w http.ResponseWriter, r *http.Request) {
 
 	err = h.tmpl.ExecuteTemplate(w, "chat_pinned_messages", data)
 	if err != nil {
-		slog.Error("unable to render chat_pinned_messages", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "error", err)
+		slog.Error(
+			"unable to render chat_pinned_messages", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"chat_id", chatID,
+			"error", err,
+		)
 		return
 	}
 }

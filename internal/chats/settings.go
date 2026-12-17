@@ -3,9 +3,8 @@ package chats
 import (
 	"bandplan/internal/auth"
 	"bandplan/internal/images"
+	requestlog "bandplan/internal/logging"
 	"bandplan/src/database"
-	"bandplan/src/helpers"
-	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
 	"database/sql"
 	"errors"
@@ -141,7 +140,7 @@ func (h *Handler) MemberSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	nonMembers := helpers.GetChatNonMembers(members, bandMembers)
+	nonMembers := getChatNonMembers(members, bandMembers)
 
 	pageData := models.ChatSettingsPageData{
 		User:       auth.User,

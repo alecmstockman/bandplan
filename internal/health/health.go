@@ -13,6 +13,9 @@ func Check(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusOK)
 	if _, err := w.Write([]byte("ok")); err != nil {
-		slog.Error("unable to write health-check response", "error", err)
+		slog.Error(
+			"unable to write health-check response",
+			"error", err,
+		)
 	}
 }

@@ -1,4 +1,4 @@
-package helpers
+package calendar
 
 import (
 	"bandplan/src/models"
@@ -12,7 +12,7 @@ import (
 
 // Recurring events are already materialized as individual rows in Bandplan.
 // Export each occurrence with its persistent ID instead of adding an RRULE.
-func BuildCalendarFeed(feed models.CalendarFeed, events []models.Event, tasks []models.ToDoItem) ([]byte, error) {
+func buildFeed(feed models.CalendarFeed, events []models.Event, tasks []models.ToDoItem) ([]byte, error) {
 	calendar := ics.NewCalendar()
 	calendar.SetProductId("-//Bandplan//Calendar Subscription//EN")
 	calendar.SetCalscale("GREGORIAN")

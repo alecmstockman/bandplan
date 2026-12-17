@@ -1,7 +1,6 @@
-package services
+package setlists
 
 import (
-	"bandplan/src/helpers"
 	"bandplan/src/models"
 	"fmt"
 	"math"
@@ -12,7 +11,7 @@ import (
 
 const setlistPDFSongFontSize = 22.0
 
-func (s Service) GenerateSetlistPDF(bandName string, setlist models.Setlist, options models.SetlistPDFOptions) ([]byte, error) {
+func generatePDF(bandName string, setlist models.Setlist, options models.SetlistPDFOptions) ([]byte, error) {
 	if setlist.Items == nil {
 		return nil, fmt.Errorf("GenerateSetlistPDF - no songs in setlist")
 	}
@@ -50,7 +49,7 @@ func (s Service) GenerateSetlistPDF(bandName string, setlist models.Setlist, opt
 			}
 			return y, nil
 		}
-		y, err := draw(44, helpers.CapitalizeBandName(bandName), "bold", 12, width-90)
+		y, err := draw(44, capitalizeBandName(bandName), "bold", 12, width-90)
 		if err != nil {
 			return 0, err
 		}
@@ -141,6 +140,20 @@ func (s Service) GenerateSetlistPDF(bandName string, setlist models.Setlist, opt
 		y += item.advance - previousOffset
 	}
 	return pdf.GetBytesPdfReturnErr()
+}
+
+func capitalizeBandName(bandName string) string {
+	if bandName == "" {
+		return ""
+	}
+	splitName := strings.Split(bandName, " ")
+	res := ""
+
+	for _, word := range splitName {
+		w := strings.ToUpper(word[:1]) + word[1:] + " "
+		res += w
+	}
+	return strings.TrimSpace(res)
 }
 
 func drawSetlistPDFLine(pdf *gopdf.GoPdf, x, y float64, runs []setlistPDFTextRun) error {

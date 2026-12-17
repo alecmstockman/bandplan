@@ -1,18 +1,36 @@
-package services
+package events
 
 import (
+	"bandplan/internal/images"
+	"bandplan/internal/notifications"
+	"bandplan/internal/storage"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
 	"bandplan/src/models"
+	"bandplan/src/realtime"
+	"bandplan/src/services"
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 )
+
+type Service struct {
+	storage       *storage.R2Storage
+	images        *images.Service
+	legacy        *services.Service
+	notifications *notifications.Service
+	hub           *realtime.Hub
+}
+
+func NewService(r2 *storage.R2Storage, imageService *images.Service, legacy *services.Service, notifications *notifications.Service, hub *realtime.Hub) *Service {
+	return &Service{storage: r2, images: imageService, legacy: legacy, notifications: notifications, hub: hub}
+}
 
 type CreateEventInput struct {
 	Name string
@@ -103,6 +121,43 @@ func (e *EventValidationError) Error() string {
 
 func (e *EventValidationError) Unwrap() error {
 	return e.Err
+}
+
+func validateEventChecklistTemplates(attachments []models.EventChecklistTemplate, userID, bandID string) error {
+	if len(attachments) > 32 {
+		return &EventValidationError{Field: "event-checklist-template", Message: "At most 32 checklist templates can be added at once"}
+	}
+	for _, attachment := range attachments {
+		if len([]rune(attachment.Name)) > 120 {
+			return &EventValidationError{Field: "event-checklist-name", Message: "Checklist name is too long"}
+		}
+		template, err := database.ChecklistListsTableGetChecklistByID(attachment.TemplateID, userID, bandID)
+		if errors.Is(err, database.ErrChecklistNotFound) ||
+			(err == nil && (!template.IsTemplate || template.BandID == nil || *template.BandID != bandID)) {
+			return &EventValidationError{Field: "event-checklist-template", Message: "Choose a band checklist template"}
+		}
+		if err != nil {
+			return fmt.Errorf("validate event checklist template: %w", err)
+		}
+	}
+	return nil
+}
+
+func readEventChecklistTemplates(r *http.Request) []models.EventChecklistTemplate {
+	attachments := []models.EventChecklistTemplate{}
+	names := r.PostForm["event-checklist-name"]
+	for i, id := range r.PostForm["event-checklist-template"] {
+		id = strings.TrimSpace(id)
+		if id == "" {
+			continue
+		}
+		attachment := models.EventChecklistTemplate{TemplateID: id}
+		if i < len(names) {
+			attachment.Name = strings.TrimSpace(names[i])
+		}
+		attachments = append(attachments, attachment)
+	}
+	return attachments
 }
 
 func (s *Service) EventsPage(ctx context.Context, userID, bandID string) (models.EventsPageData, error) {

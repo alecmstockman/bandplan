@@ -1,16 +1,19 @@
-package handlers
+package events
 
 import (
-	"bandplan/src/clients"
+	"bandplan/internal/auth"
+	"bandplan/internal/calendar"
+	"bandplan/internal/clients"
+	"bandplan/internal/files"
+	"bandplan/internal/images"
+	requestlog "bandplan/internal/logging"
 	"bandplan/src/database"
-	"bandplan/src/helpers"
-	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
-	"bandplan/src/services"
 	"context"
 	"database/sql"
 	"errors"
 	"fmt"
+	"html/template"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -21,9 +24,24 @@ import (
 	"github.com/gorilla/csrf"
 )
 
-func (h Handler) HandlerEventsPage(w http.ResponseWriter, r *http.Request) {
+type Handler struct {
+	tmpl    *template.Template
+	images  *images.Service
+	files   *files.Service
+	service *Service
+}
 
-	auth, err := HelperGetAuthContext(r)
+func NewHandler(
+	tmpl *template.Template,
+	imageService *images.Service,
+	fileService *files.Service,
+	service *Service,
+) *Handler {
+	return &Handler{tmpl: tmpl, images: imageService, files: fileService, service: service}
+}
+
+func (h *Handler) EventsPage(w http.ResponseWriter, r *http.Request) {
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -34,7 +52,7 @@ func (h Handler) HandlerEventsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data, err := h.Services.EventsPage(r.Context(), auth.User.UserID, auth.CurrentBand.BandID)
+	data, err := h.service.EventsPage(r.Context(), authCtx.User.UserID, authCtx.CurrentBand.BandID)
 	if err != nil {
 		slog.Error(
 			"Unable to load events page",
@@ -46,10 +64,10 @@ func (h Handler) HandlerEventsPage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data.CSRFToken = csrf.Token(r)
-	data.User = auth.User
-	data.Band = auth.CurrentBand
+	data.User = authCtx.User
+	data.Band = authCtx.CurrentBand
 
-	err = h.Tmpl.ExecuteTemplate(w, "events.html", data)
+	err = h.tmpl.ExecuteTemplate(w, "events.html", data)
 	if err != nil {
 		slog.Error(
 			"unable to execute events.html template",
@@ -61,9 +79,9 @@ func (h Handler) HandlerEventsPage(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h Handler) HandlerEventCreate(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -73,20 +91,20 @@ func (h Handler) HandlerEventCreate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
-	if !auth.User.Permissions.CreateEvents {
+	if !authCtx.User.Permissions.CreateEvents {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
 	returnTo := r.URL.Query().Get("return")
 
-	data, err := h.Services.EventCreatePage(r.Context(), user.UserID, band)
+	data, err := h.service.EventCreatePage(r.Context(), user.UserID, band)
 	if err != nil {
 
-		var validationErr *services.EventValidationError
+		var validationErr *EventValidationError
 
 		if errors.As(err, &validationErr) {
 			http.Error(w, validationErr.Message, http.StatusBadRequest)
@@ -107,7 +125,7 @@ func (h Handler) HandlerEventCreate(w http.ResponseWriter, r *http.Request) {
 	data.User = user
 	data.Band = band
 
-	err = h.Tmpl.ExecuteTemplate(w, "event-create.html", data)
+	err = h.tmpl.ExecuteTemplate(w, "event-create.html", data)
 	if err != nil {
 		slog.Error(
 			"unable to execute event-create.html",
@@ -164,26 +182,25 @@ func readEventInvitees(w http.ResponseWriter, r *http.Request, userID, bandID, e
 	return inviteeIDs, true
 }
 
-func (h Handler) HandlerEventSave(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) Save(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
 			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
-	if !auth.User.Permissions.CreateEvents {
+	if !authCtx.User.Permissions.CreateEvents {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
 	r.Body = http.MaxBytesReader(w, r.Body, 12<<20)
 
@@ -221,7 +238,7 @@ func (h Handler) HandlerEventSave(w http.ResponseWriter, r *http.Request) {
 
 	if temporaryImageID != "" {
 		imageID = temporaryImageID
-		imagePath, err = h.Services.ServiceCreatePermEventImage(
+		imagePath, err = h.images.ServiceCreatePermEventImage(
 			r.Context(),
 			imageID,
 			band.Slug,
@@ -242,7 +259,7 @@ func (h Handler) HandlerEventSave(w http.ResponseWriter, r *http.Request) {
 			defer file.Close()
 
 			imageID = uuid.NewString()
-			imagePath, err = h.Services.ServiceSaveEventImageVersions(r.Context(), file, imageID, band.Slug)
+			imagePath, err = h.images.ServiceSaveEventImageVersions(r.Context(), file, imageID, band.Slug)
 			if err != nil {
 				slog.Error(
 					"unable to save temp image",
@@ -250,7 +267,7 @@ func (h Handler) HandlerEventSave(w http.ResponseWriter, r *http.Request) {
 					"path", r.URL.Path,
 					"error", err,
 				)
-				writeImageUploadError(w, err)
+				images.WriteUploadError(w, err)
 				return
 			}
 		} else if !errors.Is(fileErr, http.ErrMissingFile) {
@@ -265,7 +282,7 @@ func (h Handler) HandlerEventSave(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	eventInput := services.CreateEventInput{
+	eventInput := CreateEventInput{
 		ChecklistTemplates: checklistTemplates,
 		Name:               strings.TrimSpace(r.FormValue("event-name")),
 
@@ -321,10 +338,10 @@ func (h Handler) HandlerEventSave(w http.ResponseWriter, r *http.Request) {
 		InviteeIDs: inviteeIDs,
 	}
 
-	createdEvent, err := h.Services.EventsCreateEvent(r.Context(), eventInput, band, user.UserID)
+	createdEvent, err := h.service.EventsCreateEvent(r.Context(), eventInput, band, user.UserID)
 	if err != nil {
 		if imageID != "" {
-			if cleanupErr := h.Services.ServiceDeleteEventImageVersions(r.Context(), imageID, band.Slug); cleanupErr != nil {
+			if cleanupErr := h.images.ServiceDeleteEventImageVersions(r.Context(), imageID, band.Slug); cleanupErr != nil {
 				slog.Warn(
 					"unable to clean up event image after event creation failure",
 					"request_id", requestlog.GetRequestID(r.Context()),
@@ -342,7 +359,7 @@ func (h Handler) HandlerEventSave(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "A selected band template is no longer available", http.StatusBadRequest)
 			return
 		}
-		var validationErr *services.EventValidationError
+		var validationErr *EventValidationError
 
 		if errors.As(err, &validationErr) {
 			http.Error(w, validationErr.Message, http.StatusBadRequest)
@@ -372,7 +389,7 @@ func (h Handler) HandlerEventSave(w http.ResponseWriter, r *http.Request) {
 		CreatedBy:  user.UserID,
 	}
 
-	recipientIDs, err := h.Services.CreateMemberNotifications(r.Context(), notification, inviteeIDs)
+	recipientIDs, err := h.service.notifications.CreateMemberNotifications(r.Context(), notification, inviteeIDs)
 	if err != nil {
 		slog.Error(
 			"unable to create notification",
@@ -382,8 +399,8 @@ func (h Handler) HandlerEventSave(w http.ResponseWriter, r *http.Request) {
 		)
 	} else {
 		for _, recipientID := range recipientIDs {
-			if h.Hub != nil {
-				h.Hub.PublishNotification(band.BandID, recipientID)
+			if h.service.hub != nil {
+				h.service.hub.PublishNotification(band.BandID, recipientID)
 			}
 		}
 
@@ -392,7 +409,7 @@ func (h Handler) HandlerEventSave(w http.ResponseWriter, r *http.Request) {
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.Services.SendPushToUser(ctx, userID, models.PushEventCreated, createdEvent.EventID, band.BandID); err != nil {
+				if err := h.service.legacy.SendPushToUser(ctx, userID, models.PushEventCreated, createdEvent.EventID, band.BandID); err != nil {
 					slog.Warn(
 						"unable to send event created push",
 						"request_id", requestlog.GetRequestID(r.Context()),
@@ -409,9 +426,9 @@ func (h Handler) HandlerEventSave(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/events", http.StatusSeeOther)
 }
 
-func (h Handler) HandlerEventDelete(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -422,13 +439,13 @@ func (h Handler) HandlerEventDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !auth.User.Permissions.DeleteEvents {
+	if !authCtx.User.Permissions.DeleteEvents {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
 	eventID := r.URL.Query().Get("event-id")
 
@@ -449,9 +466,9 @@ func (h Handler) HandlerEventDelete(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/events", http.StatusSeeOther)
 }
 
-func (h Handler) HandlerEventDeleteSeriesFuture(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) DeleteSeriesFuture(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -462,7 +479,7 @@ func (h Handler) HandlerEventDeleteSeriesFuture(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	if !auth.User.Permissions.DeleteEvents {
+	if !authCtx.User.Permissions.DeleteEvents {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
@@ -475,16 +492,16 @@ func (h Handler) HandlerEventDeleteSeriesFuture(w http.ResponseWriter, r *http.R
 
 	err = database.EventsTableDeleteEventSeriesFuture(
 		eventID,
-		auth.User.UserID,
-		auth.CurrentBand.BandID,
+		authCtx.User.UserID,
+		authCtx.CurrentBand.BandID,
 	)
 	if err != nil {
 		slog.Error(
 			"unable to delete current and future events in series",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"event_id", eventID,
-			"band_id", auth.CurrentBand.BandID,
-			"user_id", auth.User.UserID,
+			"band_id", authCtx.CurrentBand.BandID,
+			"user_id", authCtx.User.UserID,
 			"path", r.URL.Path,
 			"method", r.Method,
 			"error", err,
@@ -496,9 +513,9 @@ func (h Handler) HandlerEventDeleteSeriesFuture(w http.ResponseWriter, r *http.R
 	http.Redirect(w, r, "/events", http.StatusSeeOther)
 }
 
-func (h Handler) HandlerEventDeleteSeriesAll(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) DeleteSeriesAll(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -509,7 +526,7 @@ func (h Handler) HandlerEventDeleteSeriesAll(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	if !auth.User.Permissions.DeleteEvents {
+	if !authCtx.User.Permissions.DeleteEvents {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
@@ -522,16 +539,16 @@ func (h Handler) HandlerEventDeleteSeriesAll(w http.ResponseWriter, r *http.Requ
 
 	err = database.EventsTableDeleteEventSeriesAll(
 		eventID,
-		auth.User.UserID,
-		auth.CurrentBand.BandID,
+		authCtx.User.UserID,
+		authCtx.CurrentBand.BandID,
 	)
 	if err != nil {
 		slog.Error(
 			"unable to delete all events in series",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"event_id", eventID,
-			"band_id", auth.CurrentBand.BandID,
-			"user_id", auth.User.UserID,
+			"band_id", authCtx.CurrentBand.BandID,
+			"user_id", authCtx.User.UserID,
 			"path", r.URL.Path,
 			"method", r.Method,
 			"error", err,
@@ -543,9 +560,9 @@ func (h Handler) HandlerEventDeleteSeriesAll(w http.ResponseWriter, r *http.Requ
 	http.Redirect(w, r, "/events", http.StatusSeeOther)
 }
 
-func (h Handler) HandlerEventPage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -556,8 +573,8 @@ func (h Handler) HandlerEventPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
 	eventID := r.URL.Query().Get("event-id")
 	returnTo := r.URL.Query().Get("return")
@@ -621,7 +638,7 @@ func (h Handler) HandlerEventPage(w http.ResponseWriter, r *http.Request) {
 		Band:              band,
 		Event:             event,
 		Time:              time.Now(),
-		GoogleCalendarURL: helpers.GoogleCalendarURL(event),
+		GoogleCalendarURL: calendar.GoogleCalendarURL(event),
 		Attendance:        attendance,
 		CurrentAttendance: currentAttendance,
 		ConfirmedCount:    confirmedCount,
@@ -635,7 +652,11 @@ func (h Handler) HandlerEventPage(w http.ResponseWriter, r *http.Request) {
 		data.SeriesChecklistTemplates, err = database.EventSeriesChecklistTemplatesGet(band.BandID, event.SeriesID)
 	}
 	if err != nil {
-		slog.Error("unable to load event checklists", "event_id", eventID, "error", err)
+		slog.Error(
+			"unable to load event checklists",
+			"event_id", eventID,
+			"error", err,
+		)
 		http.Error(w, "Unable to load event checklists", http.StatusInternalServerError)
 		return
 	}
@@ -648,7 +669,7 @@ func (h Handler) HandlerEventPage(w http.ResponseWriter, r *http.Request) {
 	if event.EventType == models.EventTypeUnavailable {
 		templateName = "unavailable.html"
 	}
-	err = h.Tmpl.ExecuteTemplate(w, templateName, data)
+	err = h.tmpl.ExecuteTemplate(w, templateName, data)
 	if err != nil {
 		slog.Error("unable to render event page",
 			"template", templateName,
@@ -661,9 +682,9 @@ func (h Handler) HandlerEventPage(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h Handler) HandlerEventAttendanceUpdate(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) EventAttendanceUpdate(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -674,8 +695,8 @@ func (h Handler) HandlerEventAttendanceUpdate(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
 	r.Body = http.MaxBytesReader(w, r.Body, 8<<10)
 	if err := r.ParseForm(); err != nil {
@@ -703,8 +724,8 @@ func (h Handler) HandlerEventAttendanceUpdate(w http.ResponseWriter, r *http.Req
 	updated, allConfirmed, err := database.EventAttendanceUpdateStatus(
 		r.Context(),
 		eventID,
-		auth.User.UserID,
-		auth.CurrentBand.BandID,
+		authCtx.User.UserID,
+		authCtx.CurrentBand.BandID,
 		status,
 	)
 	if err != nil {
@@ -746,7 +767,7 @@ func (h Handler) HandlerEventAttendanceUpdate(w http.ResponseWriter, r *http.Req
 			notification.DueDate = &event.EventDate
 		}
 
-		recipientIDs, err := h.Services.CreateBandNotification(r.Context(), notification)
+		recipientIDs, err := h.service.notifications.CreateBandNotification(r.Context(), notification)
 
 		if err != nil {
 			slog.Error(
@@ -757,8 +778,8 @@ func (h Handler) HandlerEventAttendanceUpdate(w http.ResponseWriter, r *http.Req
 			)
 		} else {
 			for _, recipientID := range recipientIDs {
-				if h.Hub != nil {
-					h.Hub.PublishNotification(band.BandID, recipientID)
+				if h.service.hub != nil {
+					h.service.hub.PublishNotification(band.BandID, recipientID)
 				}
 			}
 
@@ -767,7 +788,7 @@ func (h Handler) HandlerEventAttendanceUpdate(w http.ResponseWriter, r *http.Req
 				defer cancel()
 
 				for _, userID := range userIDs {
-					if err := h.Services.SendPushToUser(ctx, userID, models.PushEventAllConfirmed, eventID, band.BandID); err != nil {
+					if err := h.service.legacy.SendPushToUser(ctx, userID, models.PushEventAllConfirmed, eventID, band.BandID); err != nil {
 						slog.Warn(
 							"unable to send event updated push",
 							"user_id", userID,
@@ -783,9 +804,9 @@ func (h Handler) HandlerEventAttendanceUpdate(w http.ResponseWriter, r *http.Req
 	http.Redirect(w, r, "/event?"+params.Encode(), http.StatusSeeOther)
 }
 
-func (h Handler) HandlerEventEdit(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) Edit(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -795,18 +816,18 @@ func (h Handler) HandlerEventEdit(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
-	if !auth.User.Permissions.EditEvents {
+	if !authCtx.User.Permissions.EditEvents {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
 	eventID := r.URL.Query().Get("event-id")
 	returnTo := r.URL.Query().Get("return")
 
-	data, err := h.Services.EventEditPage(r.Context(), user.UserID, eventID, band)
+	data, err := h.service.EventEditPage(r.Context(), user.UserID, eventID, band)
 	if err != nil {
 		slog.Error(
 			"unable to load edit event page",
@@ -822,7 +843,7 @@ func (h Handler) HandlerEventEdit(w http.ResponseWriter, r *http.Request) {
 	data.User = user
 	data.Band = band
 
-	err = h.Tmpl.ExecuteTemplate(w, "event-edit.html", data)
+	err = h.tmpl.ExecuteTemplate(w, "event-edit.html", data)
 	if err != nil {
 		slog.Error(
 			"unable to execute event-edit.html",
@@ -835,9 +856,9 @@ func (h Handler) HandlerEventEdit(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h Handler) HandlerEventUpdate(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -848,12 +869,12 @@ func (h Handler) HandlerEventUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !auth.User.Permissions.EditEvents {
+	if !authCtx.User.Permissions.EditEvents {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
-	user := auth.User
+	user := authCtx.User
 
 	r.Body = http.MaxBytesReader(w, r.Body, 12<<20)
 
@@ -880,7 +901,7 @@ func (h Handler) HandlerEventUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	band := auth.CurrentBand
+	band := authCtx.CurrentBand
 
 	event, err := database.EventsTableGetEventByEventIDAndBandID(eventID, band.BandID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -915,7 +936,7 @@ func (h Handler) HandlerEventUpdate(w http.ResponseWriter, r *http.Request) {
 	newImageID := ""
 
 	if temporaryImageID != "" {
-		imagePath, err := h.Services.ServiceCreatePermEventImage(r.Context(), temporaryImageID, band.Slug)
+		imagePath, err := h.images.ServiceCreatePermEventImage(r.Context(), temporaryImageID, band.Slug)
 		if err != nil {
 			slog.Error(
 				"unable to save permanent event images",
@@ -937,8 +958,8 @@ func (h Handler) HandlerEventUpdate(w http.ResponseWriter, r *http.Request) {
 		imageChanged = true
 	}
 
-	eventInput := services.UpdateEventInput{
-		CreateEventInput: services.CreateEventInput{
+	eventInput := UpdateEventInput{
+		CreateEventInput: CreateEventInput{
 			Name: strings.TrimSpace(r.FormValue("event-name")),
 
 			ImageID:   event.ImageID,
@@ -998,10 +1019,10 @@ func (h Handler) HandlerEventUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	previousStatus := event.EventStatus
-	event, err = h.Services.EventsUpdateEvent(r.Context(), eventInput, event, band, user.UserID)
+	event, err = h.service.EventsUpdateEvent(r.Context(), eventInput, event, band, user.UserID)
 	if err != nil {
 		if newImageID != "" {
-			cleanupErr := h.Services.ServiceDeleteEventImageVersions(r.Context(), newImageID, band.Slug)
+			cleanupErr := h.images.ServiceDeleteEventImageVersions(r.Context(), newImageID, band.Slug)
 			if cleanupErr != nil {
 				slog.Warn(
 					"unable to clean up new event image after event update failure",
@@ -1020,7 +1041,7 @@ func (h Handler) HandlerEventUpdate(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "A selected band template is no longer available", http.StatusBadRequest)
 			return
 		}
-		var validationErr *services.EventValidationError
+		var validationErr *EventValidationError
 		if errors.As(err, &validationErr) {
 			http.Error(w, validationErr.Message, http.StatusBadRequest)
 			return
@@ -1046,7 +1067,7 @@ func (h Handler) HandlerEventUpdate(w http.ResponseWriter, r *http.Request) {
 				"error", imageUseErr,
 			)
 		} else if !imageInUse {
-			err = h.Services.ServiceDeleteEventImageVersions(r.Context(), oldImageID, band.Slug)
+			err = h.images.ServiceDeleteEventImageVersions(r.Context(), oldImageID, band.Slug)
 			if err != nil {
 				slog.Warn(
 					"unable to delete old event image",
@@ -1080,9 +1101,9 @@ func (h Handler) HandlerEventUpdate(w http.ResponseWriter, r *http.Request) {
 
 	var recipientIDs []string
 	if editAttendance {
-		recipientIDs, err = h.Services.CreateMemberNotifications(r.Context(), notification, inviteeIDs)
+		recipientIDs, err = h.service.notifications.CreateMemberNotifications(r.Context(), notification, inviteeIDs)
 	} else {
-		recipientIDs, err = h.Services.CreateBandNotification(r.Context(), notification)
+		recipientIDs, err = h.service.notifications.CreateBandNotification(r.Context(), notification)
 	}
 	if err != nil {
 		slog.Error(
@@ -1093,8 +1114,8 @@ func (h Handler) HandlerEventUpdate(w http.ResponseWriter, r *http.Request) {
 		)
 	} else {
 		for _, recipientID := range recipientIDs {
-			if h.Hub != nil {
-				h.Hub.PublishNotification(band.BandID, recipientID)
+			if h.service.hub != nil {
+				h.service.hub.PublishNotification(band.BandID, recipientID)
 			}
 		}
 
@@ -1103,7 +1124,7 @@ func (h Handler) HandlerEventUpdate(w http.ResponseWriter, r *http.Request) {
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.Services.SendPushToUser(ctx, userID, pushType, eventID, band.BandID); err != nil {
+				if err := h.service.legacy.SendPushToUser(ctx, userID, pushType, eventID, band.BandID); err != nil {
 					slog.Warn(
 						"unable to send event push",
 						"user_id", userID,
@@ -1125,9 +1146,9 @@ func (h Handler) HandlerEventUpdate(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/event?"+params.Encode(), http.StatusSeeOther)
 }
 
-func (h Handler) HandlerEventTempArt(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) EventTempArt(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -1138,12 +1159,12 @@ func (h Handler) HandlerEventTempArt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !auth.User.Permissions.CreateEvents && !auth.User.Permissions.EditEvents {
+	if !authCtx.User.Permissions.CreateEvents && !authCtx.User.Permissions.EditEvents {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
-	band := auth.CurrentBand
+	band := authCtx.CurrentBand
 
 	r.Body = http.MaxBytesReader(w, r.Body, 12<<20)
 
@@ -1184,7 +1205,7 @@ func (h Handler) HandlerEventTempArt(w http.ResponseWriter, r *http.Request) {
 
 		imageID = uuid.New().String()
 
-		previewURL, err = h.Services.ServiceSaveTempImage(r.Context(), file, imageID, band.Slug, "event")
+		previewURL, err = h.images.ServiceSaveTempImage(r.Context(), file, imageID, band.Slug, "event")
 		if err != nil {
 			slog.Error(
 				"unable to save temp image",
@@ -1194,7 +1215,7 @@ func (h Handler) HandlerEventTempArt(w http.ResponseWriter, r *http.Request) {
 				"path", r.URL.Path,
 				"error", err,
 			)
-			writeImageUploadError(w, err)
+			images.WriteUploadError(w, err)
 			return
 		}
 	}
@@ -1204,7 +1225,7 @@ func (h Handler) HandlerEventTempArt(w http.ResponseWriter, r *http.Request) {
 		PreviewURL: previewURL,
 	}
 
-	err = h.Tmpl.ExecuteTemplate(w, "event_image_preview", data)
+	err = h.tmpl.ExecuteTemplate(w, "event_image_preview", data)
 	if err != nil {
 		slog.Error(
 			"unable to execute event_image_preview",
@@ -1219,9 +1240,9 @@ func (h Handler) HandlerEventTempArt(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h Handler) HandlerEventTempArtDelete(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) EventTempArtDelete(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -1231,17 +1252,17 @@ func (h Handler) HandlerEventTempArtDelete(w http.ResponseWriter, r *http.Reques
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
-	if !auth.User.Permissions.CreateEvents && !auth.User.Permissions.EditEvents {
+	if !authCtx.User.Permissions.CreateEvents && !authCtx.User.Permissions.EditEvents {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
 	temporaryImageID := r.FormValue("artwork-id")
 	if temporaryImageID != "" {
-		err = h.Services.ServiceDeleteTempImage(r.Context(), temporaryImageID, band.Slug)
+		err = h.images.ServiceDeleteTempImage(r.Context(), temporaryImageID, band.Slug)
 		if err != nil {
 			slog.Error(
 				"unable to remove temporary event images",
@@ -1259,7 +1280,7 @@ func (h Handler) HandlerEventTempArtDelete(w http.ResponseWriter, r *http.Reques
 		Band: band,
 	}
 
-	err = h.Tmpl.ExecuteTemplate(w, "event_image_reset", data)
+	err = h.tmpl.ExecuteTemplate(w, "event_image_reset", data)
 	if err != nil {
 		slog.Error("unable to render event_image_reset",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -1271,8 +1292,8 @@ func (h Handler) HandlerEventTempArtDelete(w http.ResponseWriter, r *http.Reques
 	}
 }
 
-func (h Handler) HandlerEventShareEmailOptions(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) EmailShare(w http.ResponseWriter, r *http.Request) {
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -1285,7 +1306,7 @@ func (h Handler) HandlerEventShareEmailOptions(w http.ResponseWriter, r *http.Re
 
 	event, err := database.EventsTableGetEventByEventIDAndBandID(
 		r.URL.Query().Get("event-id"),
-		auth.CurrentBand.BandID,
+		authCtx.CurrentBand.BandID,
 	)
 	if err != nil {
 		slog.Error(
@@ -1297,12 +1318,12 @@ func (h Handler) HandlerEventShareEmailOptions(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	band, err := database.BandsTableGetBandByBandID(auth.CurrentBand.BandID)
+	band, err := database.BandsTableGetBandByBandID(authCtx.CurrentBand.BandID)
 	if err != nil {
 		slog.Error(
 			"unable to load band for event email options",
 			"request_id", requestlog.GetRequestID(r.Context()),
-			"band_id", auth.CurrentBand.BandID,
+			"band_id", authCtx.CurrentBand.BandID,
 			"error", err,
 		)
 		http.Error(w, "Unable to load band", http.StatusInternalServerError)
@@ -1310,8 +1331,8 @@ func (h Handler) HandlerEventShareEmailOptions(w http.ResponseWriter, r *http.Re
 	}
 
 	members, err := database.BandMembersGetMemberNameAndID(
-		auth.User.UserID,
-		auth.CurrentBand.BandID,
+		authCtx.User.UserID,
+		authCtx.CurrentBand.BandID,
 	)
 	if err != nil {
 		slog.Error("unable to load band members for event email options",
@@ -1326,13 +1347,13 @@ func (h Handler) HandlerEventShareEmailOptions(w http.ResponseWriter, r *http.Re
 
 	data := models.EventEmailShareData{
 		CSRFToken: csrf.Token(r),
-		User:      auth.User,
+		User:      authCtx.User,
 		Band:      band,
 		Members:   members,
 		Event:     event,
 	}
 
-	if err := h.Tmpl.ExecuteTemplate(w, "event_share_email_options", data); err != nil {
+	if err := h.tmpl.ExecuteTemplate(w, "event_share_email_options", data); err != nil {
 		slog.Error("unable to render event_share_email_options",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"event_id", event.EventID,
@@ -1343,9 +1364,9 @@ func (h Handler) HandlerEventShareEmailOptions(w http.ResponseWriter, r *http.Re
 	}
 }
 
-func (h Handler) HandlerEventShareEmail(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) Email(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -1355,8 +1376,8 @@ func (h Handler) HandlerEventShareEmail(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
 	members, err := database.BandMembersGetMembersByBandID(band.BandID)
 	if err != nil {
@@ -1454,7 +1475,11 @@ func (h Handler) HandlerEventShareEmail(w http.ResponseWriter, r *http.Request) 
 
 	checklists, err := database.EventChecklistsGet(event.EventID, bandDB.BandID)
 	if err != nil {
-		slog.Error("unable to load event email checklists", "event_id", event.EventID, "error", err)
+		slog.Error(
+			"unable to load event email checklists",
+			"event_id", event.EventID,
+			"error", err,
+		)
 		http.Error(w, "Unable to load event checklists", http.StatusInternalServerError)
 		return
 	}

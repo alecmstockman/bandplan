@@ -1,7 +1,7 @@
 package middleware
 
 import (
-	requestlog "bandplan/src/logging"
+	requestlog "bandplan/internal/logging"
 	"net/http"
 	"sync"
 	"time"

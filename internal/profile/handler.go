@@ -3,11 +3,11 @@ package profile
 import (
 	"bandplan/internal/accountverification"
 	"bandplan/internal/auth"
+	"bandplan/internal/clients"
 	"bandplan/internal/images"
-	"bandplan/src/clients"
+	requestlog "bandplan/internal/logging"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
-	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
 	"errors"
 	"html/template"

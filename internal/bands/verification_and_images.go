@@ -3,9 +3,9 @@ package bands
 import (
 	"bandplan/internal/auth"
 	"bandplan/internal/images"
+	requestlog "bandplan/internal/logging"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
-	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
 	"database/sql"
 	"errors"
@@ -91,7 +91,12 @@ func (h *Handler) EmailVerificationResend(w http.ResponseWriter, r *http.Request
 	}
 
 	if err := h.service.services.BandResendEmailVerification(r.Context(), band); err != nil {
-		slog.Error("unable to resend band email verification", "request_id", requestlog.GetRequestID(r.Context()), "band_id", band.BandID, "error", err)
+		slog.Error(
+			"unable to resend band email verification", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"band_id", band.BandID,
+			"error", err,
+		)
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
@@ -123,7 +128,11 @@ func (h *Handler) EmailVerification(w http.ResponseWriter, r *http.Request) {
 
 	bandID, err := database.BandEmailVerificationTableValidateCode(r.Context(), helpers.HashRegistrationCode(token))
 	if err != nil {
-		slog.Error("unable to validate band email verification token", "request_id", requestlog.GetRequestID(r.Context()), "error", err)
+		slog.Error(
+			"unable to validate band email verification token", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
 		http.Error(w, "Unable to verify band email", http.StatusBadRequest)
 		return
 	}
@@ -215,7 +224,7 @@ func (h *Handler) ImageAdd(w http.ResponseWriter, r *http.Request) {
 	defer file.Close()
 
 	imageID := uuid.NewString()
-	browserPath, err := h.service.services.ServiceSaveBandImageVersions(r.Context(), file, imageID, band.Slug)
+	browserPath, err := h.service.images.ServiceSaveBandImageVersions(r.Context(), file, imageID, band.Slug)
 	if err != nil {
 		slog.Error(
 			"unable to save band profile images",
@@ -239,7 +248,7 @@ func (h *Handler) ImageAdd(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if band.ProfileImageID != "" {
-		if err := h.service.services.ServiceDeleteBandImageVersions(r.Context(), band.ProfileImageID, band.Slug); err != nil {
+		if err := h.service.images.ServiceDeleteBandImageVersions(r.Context(), band.ProfileImageID, band.Slug); err != nil {
 			slog.Warn(
 				"unable to delete old band profile images",
 				"request_id", requestlog.GetRequestID(r.Context()),
@@ -299,7 +308,7 @@ func (h *Handler) TempArtUpload(w http.ResponseWriter, r *http.Request) {
 
 		imageID = uuid.New().String()
 
-		previewURL, err = h.service.services.ServiceSaveTempImage(r.Context(), file, imageID, band.Slug, "setlist")
+		previewURL, err = h.service.images.ServiceSaveTempImage(r.Context(), file, imageID, band.Slug, "setlist")
 		if err != nil {
 			slog.Error(
 				"unable to save temp image",

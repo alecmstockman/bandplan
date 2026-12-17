@@ -8,41 +8,6 @@ import (
 	"github.com/google/uuid"
 )
 
-func ChatsTableCreatePrimaryBandChat(bandID string, name string, slug string, userID string) (string, error) {
-
-	chatID := uuid.New().String()
-
-	query := `
-		INSERT INTO chats (
-			chat_id,
-			band_id,
-			name,
-			slug,
-			is_primary,
-			created_by,
-			updated_by
-		) VALUES (
-			$1, $2, $3, $4, $5, $6, $7
-		)
-	`
-
-	_, err := DB.Exec(
-		query,
-		chatID,
-		bandID,
-		name,
-		slug,
-		true,
-		userID,
-		userID,
-	)
-	if err != nil {
-		return "", fmt.Errorf("ChatsTableCreatePrimaryBandChat - create primary band chat:  %w", err)
-	}
-
-	return chatID, nil
-}
-
 func ChatsTableGetPrimaryChatIDByBandID(bandID string) (string, error) {
 
 	query := `
@@ -130,49 +95,6 @@ func ChatsTableGetPrimaryChatPreviewByBandID(bandID, userID string) (models.Chat
 
 	if err != nil {
 		return models.ChatPreview{}, fmt.Errorf("ChatsTableGetPrimaryChatPreviewByBandID - get primary chat preview:  %w", err)
-	}
-
-	return chat, nil
-}
-
-func ChatsTableGetChatByChatID(chatID string) (models.Chat, error) {
-
-	query := `
-		SELECT
-			id,
-			chat_id,
-			band_id,
-			name,
-			slug,
-			is_primary,
-			COALESCE(image_id, ''),
-			COALESCE(image_path, ''),
-			created_at,
-			created_by,
-			updated_at,
-			updated_by
-		FROM chats
-		WHERE chat_id = $1
-	`
-
-	var chat models.Chat
-
-	err := DB.QueryRow(query, chatID).Scan(
-		&chat.ID,
-		&chat.ChatID,
-		&chat.BandID,
-		&chat.Name,
-		&chat.Slug,
-		&chat.IsPrimary,
-		&chat.ImageID,
-		&chat.ImagePath,
-		&chat.CreatedAt,
-		&chat.CreatedBy,
-		&chat.UpdatedAt,
-		&chat.UpdatedBy,
-	)
-	if err != nil {
-		return models.Chat{}, fmt.Errorf("ChatsTableGetChatByChatID - get chat:  %w", err)
 	}
 
 	return chat, nil

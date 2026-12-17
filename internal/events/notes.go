@@ -1,8 +1,9 @@
-package handlers
+package events
 
 import (
+	"bandplan/internal/auth"
+	requestlog "bandplan/internal/logging"
 	"bandplan/src/database"
-	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
 	"database/sql"
 	"errors"
@@ -14,29 +15,32 @@ import (
 	"github.com/gorilla/csrf"
 )
 
-func (h Handler) HandlerEventNotes(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) HandlerEventNotes(w http.ResponseWriter, r *http.Request) {
 	h.handlerEventNotes(w, r, false)
 }
 
-func (h Handler) HandlerEventNotesEdit(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) HandlerEventNotesEdit(w http.ResponseWriter, r *http.Request) {
 	h.handlerEventNotes(w, r, true)
 }
 
-func (h Handler) HandlerEventNotesUpdate(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) HandlerEventNotesUpdate(w http.ResponseWriter, r *http.Request) {
 	h.handlerEventNotes(w, r, false)
 }
 
-func (h Handler) handlerEventNotes(w http.ResponseWriter, r *http.Request, editing bool) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) handlerEventNotes(w http.ResponseWriter, r *http.Request, editing bool) {
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
-		slog.Error("unable to load auth context",
-			"request_id", requestlog.GetRequestID(r.Context()), "error", err)
+		slog.Error(
+			"unable to load auth context",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
 
 	updating := r.Method == http.MethodPost
-	if (editing || updating) && !auth.User.Permissions.EditEvents {
+	if (editing || updating) && !authCtx.User.Permissions.EditEvents {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
@@ -60,7 +64,7 @@ func (h Handler) handlerEventNotes(w http.ResponseWriter, r *http.Request, editi
 		return
 	}
 
-	event, err := database.EventsTableGetEventByEventIDAndBandID(eventID, auth.CurrentBand.BandID)
+	event, err := database.EventsTableGetEventByEventIDAndBandID(eventID, authCtx.CurrentBand.BandID)
 	if err != nil {
 		h.eventNotesError(w, r, eventID, err)
 		return
@@ -69,7 +73,7 @@ func (h Handler) handlerEventNotes(w http.ResponseWriter, r *http.Request, editi
 	if updating {
 		value := r.PostForm.Get("value")
 		if err := database.EventsTableUpdateEventNotes(
-			r.Context(), eventID, auth.CurrentBand.BandID, auth.User.UserID, value,
+			r.Context(), eventID, authCtx.CurrentBand.BandID, authCtx.User.UserID, value,
 		); err != nil {
 			h.eventNotesError(w, r, eventID, err)
 			return
@@ -85,16 +89,16 @@ func (h Handler) handlerEventNotes(w http.ResponseWriter, r *http.Request, editi
 
 	data := models.EventNotesPageData{
 		CSRFToken: csrf.Token(r),
-		CanEdit:   auth.User.Permissions.EditEvents,
+		CanEdit:   authCtx.User.Permissions.EditEvents,
 		Editing:   editing,
 		Event:     event,
 	}
-	if err := h.Tmpl.ExecuteTemplate(w, "event-notes.html", data); err != nil {
+	if err := h.tmpl.ExecuteTemplate(w, "event-notes.html", data); err != nil {
 		h.eventNotesError(w, r, eventID, err)
 	}
 }
 
-func (h Handler) eventNotesError(w http.ResponseWriter, r *http.Request, eventID string, err error) {
+func (h *Handler) eventNotesError(w http.ResponseWriter, r *http.Request, eventID string, err error) {
 	if errors.Is(err, sql.ErrNoRows) {
 		http.NotFound(w, r)
 		return

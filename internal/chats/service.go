@@ -1,11 +1,11 @@
 package chats
 
-import "bandplan/src/services"
+import "bandplan/internal/images"
 
 type Service struct {
-	artwork *services.Service
+	artwork *images.Service
 }
 
-func NewService(artwork *services.Service) *Service {
+func NewService(artwork *images.Service) *Service {
 	return &Service{artwork: artwork}
 }

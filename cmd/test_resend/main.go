@@ -1,7 +1,7 @@
 package main
 
 import (
-	"bandplan/src/clients"
+	"bandplan/internal/clients"
 	"log"
 )
 

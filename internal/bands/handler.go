@@ -2,10 +2,10 @@ package bands
 
 import (
 	"bandplan/internal/auth"
+	requestlog "bandplan/internal/logging"
 	"bandplan/internal/pages"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
-	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
 	"database/sql"
 	"errors"
@@ -372,7 +372,12 @@ func (h *Handler) Edit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		slog.Error("unable to load band edit page", "request_id", requestlog.GetRequestID(r.Context()), "band_id", bandID, "error", err)
+		slog.Error(
+			"unable to load band edit page", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"band_id", bandID,
+			"error", err,
+		)
 		http.Error(w, "Unable to load band", http.StatusInternalServerError)
 		return
 	}
@@ -500,7 +505,12 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Email address is already in use", http.StatusConflict)
 			return
 		}
-		slog.Error("unable to update band profile", "request_id", requestlog.GetRequestID(r.Context()), "band_id", band.BandID, "error", err)
+		slog.Error(
+			"unable to update band profile", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"band_id", band.BandID,
+			"error", err,
+		)
 		http.Error(w, "Unable to update band", http.StatusInternalServerError)
 		return
 	}
@@ -513,7 +523,12 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 
 	destination := "/band/email-verification-sent?band-id=" + url.QueryEscape(band.BandID)
 	if err := h.service.services.BandSendEmailVerification(r.Context(), band); err != nil {
-		slog.Error("unable to send band email verification", "request_id", requestlog.GetRequestID(r.Context()), "band_id", band.BandID, "error", err)
+		slog.Error(
+			"unable to send band email verification", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"band_id", band.BandID,
+			"error", err,
+		)
 		destination += "&delivery=failed"
 	}
 	http.Redirect(w, r, destination, http.StatusSeeOther)

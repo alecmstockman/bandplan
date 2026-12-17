@@ -1,9 +1,10 @@
-package handlers
+package setlists
 
 import (
+	"bandplan/internal/auth"
+	requestlog "bandplan/internal/logging"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
-	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
 	"database/sql"
 	"errors"
@@ -16,7 +17,7 @@ import (
 	"github.com/gorilla/csrf"
 )
 
-func (h Handler) HandlerBreakPage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) BreakPage(w http.ResponseWriter, r *http.Request) {
 
 	breakID := r.URL.Query().Get("break-id")
 	setlistID := r.URL.Query().Get("setlist-id")
@@ -26,7 +27,7 @@ func (h Handler) HandlerBreakPage(w http.ResponseWriter, r *http.Request) {
 		backURL = "/setlist?setlist-id=" + url.QueryEscape(setlistID) + "&from=setlist&setlist-id=" + url.QueryEscape(setlistID)
 	}
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -37,8 +38,8 @@ func (h Handler) HandlerBreakPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
 	breakItem, err := database.BreaksTableGetBreakByID(breakID, band.BandID)
 	if err != nil {
@@ -58,7 +59,7 @@ func (h Handler) HandlerBreakPage(w http.ResponseWriter, r *http.Request) {
 		Break:     breakItem,
 	}
 
-	err = h.Tmpl.ExecuteTemplate(w, "break.html", data)
+	err = h.tmpl.ExecuteTemplate(w, "break.html", data)
 	if err != nil {
 		slog.Error("unable to execute break.html",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -69,8 +70,8 @@ func (h Handler) HandlerBreakPage(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h Handler) HandlerBreakNotes(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) BreakNotes(w http.ResponseWriter, r *http.Request) {
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error("unable to load auth context",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -86,7 +87,7 @@ func (h Handler) HandlerBreakNotes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	breakItem, err := database.BreaksTableGetBreakByID(breakID, auth.CurrentBand.BandID)
+	breakItem, err := database.BreaksTableGetBreakByID(breakID, authCtx.CurrentBand.BandID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			http.NotFound(w, r)
@@ -110,11 +111,11 @@ func (h Handler) HandlerBreakNotes(w http.ResponseWriter, r *http.Request) {
 	data := models.BreakPageData{
 		SetlistID: setlistID,
 		BackURL:   "/break?" + params.Encode(),
-		User:      auth.User,
-		Band:      auth.CurrentBand,
+		User:      authCtx.User,
+		Band:      authCtx.CurrentBand,
 		Break:     breakItem,
 	}
-	if err := h.Tmpl.ExecuteTemplate(w, "break-notes.html", data); err != nil {
+	if err := h.tmpl.ExecuteTemplate(w, "break-notes.html", data); err != nil {
 		slog.Error("unable to render break notes",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"break_id", breakID,
@@ -124,9 +125,9 @@ func (h Handler) HandlerBreakNotes(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h Handler) HandlerBreakCreatePage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) BreakCreate(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -139,13 +140,13 @@ func (h Handler) HandlerBreakCreatePage(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	if !auth.User.Permissions.EditSetlists {
+	if !authCtx.User.Permissions.EditSetlists {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 	setlistID := r.URL.Query().Get("setlist-id")
 
 	data := models.TransitionCreateData{
@@ -155,7 +156,7 @@ func (h Handler) HandlerBreakCreatePage(w http.ResponseWriter, r *http.Request) 
 		SetlistID: setlistID,
 	}
 
-	err = h.Tmpl.ExecuteTemplate(w, "break-create.html", data)
+	err = h.tmpl.ExecuteTemplate(w, "break-create.html", data)
 	if err != nil {
 		slog.Error("unable to execute break-create.html",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -167,9 +168,9 @@ func (h Handler) HandlerBreakCreatePage(w http.ResponseWriter, r *http.Request) 
 
 }
 
-func (h Handler) HandlerBreakSave(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) BreakSave(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -180,13 +181,13 @@ func (h Handler) HandlerBreakSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !auth.User.Permissions.EditSetlists {
+	if !authCtx.User.Permissions.EditSetlists {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 	setlistID := r.FormValue("setlist_id")
 
 	title := strings.TrimSpace(r.FormValue("break-title"))
@@ -273,7 +274,7 @@ func (h Handler) HandlerBreakSave(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, redirectURL, http.StatusSeeOther)
 }
 
-func (h Handler) HandlerBreakEditPage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) BreakEdit(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method != http.MethodGet {
 		w.Header().Set("Allow", http.MethodGet)
@@ -281,7 +282,7 @@ func (h Handler) HandlerBreakEditPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -292,7 +293,7 @@ func (h Handler) HandlerBreakEditPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !auth.User.Permissions.EditSetlists {
+	if !authCtx.User.Permissions.EditSetlists {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
@@ -308,7 +309,7 @@ func (h Handler) HandlerBreakEditPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	breakItem, err := database.BreaksTableGetBreakByID(breakID, auth.CurrentBand.BandID)
+	breakItem, err := database.BreaksTableGetBreakByID(breakID, authCtx.CurrentBand.BandID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			http.NotFound(w, r)
@@ -317,7 +318,7 @@ func (h Handler) HandlerBreakEditPage(w http.ResponseWriter, r *http.Request) {
 		slog.Error("unable to load break for editing",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"break_id", breakID,
-			"band_id", auth.CurrentBand.BandID,
+			"band_id", authCtx.CurrentBand.BandID,
 			"error", err,
 		)
 		http.Error(w, "Unable to get break", http.StatusInternalServerError)
@@ -328,12 +329,12 @@ func (h Handler) HandlerBreakEditPage(w http.ResponseWriter, r *http.Request) {
 		CSRFToken: csrf.Token(r),
 		SetlistID: setlistID,
 		BackURL:   "/break?break-id=" + url.QueryEscape(breakID) + "&from=setlist&setlist-id=" + url.QueryEscape(setlistID),
-		User:      auth.User,
-		Band:      auth.CurrentBand,
+		User:      authCtx.User,
+		Band:      authCtx.CurrentBand,
 		Break:     breakItem,
 	}
 
-	if err := h.Tmpl.ExecuteTemplate(w, "break-edit.html", data); err != nil {
+	if err := h.tmpl.ExecuteTemplate(w, "break-edit.html", data); err != nil {
 		slog.Error("unable to execute break-edit.html",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"break_id", breakID,
@@ -343,7 +344,7 @@ func (h Handler) HandlerBreakEditPage(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h Handler) HandlerBreakUpdate(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) BreakUpdate(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", http.MethodPost)
@@ -351,7 +352,7 @@ func (h Handler) HandlerBreakUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -362,7 +363,7 @@ func (h Handler) HandlerBreakUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !auth.User.Permissions.EditSetlists {
+	if !authCtx.User.Permissions.EditSetlists {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
@@ -373,7 +374,7 @@ func (h Handler) HandlerBreakUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	existingBreak, err := database.BreaksTableGetBreakByID(breakID, auth.CurrentBand.BandID)
+	existingBreak, err := database.BreaksTableGetBreakByID(breakID, authCtx.CurrentBand.BandID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			http.NotFound(w, r)
@@ -382,7 +383,7 @@ func (h Handler) HandlerBreakUpdate(w http.ResponseWriter, r *http.Request) {
 		slog.Error("unable to load break for update",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"break_id", breakID,
-			"band_id", auth.CurrentBand.BandID,
+			"band_id", authCtx.CurrentBand.BandID,
 			"error", err,
 		)
 		http.Error(w, "Unable to get break", http.StatusInternalServerError)
@@ -419,14 +420,14 @@ func (h Handler) HandlerBreakUpdate(w http.ResponseWriter, r *http.Request) {
 
 	breakItem := models.Break{
 		BreakID:       breakID,
-		BandID:        auth.CurrentBand.BandID,
+		BandID:        authCtx.CurrentBand.BandID,
 		Title:         title,
 		Slug:          slug,
 		LengthSeconds: minutes*60 + seconds,
 		LinkOne:       strings.TrimSpace(r.FormValue("link-one")),
 		LinkTwo:       strings.TrimSpace(r.FormValue("link-two")),
 		Notes:         r.FormValue("notes"),
-		UpdatedBy:     auth.User.UserID,
+		UpdatedBy:     authCtx.User.UserID,
 	}
 
 	updated, err := database.BreaksTableUpdateBreak(breakItem)
@@ -434,7 +435,7 @@ func (h Handler) HandlerBreakUpdate(w http.ResponseWriter, r *http.Request) {
 		slog.Error("unable to update break",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"break_id", breakID,
-			"band_id", auth.CurrentBand.BandID,
+			"band_id", authCtx.CurrentBand.BandID,
 			"error", err,
 		)
 		http.Error(w, "Unable to update break", http.StatusInternalServerError)
@@ -449,9 +450,9 @@ func (h Handler) HandlerBreakUpdate(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, redirectURL, http.StatusSeeOther)
 }
 
-func (h Handler) HandlerDeleteBreak(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) BreakDelete(w http.ResponseWriter, r *http.Request) {
 
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -462,12 +463,12 @@ func (h Handler) HandlerDeleteBreak(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !auth.User.Permissions.EditSetlists {
+	if !authCtx.User.Permissions.EditSetlists {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
-	band := auth.CurrentBand
+	band := authCtx.CurrentBand
 
 	setlistID := r.FormValue("setlist-id")
 	breakID := r.FormValue("break-id")

@@ -2,9 +2,9 @@ package chats
 
 import (
 	"bandplan/internal/auth"
+	requestlog "bandplan/internal/logging"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
-	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
 	"database/sql"
 	"errors"
@@ -33,21 +33,38 @@ func (h *Handler) ChatsPage(w http.ResponseWriter, r *http.Request) {
 
 	chatPreviews, err := database.ChatsTableGetChatPreviewsByUserID(user.UserID, band.BandID)
 	if err != nil {
-		slog.Error("unable to load user chats", "request_id", requestlog.GetRequestID(r.Context()), "user_id", user.UserID, "band_id", band.BandID, "error", err)
+		slog.Error(
+			"unable to load user chats", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"user_id", user.UserID,
+			"band_id", band.BandID,
+			"error", err,
+		)
 		http.Error(w, "Unable to get user chats from database", http.StatusInternalServerError)
 		return
 	}
 
 	members, err := database.UsersTableGetUsersByBand(band.BandID)
 	if err != nil {
-		slog.Error("unable to load band members", "request_id", requestlog.GetRequestID(r.Context()), "band_id", band.BandID, "error", err)
+		slog.Error(
+			"unable to load band members", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"band_id", band.BandID,
+			"error", err,
+		)
 		http.Error(w, "Unable to load band members", http.StatusInternalServerError)
 		return
 	}
 
 	chatPreview, err := database.ChatsTableGetPrimaryChatPreviewByBandID(band.BandID, user.UserID)
 	if err != nil {
-		slog.Error("unable to load primary chat preview", "request_id", requestlog.GetRequestID(r.Context()), "band_id", band.BandID, "user_id", user.UserID, "error", err)
+		slog.Error(
+			"unable to load primary chat preview", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"band_id", band.BandID,
+			"user_id", user.UserID,
+			"error", err,
+		)
 		http.Error(w, "Unable to load primary chat info", http.StatusInternalServerError)
 		return
 	}
@@ -109,7 +126,12 @@ func (h *Handler) Leave(w http.ResponseWriter, r *http.Request) {
 		auth.User.UserID,
 	)
 	if err != nil {
-		slog.Error("unable to load chat for leaving", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "error", err)
+		slog.Error(
+			"unable to load chat for leaving", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"chat_id", chatID,
+			"error", err,
+		)
 		if errors.Is(err, sql.ErrNoRows) {
 			http.Error(w, "Chat not found", http.StatusNotFound)
 			return
@@ -184,7 +206,12 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	}
 	deleted, err := database.ChatsTableDeleteChatByChatID(chatID)
 	if err != nil {
-		slog.Error("unable to delete chat", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "error", err)
+		slog.Error(
+			"unable to delete chat", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"chat_id", chatID,
+			"error", err,
+		)
 		http.Error(w, "Unable to delete chat", http.StatusInternalServerError)
 		return
 	}
@@ -217,7 +244,12 @@ func (h *Handler) CreatePage(w http.ResponseWriter, r *http.Request) {
 
 	members, err := database.UsersTableGetUsersByBand(auth.CurrentBand.BandID)
 	if err != nil {
-		slog.Error("unable to load band members", "request_id", requestlog.GetRequestID(r.Context()), "band_id", auth.CurrentBand.BandID, "error", err)
+		slog.Error(
+			"unable to load band members", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"band_id", auth.CurrentBand.BandID,
+			"error", err,
+		)
 		http.Error(w, "Unable to load band members", http.StatusInternalServerError)
 		return
 	}
@@ -243,7 +275,11 @@ func (h *Handler) CreatePage(w http.ResponseWriter, r *http.Request) {
 
 	err = h.tmpl.ExecuteTemplate(w, "chat-create.html", data)
 	if err != nil {
-		slog.Error("unable to render chat-create.html", "request_id", requestlog.GetRequestID(r.Context()), "error", err)
+		slog.Error(
+			"unable to render chat-create.html", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
 		return
 	}
 }
@@ -270,7 +306,12 @@ func (h *Handler) MemberSelect(w http.ResponseWriter, r *http.Request) {
 	memberID := r.FormValue("member-id")
 	members, err := database.UsersTableGetUsersByBand(auth.CurrentBand.BandID)
 	if err != nil {
-		slog.Error("unable to load band members", "request_id", requestlog.GetRequestID(r.Context()), "band_id", auth.CurrentBand.BandID, "error", err)
+		slog.Error(
+			"unable to load band members", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"band_id", auth.CurrentBand.BandID,
+			"error", err,
+		)
 		http.Error(w, "Unable to load band members", http.StatusInternalServerError)
 		return
 	}
@@ -301,7 +342,13 @@ func (h *Handler) MemberSelect(w http.ResponseWriter, r *http.Request) {
 
 		isMember, err := database.ChatMembersTableUserIsMember(chatID, memberID)
 		if err != nil {
-			slog.Error("unable to verify selected chat member", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "member_id", memberID, "error", err)
+			slog.Error(
+				"unable to verify selected chat member", "request_id",
+				requestlog.GetRequestID(r.Context()),
+				"chat_id", chatID,
+				"member_id", memberID,
+				"error", err,
+			)
 			http.Error(w, "Unable to verify chat member", http.StatusInternalServerError)
 			return
 		}
@@ -311,7 +358,13 @@ func (h *Handler) MemberSelect(w http.ResponseWriter, r *http.Request) {
 		}
 
 		if err := database.ChatMembersTableAddMember(chatID, memberID); err != nil {
-			slog.Error("unable to add chat member", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "member_id", memberID, "error", err)
+			slog.Error(
+				"unable to add chat member", "request_id",
+				requestlog.GetRequestID(r.Context()),
+				"chat_id", chatID,
+				"member_id", memberID,
+				"error", err,
+			)
 			http.Error(w, "Unable to add chat member", http.StatusInternalServerError)
 			return
 		}
@@ -322,7 +375,13 @@ func (h *Handler) MemberSelect(w http.ResponseWriter, r *http.Request) {
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if err := h.tmpl.ExecuteTemplate(w, "chat_settings_member_added", data); err != nil {
-			slog.Error("unable to render chat_settings_member_added", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "member_id", memberID, "error", err)
+			slog.Error(
+				"unable to render chat_settings_member_added", "request_id",
+				requestlog.GetRequestID(r.Context()),
+				"chat_id", chatID,
+				"member_id", memberID,
+				"error", err,
+			)
 			http.Error(w, "Unable to render added chat member", http.StatusInternalServerError)
 		}
 		return
@@ -330,7 +389,12 @@ func (h *Handler) MemberSelect(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := h.tmpl.ExecuteTemplate(w, "chat_create_member_added", selectedMember); err != nil {
-		slog.Error("unable to render chat_create_member_added", "request_id", requestlog.GetRequestID(r.Context()), "member_id", memberID, "error", err)
+		slog.Error(
+			"unable to render chat_create_member_added", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"member_id", memberID,
+			"error", err,
+		)
 		http.Error(w, "Unable to select band member", http.StatusInternalServerError)
 	}
 }
@@ -356,7 +420,12 @@ func (h *Handler) MemberRemove(w http.ResponseWriter, r *http.Request) {
 	memberID := r.FormValue("member-id")
 	members, err := database.UsersTableGetUsersByBand(auth.CurrentBand.BandID)
 	if err != nil {
-		slog.Error("unable to load band members", "request_id", requestlog.GetRequestID(r.Context()), "band_id", auth.CurrentBand.BandID, "error", err)
+		slog.Error(
+			"unable to load band members", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"band_id", auth.CurrentBand.BandID,
+			"error", err,
+		)
 		http.Error(w, "Unable to load band members", http.StatusInternalServerError)
 		return
 	}
@@ -391,7 +460,13 @@ func (h *Handler) MemberRemove(w http.ResponseWriter, r *http.Request) {
 
 		removed, err := database.ChatMembersTableRemoveMember(chatID, memberID)
 		if err != nil {
-			slog.Error("unable to remove chat member", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "member_id", memberID, "error", err)
+			slog.Error(
+				"unable to remove chat member", "request_id",
+				requestlog.GetRequestID(r.Context()),
+				"chat_id", chatID,
+				"member_id", memberID,
+				"error", err,
+			)
 			http.Error(w, "Unable to remove chat member", http.StatusInternalServerError)
 			return
 		}
@@ -406,7 +481,13 @@ func (h *Handler) MemberRemove(w http.ResponseWriter, r *http.Request) {
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if err := h.tmpl.ExecuteTemplate(w, "chat_settings_member_restored", data); err != nil {
-			slog.Error("unable to render chat_settings_member_restored", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "member_id", memberID, "error", err)
+			slog.Error(
+				"unable to render chat_settings_member_restored", "request_id",
+				requestlog.GetRequestID(r.Context()),
+				"chat_id", chatID,
+				"member_id", memberID,
+				"error", err,
+			)
 			http.Error(w, "Unable to render removed chat member", http.StatusInternalServerError)
 		}
 		return
@@ -414,7 +495,12 @@ func (h *Handler) MemberRemove(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := h.tmpl.ExecuteTemplate(w, "chat_create_member_restored", removedMember); err != nil {
-		slog.Error("unable to render chat_create_member_restored", "request_id", requestlog.GetRequestID(r.Context()), "member_id", memberID, "error", err)
+		slog.Error(
+			"unable to render chat_create_member_restored", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"member_id", memberID,
+			"error", err,
+		)
 		http.Error(w, "Unable to restore band member", http.StatusInternalServerError)
 	}
 }
@@ -430,7 +516,14 @@ func getChatForMemberUpdate(w http.ResponseWriter, r *http.Request, auth auth.Co
 			http.Error(w, "Chat not found", http.StatusNotFound)
 			return models.Chat{}, false
 		}
-		slog.Error("unable to load chat for member update", "request_id", requestlog.GetRequestID(r.Context()), "chat_id", chatID, "band_id", auth.CurrentBand.BandID, "user_id", auth.User.UserID, "error", err)
+		slog.Error(
+			"unable to load chat for member update", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"chat_id", chatID,
+			"band_id", auth.CurrentBand.BandID,
+			"user_id", auth.User.UserID,
+			"error", err,
+		)
 		http.Error(w, "Unable to get chat", http.StatusInternalServerError)
 		return models.Chat{}, false
 	}
@@ -485,7 +578,13 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 
 	_, err = database.ChatsTableCreateChat(chat, memberIDs)
 	if err != nil {
-		slog.Error("unable to create chat", "request_id", requestlog.GetRequestID(r.Context()), "band_id", band.BandID, "user_id", user.UserID, "error", err)
+		slog.Error(
+			"unable to create chat", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"band_id", band.BandID,
+			"user_id", user.UserID,
+			"error", err,
+		)
 		http.Error(w, "Unable to create chat", http.StatusInternalServerError)
 		return
 	}

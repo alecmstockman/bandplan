@@ -8,24 +8,6 @@ import (
 	"github.com/google/uuid"
 )
 
-func ToDoListAssigneesTableCreateAssignees(ctx context.Context, todoListID, bandID, userID string, assigneeIDs []string) error {
-	tx, err := DB.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("ToDoListAssigneesTableCreateAssignees - begin transaction: %w", err)
-	}
-	defer tx.Rollback()
-
-	if err := todoListAssigneesCreateInTransaction(ctx, tx, todoListID, bandID, userID, assigneeIDs); err != nil {
-		return err
-	}
-
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("ToDoListAssigneesTableCreateAssignees - commit: %w", err)
-	}
-
-	return nil
-}
-
 func todoListAssigneesCreateInTransaction(
 	ctx context.Context,
 	tx *sql.Tx,

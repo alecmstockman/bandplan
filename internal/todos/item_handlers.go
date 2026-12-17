@@ -2,9 +2,9 @@ package todos
 
 import (
 	"bandplan/internal/auth"
+	requestlog "bandplan/internal/logging"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
-	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
 	"context"
 	"errors"
@@ -169,7 +169,7 @@ func (h *Handler) ItemAdd(w http.ResponseWriter, r *http.Request) {
 				defer cancel()
 
 				for _, userID := range userIDs {
-					if err := h.service.notifications.SendPushToUser(ctx, userID, models.PushTaskAssigned, listID, band.BandID); err != nil {
+					if err := h.service.push.SendPushToUser(ctx, userID, models.PushTaskAssigned, listID, band.BandID); err != nil {
 						slog.Warn(
 							"unable to send task assignment push",
 							"user_id", userID,
@@ -199,7 +199,7 @@ func (h *Handler) ItemAdd(w http.ResponseWriter, r *http.Request) {
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.service.notifications.SendPushToUser(ctx, userID, models.PushTaskAssigned, listID, band.BandID); err != nil {
+				if err := h.service.push.SendPushToUser(ctx, userID, models.PushTaskAssigned, listID, band.BandID); err != nil {
 					slog.Warn(
 						"unable to send task assignment push",
 						"user_id", userID,
@@ -600,7 +600,7 @@ func (h *Handler) ItemUpdate(w http.ResponseWriter, r *http.Request) {
 					defer cancel()
 
 					for _, userID := range userIDs {
-						if err := h.service.notifications.SendPushToUser(ctx, userID, models.PushTaskAssigned, listID, band.BandID); err != nil {
+						if err := h.service.push.SendPushToUser(ctx, userID, models.PushTaskAssigned, listID, band.BandID); err != nil {
 							slog.Warn(
 								"unable to send task assignment push",
 								"user_id", userID,

@@ -2,9 +2,9 @@ package songs
 
 import (
 	"bandplan/internal/auth"
+	requestlog "bandplan/internal/logging"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
-	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
 	"bandplan/src/services"
 	"bytes"
@@ -251,7 +251,7 @@ func (h *Handler) HandlerSongsITunesResultsAddSong(w http.ResponseWriter, r *htt
 		CreatedBy:  user.UserID,
 	}
 
-	_, err = h.service.legacy.CreateBandNotification(r.Context(), notif)
+	_, err = h.service.notifications.CreateBandNotification(r.Context(), notif)
 	if err != nil {
 		slog.Error(
 			"unable to create notification",
