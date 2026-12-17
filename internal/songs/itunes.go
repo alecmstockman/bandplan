@@ -1,11 +1,12 @@
-package handlers
+package songs
 
 import (
+	"bandplan/internal/auth"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
 	requestlog "bandplan/src/logging"
 	"bandplan/src/models"
-	services "bandplan/src/services"
+	"bandplan/src/services"
 	"bytes"
 	"errors"
 	"log"
@@ -23,8 +24,8 @@ type songITunesQueryData struct {
 	Message    string
 }
 
-func (h Handler) HandlerSongsITunesQueryPage(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) HandlerSongsITunesQueryPage(w http.ResponseWriter, r *http.Request) {
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -35,18 +36,18 @@ func (h Handler) HandlerSongsITunesQueryPage(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	if !auth.User.Permissions.CreateSongs {
+	if !authCtx.User.Permissions.CreateSongs {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
 	h.renderSongsITunesFragment(w, r, "song-download.html", songITunesQueryData{
-		ArtistName: auth.CurrentBand.Name,
+		ArtistName: authCtx.CurrentBand.Name,
 	})
 }
 
-func (h Handler) HandlerSongsITunesQuery(w http.ResponseWriter, r *http.Request) {
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) HandlerSongsITunesQuery(w http.ResponseWriter, r *http.Request) {
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -80,7 +81,7 @@ func (h Handler) HandlerSongsITunesQuery(w http.ResponseWriter, r *http.Request)
 		h.renderSongsITunesFragment(w, r, "song-download.html", query)
 	case 1:
 		res := search.Results[0]
-		band := auth.CurrentBand
+		band := authCtx.CurrentBand
 		releaseDate, err := time.Parse(time.RFC3339, "2024-02-01T12:00:00Z")
 		if err != nil {
 			log.Println("   unable to parse release date:", err)
@@ -105,9 +106,9 @@ func (h Handler) HandlerSongsITunesQuery(w http.ResponseWriter, r *http.Request)
 	}
 }
 
-func (h Handler) renderSongsITunesFragment(w http.ResponseWriter, r *http.Request, name string, data any) {
+func (h *Handler) renderSongsITunesFragment(w http.ResponseWriter, r *http.Request, name string, data any) {
 	var fragment bytes.Buffer
-	if err := h.Tmpl.ExecuteTemplate(&fragment, name, data); err != nil {
+	if err := h.tmpl.ExecuteTemplate(&fragment, name, data); err != nil {
 		slog.Error(
 			"unable to render iTunes search",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -122,9 +123,8 @@ func (h Handler) renderSongsITunesFragment(w http.ResponseWriter, r *http.Reques
 	fragment.WriteTo(w)
 }
 
-func (h Handler) HandlerSongsITunesResults(w http.ResponseWriter, r *http.Request) {
-
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) HandlerSongsITunesResults(w http.ResponseWriter, r *http.Request) {
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -135,24 +135,23 @@ func (h Handler) HandlerSongsITunesResults(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
 	data := models.SongDownloadData{
 		User: user,
 		Band: band,
 	}
 
-	err = h.Tmpl.ExecuteTemplate(w, "songs-itunes-results.html", data)
+	err = h.tmpl.ExecuteTemplate(w, "songs-itunes-results.html", data)
 	if err != nil {
 		log.Println("   Err getting songs-download page: ", err)
 		http.Redirect(w, r, "/songs", http.StatusSeeOther)
 	}
 }
 
-func (h Handler) HandlerSongsITunesResultsAddSong(w http.ResponseWriter, r *http.Request) {
-
-	auth, err := HelperGetAuthContext(r)
+func (h *Handler) HandlerSongsITunesResultsAddSong(w http.ResponseWriter, r *http.Request) {
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -176,13 +175,13 @@ func (h Handler) HandlerSongsITunesResultsAddSong(w http.ResponseWriter, r *http
 
 	itunesID := r.FormValue("track-id")
 
-	if !auth.User.Permissions.CreateSongs {
+	if !authCtx.User.Permissions.CreateSongs {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
 	res, err := services.ServicesSearchITunesByITunesID(itunesID)
 	if err != nil {
@@ -252,7 +251,7 @@ func (h Handler) HandlerSongsITunesResultsAddSong(w http.ResponseWriter, r *http
 		CreatedBy:  user.UserID,
 	}
 
-	_, err = h.Services.CreateBandNotification(r.Context(), notif)
+	_, err = h.service.legacy.CreateBandNotification(r.Context(), notif)
 	if err != nil {
 		slog.Error(
 			"unable to create notification",

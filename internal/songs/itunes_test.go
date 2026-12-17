@@ -1,4 +1,4 @@
-package handlers
+package songs
 
 import (
 	"bandplan/internal/auth"
@@ -29,7 +29,7 @@ func TestITunesSearchWithNoResultsKeepsSearchForm(t *testing.T) {
 		"../../templates/songs/song-download.html",
 		"../../templates/partials/svg.html",
 	))
-	handler := Handler{Tmpl: tmpl}
+	handler := Handler{tmpl: tmpl}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			http.DefaultClient = &http.Client{Transport: itunesTestTransport(func(*http.Request) (*http.Response, error) {
@@ -46,7 +46,7 @@ func TestITunesSearchWithNoResultsKeepsSearchForm(t *testing.T) {
 			}
 			request := httptest.NewRequest(http.MethodGet, "/songs/itunes/download?"+query.Encode(), nil)
 			request.Header.Set("HX-Request", "true")
-			request = request.WithContext(auth.WithContext(request.Context(), AuthContext{}))
+			request = request.WithContext(auth.WithContext(request.Context(), auth.Context{}))
 			recorder := httptest.NewRecorder()
 
 			handler.HandlerSongsITunesQuery(recorder, request)
