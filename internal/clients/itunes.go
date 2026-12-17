@@ -1,24 +1,19 @@
-package services
+package clients
 
 import (
-	"bandplan/internal/clients"
 	"bandplan/src/models"
 	"encoding/json"
 	"fmt"
 	"log"
-	"os"
-	"path/filepath"
 	"strings"
-
-	"github.com/google/uuid"
 )
 
-func ServicesSearchITunesByArtist(band models.Band) (models.ITunesSearchResponse, error) {
-	log.Println("- ServicesSearchITunesByArtist")
+func SearchITunesByArtist(band models.Band) (models.ITunesSearchResponse, error) {
+	log.Println("- SearchITunesByArtist")
 
 	term := strings.ReplaceAll(band.Name, " ", "+")
 
-	body, err := clients.ITunesSearchByArtist(term)
+	body, err := ITunesSearchByArtist(term)
 	if err != nil {
 		log.Println("   Unable to search iTunes by artist: ", err)
 		return models.ITunesSearchResponse{}, err
@@ -34,12 +29,12 @@ func ServicesSearchITunesByArtist(band models.Band) (models.ITunesSearchResponse
 	return searchResponse, nil
 }
 
-func ServicesSearchITunesByArtistAndSong(artistName string, songName string) (models.ITunesSearchResponse, error) {
-	log.Println("- ServicesSearchITunesByArtistAndSong")
+func SearchITunesByArtistAndSong(artistName string, songName string) (models.ITunesSearchResponse, error) {
+	log.Println("- SearchITunesByArtistAndSong")
 
 	term := artistName + " " + songName
 
-	body, err := clients.ITunesSearchByArtistAndSong(term)
+	body, err := ITunesSearchByArtistAndSong(term)
 	if err != nil {
 		return models.ITunesSearchResponse{}, err
 	}
@@ -54,10 +49,10 @@ func ServicesSearchITunesByArtistAndSong(artistName string, songName string) (mo
 	return searchResponse, nil
 }
 
-func ServicesSearchITunesByITunesID(itunesID string) (models.ITunesSearchResponse, error) {
-	log.Println("- ServicesSearchITunesByITunesID")
+func LookupITunesTrack(itunesID string) (models.ITunesSearchResponse, error) {
+	log.Println("- LookupITunesTrack")
 
-	body, err := clients.ITunesSearchByITunesID(itunesID)
+	body, err := ITunesSearchByITunesID(itunesID)
 	if err != nil {
 		return models.ITunesSearchResponse{}, err
 	}
@@ -70,17 +65,4 @@ func ServicesSearchITunesByITunesID(itunesID string) (models.ITunesSearchRespons
 	}
 
 	return searchResponse, nil
-}
-
-func (s Service) ServiceDeleteITunesArtworkImageVersions(imageID string) error {
-	if _, err := uuid.Parse(imageID); err != nil {
-		return fmt.Errorf("invalid imported artwork ID: %w", err)
-	}
-
-	uploadDir := filepath.Join("static", "uploads", "song-images", imageID)
-	if err := os.RemoveAll(uploadDir); err != nil {
-		return fmt.Errorf("delete imported artwork: %w", err)
-	}
-
-	return nil
 }

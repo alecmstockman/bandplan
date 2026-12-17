@@ -3,8 +3,8 @@ package main
 import (
 	"log"
 
+	"bandplan/internal/clients"
 	"bandplan/src/models"
-	services "bandplan/src/services"
 )
 
 func main() {
@@ -14,7 +14,7 @@ func main() {
 		Name: "Aiming Arrows",
 	}
 
-	searchResponse, err := services.ServicesSearchITunesByArtist(band)
+	searchResponse, err := clients.SearchITunesByArtist(band)
 	if err != nil {
 		log.Fatal(err)
 	}

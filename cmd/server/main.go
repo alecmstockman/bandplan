@@ -141,7 +141,6 @@ func main() {
 		Tmpl:                tmpl,
 		AccountVerification: verificationService,
 		Services: &services.Service{
-			DB:                database.DB,
 			LoginEmailLimiter: loginEmailLimiter,
 			PushPresence:      hub.PushPresence,
 		},
@@ -248,7 +247,7 @@ func main() {
 	mux.HandleFunc("POST /email/verification", h.HandlerEmailVerification)
 	mux.HandleFunc("GET /email/verification/resend", h.HandlerEmailVerificationResendPage)
 	handleLimited(mux, "POST /email/verification/resend", h.HandlerEmailVerificationResend, verificationEmailLimiter)
-	bandsService := bands.NewService(h.Services, imageService)
+	bandsService := bands.NewService(database.DB, imageService)
 	bandsHandler := bands.NewHandler(tmpl, bandsService)
 	mux.HandleFunc("GET  /band/email/verification/page", bandsHandler.EmailVerificationPage)
 	mux.HandleFunc("POST /band/email/verification", bandsHandler.EmailVerification)
@@ -286,7 +285,7 @@ func main() {
 	handleAuth(mux, "POST /chat/message/delete", chatsHandler.MessageDelete)
 
 	filesService := files.NewService(r2Storage)
-	songsService := songs.NewService(r2Storage, imageService, h.Services, notificationService)
+	songsService := songs.NewService(r2Storage, imageService, notificationService)
 	songsHandler := songs.NewHandler(tmpl, imageService, filesService, songsService)
 	handleAuth(mux, "GET  /songs", songsHandler.SongsPage)
 	handleAuth(mux, "GET  /song/create", songsHandler.Create)

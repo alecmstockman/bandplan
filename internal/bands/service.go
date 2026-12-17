@@ -2,14 +2,14 @@ package bands
 
 import (
 	"bandplan/internal/images"
-	"bandplan/src/services"
+	"database/sql"
 )
 
 type Service struct {
-	services *services.Service
-	images   *images.Service
+	db     *sql.DB
+	images *images.Service
 }
 
-func NewService(services *services.Service, imageService *images.Service) *Service {
-	return &Service{services: services, images: imageService}
+func NewService(db *sql.DB, imageService *images.Service) *Service {
+	return &Service{db: db, images: imageService}
 }

@@ -522,7 +522,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	}
 
 	destination := "/band/email-verification-sent?band-id=" + url.QueryEscape(band.BandID)
-	if err := h.service.services.BandSendEmailVerification(r.Context(), band); err != nil {
+	if err := h.service.sendEmailVerification(r.Context(), band); err != nil {
 		slog.Error(
 			"unable to send band email verification", "request_id",
 			requestlog.GetRequestID(r.Context()),

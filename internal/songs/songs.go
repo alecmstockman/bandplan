@@ -2,13 +2,13 @@ package songs
 
 import (
 	"bandplan/internal/auth"
+	"bandplan/internal/clients"
 	"bandplan/internal/images"
 	requestlog "bandplan/internal/logging"
 	"bandplan/internal/pages"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
 	"bandplan/src/models"
-	"bandplan/src/services"
 	"database/sql"
 	"errors"
 	"log"
@@ -430,7 +430,7 @@ func (h *Handler) Save(w http.ResponseWriter, r *http.Request) {
 		file, fileHeader, fileErr := r.FormFile("artwork-path")
 		if errors.Is(fileErr, http.ErrMissingFile) {
 			if itunesTrackID != nil {
-				searchResult, lookupErr := services.ServicesSearchITunesByITunesID(trackIDValue)
+				searchResult, lookupErr := clients.LookupITunesTrack(trackIDValue)
 				if lookupErr != nil {
 					slog.Error(
 						"unable to load iTunes artwork source",

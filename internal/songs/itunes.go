@@ -2,11 +2,11 @@ package songs
 
 import (
 	"bandplan/internal/auth"
+	"bandplan/internal/clients"
 	requestlog "bandplan/internal/logging"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
 	"bandplan/src/models"
-	"bandplan/src/services"
 	"bytes"
 	"errors"
 	"log"
@@ -63,7 +63,7 @@ func (h *Handler) HandlerSongsITunesQuery(w http.ResponseWriter, r *http.Request
 		SongTitle:  strings.TrimSpace(r.FormValue("itunes-query-song-title")),
 	}
 
-	search, err := services.ServicesSearchITunesByArtistAndSong(query.ArtistName, query.SongTitle)
+	search, err := clients.SearchITunesByArtistAndSong(query.ArtistName, query.SongTitle)
 	if err != nil {
 		slog.Error(
 			"unable to search iTunes",
@@ -183,7 +183,7 @@ func (h *Handler) HandlerSongsITunesResultsAddSong(w http.ResponseWriter, r *htt
 	user := authCtx.User
 	band := authCtx.CurrentBand
 
-	res, err := services.ServicesSearchITunesByITunesID(itunesID)
+	res, err := clients.LookupITunesTrack(itunesID)
 	if err != nil {
 		log.Println("   Unable to get song from iTunes by id:", err)
 		http.Redirect(w, r, "/songs", http.StatusSeeOther)

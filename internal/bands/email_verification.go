@@ -1,4 +1,4 @@
-package services
+package bands
 
 import (
 	"bandplan/internal/clients"
@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-func (s Service) BandSendEmailVerification(ctx context.Context, band models.Band) error {
+func (s *Service) sendEmailVerification(ctx context.Context, band models.Band) error {
 	if band.EmailAddress == "" {
 		return nil
 	}
@@ -22,7 +22,7 @@ func (s Service) BandSendEmailVerification(ctx context.Context, band models.Band
 	}
 	tokenHash := helpers.HashRegistrationCode(token)
 
-	tx, err := s.DB.BeginTx(ctx, nil)
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("begin band email verification transaction: %w", err)
 	}
@@ -54,12 +54,12 @@ func (s Service) BandSendEmailVerification(ctx context.Context, band models.Band
 	return nil
 }
 
-func (s Service) BandResendEmailVerification(ctx context.Context, band models.Band) error {
+func (s *Service) resendEmailVerification(ctx context.Context, band models.Band) error {
 	if band.EmailAddress == "" || band.IsEmailVerified {
 		return nil
 	}
 
-	err := s.BandSendEmailVerification(ctx, band)
+	err := s.sendEmailVerification(ctx, band)
 	if errors.Is(err, database.ErrEmailVerificationRateLimited) {
 		return nil
 	}

@@ -90,7 +90,7 @@ func (h *Handler) EmailVerificationResend(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	if err := h.service.services.BandResendEmailVerification(r.Context(), band); err != nil {
+	if err := h.service.resendEmailVerification(r.Context(), band); err != nil {
 		slog.Error(
 			"unable to resend band email verification", "request_id",
 			requestlog.GetRequestID(r.Context()),
