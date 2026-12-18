@@ -2,9 +2,9 @@ package chats
 
 import (
 	"bandplan/internal/auth"
+	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
-	"bandplan/src/database"
-	"bandplan/src/models"
+	"bandplan/internal/models"
 	"database/sql"
 	"errors"
 	"fmt"

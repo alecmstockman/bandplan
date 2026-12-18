@@ -1,7 +1,7 @@
 package registration
 
 import (
-	"bandplan/src/database"
+	"bandplan/internal/database"
 	"database/sql"
 	"errors"
 
@@ -42,7 +42,7 @@ func classifyRegistrationError(err error) error {
 		return nil
 	}
 
-	if errors.Is(err, database.ErrRegistrationExpired) || errors.Is(err, database.ErrAccessCodeExpired) {
+	if errors.Is(err, ErrRegistrationExpired) || errors.Is(err, database.ErrAccessCodeExpired) {
 		return registrationError(RegistrationExpired, err)
 	}
 	if errors.Is(err, sql.ErrNoRows) {

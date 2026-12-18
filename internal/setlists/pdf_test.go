@@ -1,7 +1,7 @@
 package setlists
 
 import (
-	"bandplan/src/models"
+	"bandplan/internal/models"
 	"bytes"
 	"compress/zlib"
 	"io"

@@ -1,9 +1,9 @@
 package registration
 
 import (
-	"bandplan/src/database"
-	"bandplan/src/helpers"
-	"bandplan/src/models"
+	"bandplan/internal/auth"
+	"bandplan/internal/models"
+	"bandplan/internal/tokens"
 	"context"
 	"errors"
 	"fmt"
@@ -18,38 +18,38 @@ func NewService() *Service {
 	return &Service{}
 }
 
-func (s Service) RegistrationLoadAccessData(ctx context.Context, registrationToken, accessCode string) (models.RegistrationPages, error) {
+func (s Service) RegistrationLoadAccessData(ctx context.Context, registrationToken, accessCode string) (RegistrationPages, error) {
 
 	if accessCode != "" {
 
-		accessCodeHash := helpers.HashRegistrationCode(accessCode)
+		accessCodeHash := tokens.HashRegistrationCode(accessCode)
 
-		_, err := database.AccessCodesTableValidateCodeReturnBandID(ctx, accessCodeHash)
+		_, err := AccessCodesTableValidateCodeReturnBandID(ctx, accessCodeHash)
 		if err != nil {
-			return models.RegistrationPages{}, classifyRegistrationError(err)
+			return RegistrationPages{}, classifyRegistrationError(err)
 		}
 	}
 
-	var user models.UserRegistration
+	var user UserRegistration
 
 	if registrationToken != "" {
 
-		valid := helpers.ValidateTokenLength(registrationToken)
+		valid := tokens.ValidateTokenLength(registrationToken)
 		if valid == false {
-			return models.RegistrationPages{}, registrationError(RegistrationInvalid, errors.New("invalid registration id"))
+			return RegistrationPages{}, registrationError(RegistrationInvalid, errors.New("invalid registration id"))
 		}
 
-		registrationTokenHash := helpers.HashRegistrationCode(registrationToken)
+		registrationTokenHash := tokens.HashRegistrationCode(registrationToken)
 
-		registeredUser, err := database.UsersRegTableGetRegistrationToken(registrationTokenHash)
+		registeredUser, err := UsersRegTableGetRegistrationToken(registrationTokenHash)
 		if err != nil {
-			return models.RegistrationPages{}, classifyRegistrationError(err)
+			return RegistrationPages{}, classifyRegistrationError(err)
 		}
 		user = registeredUser
 
 	}
 
-	data := models.RegistrationPages{
+	data := RegistrationPages{
 		AccessCode:        accessCode,
 		RegistrationToken: registrationToken,
 		User:              user,
@@ -58,52 +58,52 @@ func (s Service) RegistrationLoadAccessData(ctx context.Context, registrationTok
 	return data, nil
 }
 
-func (s Service) RegistrationSaveUserProfile(user models.UserRegistration) (models.UserRegistration, error) {
+func (s Service) RegistrationSaveUserProfile(user UserRegistration) (UserRegistration, error) {
 	log.Println("- RegistrationSaveUserProfile")
 
 	if user.RegistrationToken != "" {
-		valid := helpers.ValidateTokenLength(user.RegistrationToken)
+		valid := tokens.ValidateTokenLength(user.RegistrationToken)
 		if valid != true {
-			return models.UserRegistration{}, registrationError(RegistrationInvalid, errors.New("invalid registration token"))
+			return UserRegistration{}, registrationError(RegistrationInvalid, errors.New("invalid registration token"))
 		}
 
 		registrationToken := user.RegistrationToken
-		user.RegistrationTokenHash = helpers.HashRegistrationCode(registrationToken)
+		user.RegistrationTokenHash = tokens.HashRegistrationCode(registrationToken)
 
-		existingUser, err := database.UsersRegTableGetRegistrationToken(user.RegistrationTokenHash)
+		existingUser, err := UsersRegTableGetRegistrationToken(user.RegistrationTokenHash)
 		if err != nil {
-			return models.UserRegistration{}, classifyRegistrationError(err)
+			return UserRegistration{}, classifyRegistrationError(err)
 		}
 		user.AccessCodeHash = existingUser.AccessCodeHash
 		user.BandID = existingUser.BandID
 
-		updatedUser, err := database.UsersRegTableUpdateInitialUser(user)
+		updatedUser, err := UsersRegTableUpdateInitialUser(user)
 		if err != nil {
 			log.Println("   Unable to update initial user registration")
-			return models.UserRegistration{}, classifyRegistrationError(err)
+			return UserRegistration{}, classifyRegistrationError(err)
 		}
 		updatedUser.RegistrationToken = registrationToken
 		return updatedUser, nil
 	}
 
-	newRegistrationToken, err := helpers.GenerateSessionToken()
+	newRegistrationToken, err := tokens.GenerateSessionToken()
 	if err != nil {
-		return models.UserRegistration{}, registrationError(RegistrationInternal, err)
+		return UserRegistration{}, registrationError(RegistrationInternal, err)
 	}
 
-	newRegistrationTokenHash := helpers.HashRegistrationCode(newRegistrationToken)
+	newRegistrationTokenHash := tokens.HashRegistrationCode(newRegistrationToken)
 
 	user.RegistrationTokenHash = newRegistrationTokenHash
 
-	err = database.UsersRegTableDeleteExpiredUserByEmail(user.Email)
+	err = UsersRegTableDeleteExpiredUserByEmail(user.Email)
 	if err != nil {
-		return models.UserRegistration{}, classifyRegistrationError(err)
+		return UserRegistration{}, classifyRegistrationError(err)
 	}
 
-	newUser, err := database.UsersRegTableCreateInititialUser(user)
+	newUser, err := UsersRegTableCreateInititialUser(user)
 	if err != nil {
 		log.Println("   Unable to create initial user registration")
-		return models.UserRegistration{}, classifyRegistrationError(err)
+		return UserRegistration{}, classifyRegistrationError(err)
 	}
 
 	newUser.RegistrationToken = newRegistrationToken
@@ -111,24 +111,24 @@ func (s Service) RegistrationSaveUserProfile(user models.UserRegistration) (mode
 	return newUser, nil
 }
 
-func (s Service) RegistrationSavePassword(registrationToken, password string) (models.UserRegistration, error) {
+func (s Service) RegistrationSavePassword(registrationToken, password string) (UserRegistration, error) {
 	log.Println("- RegistrationSavePassword")
 
-	valid := helpers.ValidateTokenLength(registrationToken)
+	valid := tokens.ValidateTokenLength(registrationToken)
 	if valid == false {
-		return models.UserRegistration{}, registrationError(RegistrationInvalid, errors.New("invalid registration id"))
+		return UserRegistration{}, registrationError(RegistrationInvalid, errors.New("invalid registration id"))
 	}
 
-	registrationTokenHash := helpers.HashRegistrationCode(registrationToken)
+	registrationTokenHash := tokens.HashRegistrationCode(registrationToken)
 
-	user, err := database.UsersRegTableGetRegistrationToken(registrationTokenHash)
+	user, err := UsersRegTableGetRegistrationToken(registrationTokenHash)
 	if err != nil {
-		return models.UserRegistration{}, classifyRegistrationError(err)
+		return UserRegistration{}, classifyRegistrationError(err)
 	}
 
-	passwordHash, err := helpers.HashPassword(password)
+	passwordHash, err := auth.HashPassword(password)
 	if err != nil {
-		return models.UserRegistration{}, registrationError(RegistrationInternal, err)
+		return UserRegistration{}, registrationError(RegistrationInternal, err)
 	}
 
 	user.PasswordHash = passwordHash
@@ -136,29 +136,29 @@ func (s Service) RegistrationSavePassword(registrationToken, password string) (m
 	return user, nil
 }
 
-func (s Service) RegistrationBandPageSubmit(ctx context.Context, registrationToken, bandName string) (models.RegistrationPages, error) {
+func (s Service) RegistrationBandPageSubmit(ctx context.Context, registrationToken, bandName string) (RegistrationPages, error) {
 
-	valid := helpers.ValidateTokenLength(registrationToken)
+	valid := tokens.ValidateTokenLength(registrationToken)
 	if valid == false {
-		return models.RegistrationPages{}, registrationError(RegistrationInvalid, errors.New("invalid registration id"))
+		return RegistrationPages{}, registrationError(RegistrationInvalid, errors.New("invalid registration id"))
 	}
 
-	registrationTokenHash := helpers.HashRegistrationCode(registrationToken)
+	registrationTokenHash := tokens.HashRegistrationCode(registrationToken)
 
-	valid, err := database.UserRegTableValidateRegistrationToken(registrationTokenHash)
+	valid, err := UserRegTableValidateRegistrationToken(registrationTokenHash)
 	if err != nil {
-		return models.RegistrationPages{}, classifyRegistrationError(err)
+		return RegistrationPages{}, classifyRegistrationError(err)
 	}
 
 	if valid == false {
-		return models.RegistrationPages{}, registrationError(RegistrationNotFound, errors.New("registration not found"))
+		return RegistrationPages{}, registrationError(RegistrationNotFound, errors.New("registration not found"))
 	}
 
 	if bandName == "" || utf8.RuneCountInString(bandName) > 100 {
-		return models.RegistrationPages{}, registrationError(RegistrationInvalid, errors.New("invalid band name entry"))
+		return RegistrationPages{}, registrationError(RegistrationInvalid, errors.New("invalid band name entry"))
 	}
 
-	data := models.RegistrationPages{
+	data := RegistrationPages{
 		RegistrationToken: registrationToken,
 		BandName:          bandName,
 	}
@@ -171,12 +171,12 @@ func (s Service) RegistrationCreateAccessCode(ctx context.Context, user models.U
 		return "", registrationError(RegistrationForbidden, errors.New("user cannot manage members"))
 	}
 
-	code := helpers.GenerateAccessCode()
-	codeHash := helpers.HashRegistrationCode(code)
+	code := tokens.GenerateAccessCode()
+	codeHash := tokens.HashRegistrationCode(code)
 
 	expiresAt := time.Now().Add(24 * time.Hour).UTC()
 
-	err := database.AccessCodesTablesCreateCode(band.BandID, user.UserID, codeHash, expiresAt)
+	err := AccessCodesTablesCreateCode(band.BandID, user.UserID, codeHash, expiresAt)
 	if err != nil {
 		return "", classifyRegistrationError(err)
 	}

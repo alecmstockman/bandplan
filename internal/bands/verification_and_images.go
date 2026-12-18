@@ -2,11 +2,11 @@ package bands
 
 import (
 	"bandplan/internal/auth"
+	"bandplan/internal/database"
 	"bandplan/internal/images"
 	requestlog "bandplan/internal/logging"
-	"bandplan/src/database"
-	"bandplan/src/helpers"
-	"bandplan/src/models"
+	"bandplan/internal/models"
+	"bandplan/internal/tokens"
 	"database/sql"
 	"errors"
 	"log"
@@ -121,12 +121,12 @@ func (h *Handler) EmailVerification(w http.ResponseWriter, r *http.Request) {
 	}
 
 	token := strings.TrimSpace(r.PostFormValue("token"))
-	if !helpers.ValidateTokenLength(token) {
+	if !tokens.ValidateTokenLength(token) {
 		http.Error(w, "Invalid verification request", http.StatusBadRequest)
 		return
 	}
 
-	bandID, err := database.BandEmailVerificationTableValidateCode(r.Context(), helpers.HashRegistrationCode(token))
+	bandID, err := database.BandEmailVerificationTableValidateCode(r.Context(), tokens.HashRegistrationCode(token))
 	if err != nil {
 		slog.Error(
 			"unable to validate band email verification token", "request_id",

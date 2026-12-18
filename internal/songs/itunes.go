@@ -3,10 +3,10 @@ package songs
 import (
 	"bandplan/internal/auth"
 	"bandplan/internal/clients"
+	"bandplan/internal/database"
+	"bandplan/internal/helpers"
 	requestlog "bandplan/internal/logging"
-	"bandplan/src/database"
-	"bandplan/src/helpers"
-	"bandplan/src/models"
+	"bandplan/internal/models"
 	"bytes"
 	"errors"
 	"log"
@@ -24,7 +24,7 @@ type songITunesQueryData struct {
 	Message    string
 }
 
-func (h *Handler) HandlerSongsITunesQueryPage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) ITunesQueryPage(w http.ResponseWriter, r *http.Request) {
 	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
@@ -46,7 +46,7 @@ func (h *Handler) HandlerSongsITunesQueryPage(w http.ResponseWriter, r *http.Req
 	})
 }
 
-func (h *Handler) HandlerSongsITunesQuery(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) ITunesQuery(w http.ResponseWriter, r *http.Request) {
 	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
@@ -123,7 +123,7 @@ func (h *Handler) renderSongsITunesFragment(w http.ResponseWriter, r *http.Reque
 	fragment.WriteTo(w)
 }
 
-func (h *Handler) HandlerSongsITunesResults(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) ITunesResults(w http.ResponseWriter, r *http.Request) {
 	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
@@ -150,7 +150,7 @@ func (h *Handler) HandlerSongsITunesResults(w http.ResponseWriter, r *http.Reque
 	}
 }
 
-func (h *Handler) HandlerSongsITunesResultsAddSong(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) ITunesAddSong(w http.ResponseWriter, r *http.Request) {
 	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(

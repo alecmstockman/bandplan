@@ -2,10 +2,10 @@ package songs
 
 import (
 	"bandplan/internal/auth"
+	"bandplan/internal/database"
+	"bandplan/internal/helpers"
 	requestlog "bandplan/internal/logging"
 	"bandplan/internal/pages"
-	"bandplan/src/database"
-	"bandplan/src/helpers"
 	"database/sql"
 	"errors"
 	"log/slog"
@@ -192,7 +192,7 @@ func (h *Handler) ChartUpload(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, redirectURL, http.StatusSeeOther)
 }
 
-func (h *Handler) ChartDelte(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) ChartDelete(w http.ResponseWriter, r *http.Request) {
 	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(

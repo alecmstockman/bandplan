@@ -3,7 +3,7 @@ package settings
 import (
 	"bandplan/internal/auth"
 	requestlog "bandplan/internal/logging"
-	"bandplan/src/models"
+	"bandplan/internal/models"
 	"context"
 	"errors"
 	"html/template"

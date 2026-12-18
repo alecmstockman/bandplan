@@ -2,10 +2,10 @@ package members
 
 import (
 	"bandplan/internal/auth"
+	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
+	"bandplan/internal/models"
 	"bandplan/internal/pages"
-	"bandplan/src/database"
-	"bandplan/src/models"
 	"html/template"
 	"log"
 	"log/slog"

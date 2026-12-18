@@ -2,11 +2,11 @@ package todos
 
 import (
 	"bandplan/internal/auth"
+	"bandplan/internal/database"
+	"bandplan/internal/helpers"
 	requestlog "bandplan/internal/logging"
+	"bandplan/internal/models"
 	"bandplan/internal/pages"
-	"bandplan/src/database"
-	"bandplan/src/helpers"
-	"bandplan/src/models"
 	"context"
 	"database/sql"
 	"errors"

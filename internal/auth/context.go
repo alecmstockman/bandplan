@@ -1,7 +1,7 @@
 package auth
 
 import (
-	"bandplan/src/models"
+	"bandplan/internal/models"
 	"context"
 	"errors"
 )

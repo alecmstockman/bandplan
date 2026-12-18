@@ -1,7 +1,7 @@
 package realtime
 
 import (
-	"bandplan/src/database"
+	"bandplan/internal/database"
 	"context"
 	"log/slog"
 	"sync/atomic"

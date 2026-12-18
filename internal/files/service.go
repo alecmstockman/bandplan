@@ -2,7 +2,6 @@ package files
 
 import (
 	"bandplan/internal/storage"
-	"bandplan/src/models"
 	"context"
 	"errors"
 	"fmt"
@@ -21,7 +20,7 @@ func NewService(r2 *storage.R2Storage) *Service {
 
 func (s Service) UploadBandFile(ctx context.Context, file multipart.File, fileID, bandSlug, fileType, contentType string) (string, error) {
 	bandSlug = strings.TrimSpace(bandSlug)
-	if fileID == "" || bandSlug == "" || models.BandFileLabel(fileType) == "" {
+	if fileID == "" || bandSlug == "" || BandFileLabel(fileType) == "" {
 		return "", errors.New("band file requires an ID, band slug, and valid type")
 	}
 	key := fmt.Sprintf("%s/files/%s/%s", bandSlug, fileType, fileID)

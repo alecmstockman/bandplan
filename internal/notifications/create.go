@@ -1,8 +1,8 @@
 package notifications
 
 import (
-	"bandplan/src/database"
-	"bandplan/src/models"
+	"bandplan/internal/database"
+	"bandplan/internal/models"
 	"context"
 
 	"github.com/google/uuid"

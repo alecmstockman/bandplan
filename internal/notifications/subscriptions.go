@@ -2,8 +2,8 @@ package notifications
 
 import (
 	"bandplan/internal/auth"
+	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
-	"bandplan/src/database"
 	"encoding/json"
 	"errors"
 	"io"

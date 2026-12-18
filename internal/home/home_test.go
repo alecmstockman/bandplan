@@ -2,8 +2,8 @@ package home
 
 import (
 	"bandplan/internal/auth"
-	"bandplan/src/database"
-	"bandplan/src/models"
+	"bandplan/internal/database"
+	"bandplan/internal/models"
 	"context"
 	"html/template"
 	"net/http"

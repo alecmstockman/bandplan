@@ -2,10 +2,11 @@ package auth
 
 import (
 	"bandplan/internal/clients"
+	"bandplan/internal/database"
+	"bandplan/internal/helpers"
 	requestlog "bandplan/internal/logging"
-	"bandplan/src/database"
-	"bandplan/src/helpers"
-	"bandplan/src/models"
+	"bandplan/internal/models"
+	"bandplan/internal/tokens"
 	"context"
 	"database/sql"
 	"encoding/hex"
@@ -59,7 +60,7 @@ func (s Service) LoginValidation(ctx context.Context, email, password string) (m
 
 	user, err := database.UsersTableGetUserByEmail(normalizedEmail)
 	if errors.Is(err, sql.ErrNoRows) {
-		_, err := helpers.RunDummyArgon2Hash(password)
+		_, err := runDummyArgon2Hash(password)
 		if err != nil {
 			return models.Session{}, fmt.Errorf("compare dummy password hash: %w", err)
 		}
@@ -86,7 +87,7 @@ func (s Service) LoginValidation(ctx context.Context, email, password string) (m
 		return models.Session{}, ErrNotVerified
 	}
 
-	token, err := helpers.GenerateSessionToken()
+	token, err := tokens.GenerateSessionToken()
 	if err != nil {
 		slog.Error(
 			"unable to generate session token",
@@ -96,7 +97,7 @@ func (s Service) LoginValidation(ctx context.Context, email, password string) (m
 		return models.Session{}, fmt.Errorf("unable to generate session token: %w", err)
 	}
 
-	tokenHash := helpers.HashSessionToken(token)
+	tokenHash := tokens.HashSessionToken(token)
 
 	params := models.CreateSessionParams{
 		UserID:    user.UserID,
@@ -143,12 +144,12 @@ func (s Service) PasswordResetSendEmail(ctx context.Context, email string) error
 		return ErrNotVerified
 	}
 
-	token, err := helpers.GenerateSessionToken()
+	token, err := tokens.GenerateSessionToken()
 	if err != nil {
 		return err
 	}
 
-	tokenHash := helpers.HashRegistrationCode(token)
+	tokenHash := tokens.HashRegistrationCode(token)
 
 	expiration := time.Now().Add(30 * time.Minute)
 
@@ -181,18 +182,18 @@ func (s Service) PasswordReset(ctx context.Context, token, password string) erro
 		return errors.New("invalid reset token")
 	}
 
-	tokenHash := helpers.HashRegistrationCode(token)
+	tokenHash := tokens.HashRegistrationCode(token)
 
 	if len(password) < 8 || len(password) > 255 {
 		return ErrInvalidCredentials
 	}
 
-	valid := helpers.PasswordValidateLength(password)
+	valid := PasswordValidateLength(password)
 	if valid != true {
 		return errors.New("invalid password length")
 	}
 
-	passwordHash, err := helpers.HashPassword(password)
+	passwordHash, err := HashPassword(password)
 	if err != nil {
 		return errors.New("unable to hash password")
 	}
@@ -211,11 +212,11 @@ func (s Service) PasswordUpdate(ctx context.Context, userID, password string) er
 		return errors.New("user is required")
 	}
 
-	if !helpers.PasswordValidateLength(password) {
+	if !PasswordValidateLength(password) {
 		return ErrInvalidPassword
 	}
 
-	passwordHash, err := helpers.HashPassword(password)
+	passwordHash, err := HashPassword(password)
 	if err != nil {
 		return fmt.Errorf("hash password: %w", err)
 	}

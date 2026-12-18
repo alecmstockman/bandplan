@@ -3,9 +3,9 @@ package setlists
 import (
 	"bandplan/internal/auth"
 	"bandplan/internal/clients"
+	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
-	"bandplan/src/database"
-	"bandplan/src/models"
+	"bandplan/internal/models"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -716,7 +716,7 @@ func (h *Handler) ItemEdit(w http.ResponseWriter, r *http.Request) {
 		newItemType = models.SetlistItemBreak
 	}
 
-	setlist, err := database.SetlistItemsGetItem(
+	setlist, err := SetlistItemsGetItem(
 		setlistID,
 		newItemType,
 		itemID,
@@ -798,7 +798,7 @@ func (h *Handler) ItemSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	order, err := database.SetlistItemsGetSetlistOrder(setlistID, band.BandID, user.UserID)
+	order, err := SetlistItemsGetSetlistOrder(setlistID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load setlist order", "request_id",
@@ -835,7 +835,7 @@ func (h *Handler) ItemSave(w http.ResponseWriter, r *http.Request) {
 		newOrder[i].Position = i + 1
 	}
 
-	err = database.SetlistItemsUpdateOrder(setlistID, newOrder, band.BandID, user.UserID)
+	err = SetlistItemsUpdateOrder(setlistID, newOrder, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to update setlist order", "request_id",
@@ -865,7 +865,7 @@ func (h *Handler) ItemSave(w http.ResponseWriter, r *http.Request) {
 		newItemType = models.SetlistItemBreak
 	}
 
-	err = database.SetlistItemsUpdateItem(
+	err = SetlistItemsUpdateItem(
 		setlistID,
 		newItemType,
 		itemID,
@@ -885,7 +885,7 @@ func (h *Handler) ItemSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	setlist, err := database.SetlistItemsGetItem(
+	setlist, err := SetlistItemsGetItem(
 		setlistID,
 		newItemType,
 		itemID,
@@ -964,7 +964,7 @@ func (h *Handler) ItemPopup(w http.ResponseWriter, r *http.Request) {
 		newItemType = models.SetlistItemBreak
 	}
 
-	setlist, err := database.SetlistItemsGetItem(
+	setlist, err := SetlistItemsGetItem(
 		setlistID,
 		newItemType,
 		itemID,

@@ -1,8 +1,8 @@
 package registration
 
 import (
-	"bandplan/src/database"
-	"bandplan/src/helpers"
+	"bandplan/internal/database"
+	"bandplan/internal/tokens"
 	"html/template"
 	"net/http"
 	"net/http/httptest"
@@ -76,7 +76,7 @@ func TestRegisterProfileRedirectAllowsSafeRefresh(t *testing.T) {
 				t.Fatalf("cookies = %d; want 1", len(cookies))
 			}
 			cookie := cookies[0]
-			if cookie.Name != "registration_token" || !helpers.ValidateTokenLength(cookie.Value) {
+			if cookie.Name != "registration_token" || !tokens.ValidateTokenLength(cookie.Value) {
 				t.Fatalf("missing valid registration cookie")
 			}
 			if cookie.Path != "/register" || !cookie.HttpOnly || cookie.Secure != secure || cookie.SameSite != http.SameSiteLaxMode {
@@ -92,8 +92,8 @@ func TestRegisterProfileRedirectAllowsSafeRefresh(t *testing.T) {
 			// Following the redirect and refreshing must only read registration.
 			for range 2 {
 				mock.ExpectQuery(`FROM user_registrations`).
-					WithArgs(helpers.HashRegistrationCode(cookie.Value)).
-					WillReturnRows(registrationRows(helpers.HashRegistrationCode(cookie.Value), "", expiresAt))
+					WithArgs(tokens.HashRegistrationCode(cookie.Value)).
+					WillReturnRows(registrationRows(tokens.HashRegistrationCode(cookie.Value), "", expiresAt))
 				request := httptest.NewRequest(http.MethodGet, "/register/3", nil)
 				request.AddCookie(cookie)
 				recorder := httptest.NewRecorder()
@@ -117,8 +117,8 @@ func TestRegisterBandPageFormTokenTakesPrecedenceOverCookie(t *testing.T) {
 	token := strings.Repeat("a", 64)
 	bandID := "invited-band"
 	mock.ExpectQuery(`FROM user_registrations`).
-		WithArgs(helpers.HashRegistrationCode(token)).
-		WillReturnRows(registrationRows(helpers.HashRegistrationCode(token), bandID, time.Now().Add(time.Minute)))
+		WithArgs(tokens.HashRegistrationCode(token)).
+		WillReturnRows(registrationRows(tokens.HashRegistrationCode(token), bandID, time.Now().Add(time.Minute)))
 	mock.ExpectQuery(`FROM bands`).
 		WithArgs(bandID).
 		WillReturnRows(sqlmock.NewRows([]string{
@@ -144,8 +144,8 @@ func TestRegisterBandPageRejectsExpiredCookieRegistration(t *testing.T) {
 	mock := registrationTestDB(t)
 	token := strings.Repeat("a", 64)
 	mock.ExpectQuery(`FROM user_registrations`).
-		WithArgs(helpers.HashRegistrationCode(token)).
-		WillReturnRows(registrationRows(helpers.HashRegistrationCode(token), "", time.Now().Add(-time.Minute)))
+		WithArgs(tokens.HashRegistrationCode(token)).
+		WillReturnRows(registrationRows(tokens.HashRegistrationCode(token), "", time.Now().Add(-time.Minute)))
 	request := httptest.NewRequest(http.MethodGet, "/register/3", nil)
 	request.AddCookie(&http.Cookie{Name: "registration_token", Value: token})
 	recorder := httptest.NewRecorder()

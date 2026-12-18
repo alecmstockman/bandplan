@@ -1,7 +1,7 @@
 package chats
 
 import (
-	"bandplan/src/models"
+	"bandplan/internal/models"
 	"slices"
 )
 

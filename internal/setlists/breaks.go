@@ -2,10 +2,9 @@ package setlists
 
 import (
 	"bandplan/internal/auth"
+	"bandplan/internal/helpers"
 	requestlog "bandplan/internal/logging"
-	"bandplan/src/database"
-	"bandplan/src/helpers"
-	"bandplan/src/models"
+	"bandplan/internal/models"
 	"database/sql"
 	"errors"
 	"log/slog"
@@ -41,7 +40,7 @@ func (h *Handler) BreakPage(w http.ResponseWriter, r *http.Request) {
 	user := authCtx.User
 	band := authCtx.CurrentBand
 
-	breakItem, err := database.BreaksTableGetBreakByID(breakID, band.BandID)
+	breakItem, err := BreaksTableGetBreakByID(breakID, band.BandID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			http.NotFound(w, r)
@@ -87,7 +86,7 @@ func (h *Handler) BreakNotes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	breakItem, err := database.BreaksTableGetBreakByID(breakID, authCtx.CurrentBand.BandID)
+	breakItem, err := BreaksTableGetBreakByID(breakID, authCtx.CurrentBand.BandID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			http.NotFound(w, r)
@@ -234,7 +233,7 @@ func (h *Handler) BreakSave(w http.ResponseWriter, r *http.Request) {
 		UpdatedBy:     user.UserID,
 	}
 
-	newBreak, err := database.BreaksTableCreateBreak(breakItem)
+	newBreak, err := BreaksTableCreateBreak(breakItem)
 	if err != nil {
 		slog.Error("unable to create break",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -247,7 +246,7 @@ func (h *Handler) BreakSave(w http.ResponseWriter, r *http.Request) {
 
 	itemType := models.SetlistItemBreak
 
-	_, err = database.SetlistItemsTableSaveItem(
+	_, err = SetlistItemsTableSaveItem(
 		itemType,
 		newBreak.BreakID,
 		user.UserID,
@@ -309,7 +308,7 @@ func (h *Handler) BreakEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	breakItem, err := database.BreaksTableGetBreakByID(breakID, authCtx.CurrentBand.BandID)
+	breakItem, err := BreaksTableGetBreakByID(breakID, authCtx.CurrentBand.BandID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			http.NotFound(w, r)
@@ -374,7 +373,7 @@ func (h *Handler) BreakUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	existingBreak, err := database.BreaksTableGetBreakByID(breakID, authCtx.CurrentBand.BandID)
+	existingBreak, err := BreaksTableGetBreakByID(breakID, authCtx.CurrentBand.BandID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			http.NotFound(w, r)
@@ -430,7 +429,7 @@ func (h *Handler) BreakUpdate(w http.ResponseWriter, r *http.Request) {
 		UpdatedBy:     authCtx.User.UserID,
 	}
 
-	updated, err := database.BreaksTableUpdateBreak(breakItem)
+	updated, err := BreaksTableUpdateBreak(breakItem)
 	if err != nil {
 		slog.Error("unable to update break",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -482,7 +481,7 @@ func (h *Handler) BreakDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = database.BreaksTableDeleteBreak(breakID, band.BandID)
+	err = BreaksTableDeleteBreak(breakID, band.BandID)
 	if err != nil {
 		slog.Error("unable to delete break",
 			"request_id", requestlog.GetRequestID(r.Context()),

@@ -4,10 +4,11 @@ import (
 	"bandplan/internal/accountverification"
 	"bandplan/internal/auth"
 	"bandplan/internal/clients"
+	"bandplan/internal/database"
+	"bandplan/internal/helpers"
 	requestlog "bandplan/internal/logging"
-	"bandplan/src/database"
-	"bandplan/src/helpers"
-	"bandplan/src/models"
+	"bandplan/internal/models"
+	"bandplan/internal/tokens"
 	"bytes"
 	"database/sql"
 	"errors"
@@ -61,7 +62,7 @@ func writeRegistrationError(w http.ResponseWriter, err error) {
 			w.Header().Set("Retry-After", "10")
 			status, message = http.StatusTooManyRequests, "Too many requests. Please try again shortly."
 		}
-	} else if errors.Is(err, database.ErrRegistrationExpired) || errors.Is(err, database.ErrAccessCodeExpired) {
+	} else if errors.Is(err, ErrRegistrationExpired) || errors.Is(err, database.ErrAccessCodeExpired) {
 		status, message = http.StatusGone, "Registration resource expired"
 	} else if errors.Is(err, sql.ErrNoRows) {
 		status, message = http.StatusNotFound, "Registration resource not found"
@@ -91,7 +92,7 @@ func (h *Handler) AccessCodePage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	registrationToken := strings.TrimSpace(r.FormValue("registration-id"))
-	accessCode := helpers.NormalizeAccessCode(r.FormValue("access-code"))
+	accessCode := tokens.NormalizeAccessCode(r.FormValue("access-code"))
 
 	data, err := h.service.RegistrationLoadAccessData(r.Context(), registrationToken, accessCode)
 	if err != nil {
@@ -132,7 +133,7 @@ func (h *Handler) UserInfoPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	accessCode := helpers.NormalizeAccessCode(r.FormValue("access-code"))
+	accessCode := tokens.NormalizeAccessCode(r.FormValue("access-code"))
 	if r.FormValue("skip-access-code") == "true" {
 		accessCode = ""
 	}
@@ -142,9 +143,9 @@ func (h *Handler) UserInfoPage(w http.ResponseWriter, r *http.Request) {
 	accessCodeHash := ""
 
 	if accessCode != "" {
-		accessCodeHash = helpers.HashRegistrationCode(accessCode)
+		accessCodeHash = tokens.HashRegistrationCode(accessCode)
 
-		existingBandID, err := database.AccessCodesTableValidateCodeReturnBandID(r.Context(), accessCodeHash)
+		existingBandID, err := AccessCodesTableValidateCodeReturnBandID(r.Context(), accessCodeHash)
 		if err != nil {
 			slog.Error(
 				"unable to validate access code",
@@ -158,21 +159,21 @@ func (h *Handler) UserInfoPage(w http.ResponseWriter, r *http.Request) {
 		bandID = existingBandID
 	}
 
-	newUser := models.UserRegistration{
+	newUser := UserRegistration{
 		AccessCodeHash: accessCodeHash,
 		BandID:         bandID,
 	}
 
 	if registrationToken != "" {
-		valid := helpers.ValidateTokenLength(registrationToken)
+		valid := tokens.ValidateTokenLength(registrationToken)
 		if valid != true {
 			http.Error(w, "Invalid registration token", http.StatusBadRequest)
 			return
 		}
 
-		registrationTokenHash := helpers.HashRegistrationCode(registrationToken)
+		registrationTokenHash := tokens.HashRegistrationCode(registrationToken)
 
-		registeredUser, err := database.UsersRegTableGetRegistrationToken(registrationTokenHash)
+		registeredUser, err := UsersRegTableGetRegistrationToken(registrationTokenHash)
 		if err != nil {
 			slog.Error("unable to load registered user",
 				"request_id", requestlog.GetRequestID(r.Context()),
@@ -187,7 +188,7 @@ func (h *Handler) UserInfoPage(w http.ResponseWriter, r *http.Request) {
 
 	newUser.RegistrationToken = registrationToken
 
-	data := models.RegistrationPages{
+	data := RegistrationPages{
 		CSRFToken:         csrf.Token(r),
 		User:              newUser,
 		AccessCode:        accessCode,
@@ -271,16 +272,16 @@ func (h *Handler) UserInfoSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 
 	timezone := r.FormValue("timezone")
-	accessCode := helpers.NormalizeAccessCode(r.FormValue("access-code"))
+	accessCode := tokens.NormalizeAccessCode(r.FormValue("access-code"))
 	registrationToken := strings.TrimSpace(r.FormValue("registration-id"))
 
 	bandID := ""
 	accessCodeHash := ""
 
 	if accessCode != "" {
-		accessCodeHash = helpers.HashRegistrationCode(accessCode)
+		accessCodeHash = tokens.HashRegistrationCode(accessCode)
 
-		existingBandID, err := database.AccessCodesTableValidateCodeReturnBandID(r.Context(), accessCodeHash)
+		existingBandID, err := AccessCodesTableValidateCodeReturnBandID(r.Context(), accessCodeHash)
 		if err != nil {
 			slog.Error("unable to validate band access code",
 				"request_id", requestlog.GetRequestID(r.Context()),
@@ -293,7 +294,7 @@ func (h *Handler) UserInfoSubmit(w http.ResponseWriter, r *http.Request) {
 		bandID = existingBandID
 	}
 
-	newUser := models.UserRegistration{
+	newUser := UserRegistration{
 		CSRFToken:         csrf.Token(r),
 		FirstName:         firstName,
 		LastName:          lastName,
@@ -352,14 +353,14 @@ func (h *Handler) BandPage(w http.ResponseWriter, r *http.Request) {
 			registrationToken = cookie.Value
 		}
 	}
-	if !helpers.ValidateTokenLength(registrationToken) {
+	if !tokens.ValidateTokenLength(registrationToken) {
 		http.Error(w, "Invalid registration token", http.StatusBadRequest)
 		return
 	}
 
-	registrationTokenHash := helpers.HashRegistrationCode(registrationToken)
+	registrationTokenHash := tokens.HashRegistrationCode(registrationToken)
 
-	user, err := database.UsersRegTableGetRegistrationToken(registrationTokenHash)
+	user, err := UsersRegTableGetRegistrationToken(registrationTokenHash)
 	if err != nil {
 		slog.Error(
 			"unable to load user registration",
@@ -388,7 +389,7 @@ func (h *Handler) BandPage(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	data := models.RegistrationPages{
+	data := RegistrationPages{
 		CSRFToken:         csrf.Token(r),
 		User:              user,
 		Band:              band,
@@ -482,21 +483,21 @@ func (h *Handler) PasswordSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	valid := helpers.PasswordValidateLength(password)
+	valid := auth.PasswordValidateLength(password)
 	if valid != true {
 		http.Error(w, "Invalid password length", http.StatusBadRequest)
 		return
 	}
 
 	registrationToken := strings.TrimSpace(r.FormValue("registration-id"))
-	if !helpers.ValidateTokenLength(registrationToken) {
+	if !tokens.ValidateTokenLength(registrationToken) {
 		http.Error(w, "invalid registration token", http.StatusBadRequest)
 		return
 	}
 
-	registrationTokenHash := helpers.HashRegistrationCode(registrationToken)
+	registrationTokenHash := tokens.HashRegistrationCode(registrationToken)
 
-	valid, err := database.UserRegTableValidateRegistrationToken(registrationTokenHash)
+	valid, err := UserRegTableValidateRegistrationToken(registrationTokenHash)
 	if err != nil {
 		writeRegistrationError(w, err)
 		return
@@ -552,7 +553,7 @@ func (h *Handler) PasswordSubmit(w http.ResponseWriter, r *http.Request) {
 	var bandID string
 
 	if user.AccessCodeHash != "" {
-		validatedBandID, err := database.AccessCodesTableValidateCodeReturnBandID(r.Context(), user.AccessCodeHash)
+		validatedBandID, err := AccessCodesTableValidateCodeReturnBandID(r.Context(), user.AccessCodeHash)
 		if err != nil {
 			slog.Error(
 				"unable to validate registration code",
@@ -590,7 +591,7 @@ func (h *Handler) PasswordSubmit(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		_, err = database.RegisterNewBandUser(r.Context(), newUser, bandID, chatID, user.RegistrationTokenHash, user.AccessCodeHash)
+		_, err = RegisterNewBandUser(r.Context(), newUser, bandID, chatID, user.RegistrationTokenHash, user.AccessCodeHash)
 		if err != nil {
 			slog.Error(
 				"unable to save user",
@@ -662,7 +663,7 @@ func (h *Handler) PasswordSubmit(w http.ResponseWriter, r *http.Request) {
 
 		newUser.IsAdmin = true
 
-		err = database.RegisterInitialUserBandAndChat(r.Context(), newUser, newBand, user.RegistrationTokenHash)
+		err = RegisterInitialUserBandAndChat(r.Context(), newUser, newBand, user.RegistrationTokenHash)
 		if err != nil {
 			slog.Error(
 				"unable to register new user",

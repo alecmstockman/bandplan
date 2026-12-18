@@ -1,7 +1,7 @@
 package calendar
 
 import (
-	"bandplan/src/models"
+	"bandplan/internal/models"
 	"net/url"
 	"strings"
 	"time"
@@ -12,14 +12,14 @@ func datePart(value string) string {
 	return date
 }
 
-func calendarEventFromTodoItem(task models.ToDoItem) models.CalendarEvent {
-	ce := models.CalendarEvent{
+func calendarEventFromTodoItem(task models.ToDoItem) CalendarEvent {
+	ce := CalendarEvent{
 		ID:              task.ItemID,
 		Title:           task.Name,
 		BackgroundColor: "#1D4ED8",
 		BorderColor:     "#1D4ED8",
 		TextColor:       "#fcfcfc",
-		ExtendedProps: models.CalendarExtendedProps{
+		ExtendedProps: CalendarExtendedProps{
 			MultidayPriority: "1",
 			EventType:        "task",
 			EventStatus:      "active",
@@ -61,8 +61,8 @@ func calendarEventFromTodoItem(task models.ToDoItem) models.CalendarEvent {
 	return ce
 }
 
-func calendarHolidays(start, end time.Time) []models.CalendarEvent {
-	var events []models.CalendarEvent
+func calendarHolidays(start, end time.Time) []CalendarEvent {
+	var events []CalendarEvent
 	for year := start.Year() - 1; year <= end.Year()+1; year++ {
 		fixed := func(month time.Month, day int) time.Time {
 			return time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
@@ -77,7 +77,7 @@ func calendarHolidays(start, end time.Time) []models.CalendarEvent {
 				return
 			}
 			day := date.Format(time.DateOnly)
-			events = append(events, models.CalendarEvent{
+			events = append(events, CalendarEvent{
 				ID:              "holiday:" + day + ":" + title,
 				Title:           title,
 				Start:           day,
@@ -85,7 +85,7 @@ func calendarHolidays(start, end time.Time) []models.CalendarEvent {
 				BackgroundColor: "transparent",
 				BorderColor:     "transparent",
 				TextColor:       "var(--text-primary)",
-				ExtendedProps: models.CalendarExtendedProps{
+				ExtendedProps: CalendarExtendedProps{
 					EventType: "holiday",
 				},
 			})

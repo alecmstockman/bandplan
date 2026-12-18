@@ -2,9 +2,9 @@ package bands
 
 import (
 	"bandplan/internal/clients"
-	"bandplan/src/database"
-	"bandplan/src/helpers"
-	"bandplan/src/models"
+	"bandplan/internal/database"
+	"bandplan/internal/models"
+	"bandplan/internal/tokens"
 	"context"
 	"errors"
 	"fmt"
@@ -16,11 +16,11 @@ func (s *Service) sendEmailVerification(ctx context.Context, band models.Band) e
 		return nil
 	}
 
-	token, err := helpers.GenerateSessionToken()
+	token, err := tokens.GenerateSessionToken()
 	if err != nil {
 		return fmt.Errorf("generate band email verification token: %w", err)
 	}
-	tokenHash := helpers.HashRegistrationCode(token)
+	tokenHash := tokens.HashRegistrationCode(token)
 
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

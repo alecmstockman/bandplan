@@ -1,7 +1,7 @@
 package pages
 
 import (
-	"bandplan/src/models"
+	"bandplan/internal/models"
 	"net/http"
 	"net/url"
 	"strings"

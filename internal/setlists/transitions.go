@@ -2,10 +2,9 @@ package setlists
 
 import (
 	"bandplan/internal/auth"
+	"bandplan/internal/helpers"
 	requestlog "bandplan/internal/logging"
-	"bandplan/src/database"
-	"bandplan/src/helpers"
-	"bandplan/src/models"
+	"bandplan/internal/models"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -42,7 +41,7 @@ func (h *Handler) TransitionPage(w http.ResponseWriter, r *http.Request) {
 	user := authCtx.User
 	band := authCtx.CurrentBand
 
-	transition, err := database.TransitionsTableGetTransitionByID(transitionID, band.BandID, user.UserID)
+	transition, err := TransitionsTableGetTransitionByID(transitionID, band.BandID, user.UserID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			http.NotFound(w, r)
@@ -98,7 +97,7 @@ func (h *Handler) handlerTransitionTextPage(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	transition, err := database.TransitionsTableGetTransitionByID(transitionID, authCtx.CurrentBand.BandID, authCtx.User.UserID)
+	transition, err := TransitionsTableGetTransitionByID(transitionID, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			http.NotFound(w, r)
@@ -278,7 +277,7 @@ func (h *Handler) TransitionSave(w http.ResponseWriter, r *http.Request) {
 		UpdatedBy: user.UserID,
 	}
 
-	_, err = database.TransitionsTableCreateAndAttachTransition(
+	_, err = TransitionsTableCreateAndAttachTransition(
 		transition,
 		setlistID,
 		band.BandID,
@@ -341,7 +340,7 @@ func (h *Handler) TransitionDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = database.SetlistItemsTableDeleteTransition(
+	err = SetlistItemsTableDeleteTransition(
 		transitionID,
 		position,
 		setlistID,
@@ -404,7 +403,7 @@ func (h *Handler) TransitionEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	transition, err := database.TransitionsTableGetTransitionByID(transitionID, band.BandID, user.UserID)
+	transition, err := TransitionsTableGetTransitionByID(transitionID, band.BandID, user.UserID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			http.NotFound(w, r)
@@ -471,7 +470,7 @@ func (h *Handler) TransitionUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	existingTransition, err := database.TransitionsTableGetTransitionByID(
+	existingTransition, err := TransitionsTableGetTransitionByID(
 		transitionID,
 		authCtx.CurrentBand.BandID,
 		authCtx.User.UserID,
@@ -549,7 +548,7 @@ func (h *Handler) TransitionUpdate(w http.ResponseWriter, r *http.Request) {
 		UpdatedBy: authCtx.User.UserID,
 	}
 
-	updated, err := database.TransitionsTableUpdateTransition(
+	updated, err := TransitionsTableUpdateTransition(
 		transition,
 		authCtx.CurrentBand.BandID,
 		authCtx.User.UserID,

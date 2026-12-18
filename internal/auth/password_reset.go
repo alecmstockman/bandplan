@@ -2,7 +2,7 @@ package auth
 
 import (
 	requestlog "bandplan/internal/logging"
-	"bandplan/src/models"
+	"bandplan/internal/models"
 	"errors"
 	"log/slog"
 	"net/http"

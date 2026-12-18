@@ -1,13 +1,14 @@
 package events
 
 import (
+	"bandplan/internal/checklists"
+	"bandplan/internal/database"
+	"bandplan/internal/helpers"
 	"bandplan/internal/images"
+	"bandplan/internal/models"
 	"bandplan/internal/notifications"
 	"bandplan/internal/realtime"
 	"bandplan/internal/storage"
-	"bandplan/src/database"
-	"bandplan/src/helpers"
-	"bandplan/src/models"
 	"context"
 	"errors"
 	"fmt"
@@ -129,8 +130,8 @@ func validateEventChecklistTemplates(attachments []models.EventChecklistTemplate
 		if len([]rune(attachment.Name)) > 120 {
 			return &EventValidationError{Field: "event-checklist-name", Message: "Checklist name is too long"}
 		}
-		template, err := database.ChecklistListsTableGetChecklistByID(attachment.TemplateID, userID, bandID)
-		if errors.Is(err, database.ErrChecklistNotFound) ||
+		template, err := checklists.ChecklistListsTableGetChecklistByID(attachment.TemplateID, userID, bandID)
+		if errors.Is(err, checklists.ErrChecklistNotFound) ||
 			(err == nil && (!template.IsTemplate || template.BandID == nil || *template.BandID != bandID)) {
 			return &EventValidationError{Field: "event-checklist-template", Message: "Choose a band checklist template"}
 		}
@@ -169,7 +170,7 @@ func (s *Service) EventsPage(ctx context.Context, userID, bandID string) (models
 		return models.EventsPageData{}, fmt.Errorf("unable to load events")
 	}
 
-	upcoming, past := helpers.SplitEvents(events)
+	upcoming, past := splitEvents(events)
 
 	data := models.EventsPageData{
 		UpcomingEvents: upcoming,
@@ -255,7 +256,7 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 		}
 	}
 
-	validatedEventType, err := helpers.ValidateEventType(event.EventType)
+	validatedEventType, err := validateEventType(event.EventType)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "event-type",
@@ -287,7 +288,7 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 		}
 	}
 
-	eventDate, parsedStartTime, parsedEndDate, parsedEndTime, err := helpers.ParseEventDates(
+	eventDate, parsedStartTime, parsedEndDate, parsedEndTime, err := parseEventDates(
 		event.EventDate,
 		event.StartTime,
 		event.EndDate,
@@ -303,7 +304,7 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 	}
 
 	eventAges := strings.TrimSpace(string(event.Ages))
-	validatedEventAges, err := helpers.ValidateEventAges(models.EventAges(eventAges))
+	validatedEventAges, err := validateEventAges(models.EventAges(eventAges))
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "event-ages",
@@ -312,7 +313,7 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 		}
 	}
 
-	validatedRecurrence, err := helpers.ValidateRecurrence(models.EventRecurrence(event.Recurrence))
+	validatedRecurrence, err := validateRecurrence(models.EventRecurrence(event.Recurrence))
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "event-recurrence",
@@ -428,7 +429,7 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 	if loadUpDate == "" {
 		loadUpDate = event.EventDate
 	}
-	parsedLoadUpTime, err := helpers.ParseEventTimeInLocation(event.LoadUpTime, loadUpDate, location)
+	parsedLoadUpTime, err := parseEventTimeInLocation(event.LoadUpTime, loadUpDate, location)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "event-load-up-time",
@@ -440,7 +441,7 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 		adjusted := parsedLoadUpTime.AddDate(0, 0, -1)
 		parsedLoadUpTime = &adjusted
 	}
-	parsedDoorTime, err := helpers.ParseEventTimeInLocation(event.DoorTime, event.EventDate, location)
+	parsedDoorTime, err := parseEventTimeInLocation(event.DoorTime, event.EventDate, location)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "event-door-time",
@@ -452,7 +453,7 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 	if loadOutDate == "" {
 		loadOutDate = event.EventDate
 	}
-	parsedLoadOutTime, err := helpers.ParseEventTimeInLocation(event.LoadOutTime, loadOutDate, location)
+	parsedLoadOutTime, err := parseEventTimeInLocation(event.LoadOutTime, loadOutDate, location)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "event-load-out-time",
@@ -464,7 +465,7 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 		adjusted := parsedLoadOutTime.AddDate(0, 0, 1)
 		parsedLoadOutTime = &adjusted
 	}
-	parsedCallTime, err := helpers.ParseEventTimeInLocation(event.CallTime, event.EventDate, location)
+	parsedCallTime, err := parseEventTimeInLocation(event.CallTime, event.EventDate, location)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "event-call-time",
@@ -472,7 +473,7 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 			Err:     err,
 		}
 	}
-	parsedLoadInTime, err := helpers.ParseEventTimeInLocation(event.LoadInTime, event.EventDate, location)
+	parsedLoadInTime, err := parseEventTimeInLocation(event.LoadInTime, event.EventDate, location)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "event-load-in-time",
@@ -480,7 +481,7 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 			Err:     err,
 		}
 	}
-	parsedSoundCheckTime, err := helpers.ParseEventTimeInLocation(event.SoundCheckTime, event.EventDate, location)
+	parsedSoundCheckTime, err := parseEventTimeInLocation(event.SoundCheckTime, event.EventDate, location)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "event-sound-check-time",
@@ -488,7 +489,7 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 			Err:     err,
 		}
 	}
-	parsedSetTime, err := helpers.ParseEventTimeInLocation(event.SetTime, event.EventDate, location)
+	parsedSetTime, err := parseEventTimeInLocation(event.SetTime, event.EventDate, location)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "event-set-time",
@@ -496,7 +497,7 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 			Err:     err,
 		}
 	}
-	setLengthSeconds, err := helpers.SetLengthToSeconds(event.SetLength)
+	setLengthSeconds, err := setLengthToSeconds(event.SetLength)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "event-set-length",
@@ -512,7 +513,7 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 		}
 	}
 
-	validatedTicketLink, err := helpers.ValidateEventLinks(event.TicketLink)
+	validatedTicketLink, err := validateEventLinks(event.TicketLink)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "event-ticket-link",
@@ -535,7 +536,7 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 		}
 	}
 
-	validatedLinkOne, err := helpers.ValidateEventLinks(event.LinkOne)
+	validatedLinkOne, err := validateEventLinks(event.LinkOne)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "link-one",
@@ -565,7 +566,7 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 		}
 	}
 
-	validatedLinkTwo, err := helpers.ValidateEventLinks(event.LinkTwo)
+	validatedLinkTwo, err := validateEventLinks(event.LinkTwo)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "link-two",
@@ -651,7 +652,7 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 		newEvent.SeriesID = uuid.NewString()
 	}
 
-	if helpers.ValidatePriceEntry(event.TicketPrice) {
+	if validatePriceEntry(event.TicketPrice) {
 		newEvent.TicketPrice = event.TicketPrice
 	} else {
 		return models.Event{}, &EventValidationError{
@@ -661,7 +662,7 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 		}
 	}
 
-	if helpers.ValidatePriceEntry(event.PresaleTicketPrice) {
+	if validatePriceEntry(event.PresaleTicketPrice) {
 		newEvent.PresaleTicketPrice = event.PresaleTicketPrice
 	} else {
 		return models.Event{}, &EventValidationError{
@@ -783,7 +784,7 @@ func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput,
 		}
 	}
 
-	validatedEventType, err := helpers.ValidateEventType(event.EventType)
+	validatedEventType, err := validateEventType(event.EventType)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "event-type",
@@ -826,7 +827,7 @@ func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput,
 		}
 	}
 
-	eventDate, parsedStartTime, parsedEndDate, parsedEndTime, err := helpers.ParseEventDates(
+	eventDate, parsedStartTime, parsedEndDate, parsedEndTime, err := parseEventDates(
 		event.EventDate,
 		event.StartTime,
 		event.EndDate,
@@ -842,7 +843,7 @@ func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput,
 	}
 
 	eventAges := strings.TrimSpace(string(event.Ages))
-	validatedEventAges, err := helpers.ValidateEventAges(models.EventAges(eventAges))
+	validatedEventAges, err := validateEventAges(models.EventAges(eventAges))
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "event-ages",
@@ -851,7 +852,7 @@ func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput,
 		}
 	}
 
-	validatedRecurrence, err := helpers.ValidateRecurrence(models.EventRecurrence(event.Recurrence))
+	validatedRecurrence, err := validateRecurrence(models.EventRecurrence(event.Recurrence))
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "event-recurrence",
@@ -963,7 +964,7 @@ func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput,
 	if loadUpDate == "" {
 		loadUpDate = event.EventDate
 	}
-	parsedLoadUpTime, err := helpers.ParseEventTimeInLocation(event.LoadUpTime, loadUpDate, location)
+	parsedLoadUpTime, err := parseEventTimeInLocation(event.LoadUpTime, loadUpDate, location)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "event-load-up-time",
@@ -975,7 +976,7 @@ func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput,
 		adjusted := parsedLoadUpTime.AddDate(0, 0, -1)
 		parsedLoadUpTime = &adjusted
 	}
-	parsedDoorTime, err := helpers.ParseEventTimeInLocation(event.DoorTime, event.EventDate, location)
+	parsedDoorTime, err := parseEventTimeInLocation(event.DoorTime, event.EventDate, location)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "event-door-time",
@@ -987,7 +988,7 @@ func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput,
 	if loadOutDate == "" {
 		loadOutDate = event.EventDate
 	}
-	parsedLoadOutTime, err := helpers.ParseEventTimeInLocation(event.LoadOutTime, loadOutDate, location)
+	parsedLoadOutTime, err := parseEventTimeInLocation(event.LoadOutTime, loadOutDate, location)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "event-load-out-time",
@@ -999,7 +1000,7 @@ func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput,
 		adjusted := parsedLoadOutTime.AddDate(0, 0, 1)
 		parsedLoadOutTime = &adjusted
 	}
-	parsedCallTime, err := helpers.ParseEventTimeInLocation(event.CallTime, event.EventDate, location)
+	parsedCallTime, err := parseEventTimeInLocation(event.CallTime, event.EventDate, location)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "event-call-time",
@@ -1007,7 +1008,7 @@ func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput,
 			Err:     err,
 		}
 	}
-	parsedLoadInTime, err := helpers.ParseEventTimeInLocation(event.LoadInTime, event.EventDate, location)
+	parsedLoadInTime, err := parseEventTimeInLocation(event.LoadInTime, event.EventDate, location)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "event-load-in-time",
@@ -1015,7 +1016,7 @@ func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput,
 			Err:     err,
 		}
 	}
-	parsedSoundCheckTime, err := helpers.ParseEventTimeInLocation(event.SoundCheckTime, event.EventDate, location)
+	parsedSoundCheckTime, err := parseEventTimeInLocation(event.SoundCheckTime, event.EventDate, location)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "event-sound-check-time",
@@ -1023,7 +1024,7 @@ func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput,
 			Err:     err,
 		}
 	}
-	parsedSetTime, err := helpers.ParseEventTimeInLocation(event.SetTime, event.EventDate, location)
+	parsedSetTime, err := parseEventTimeInLocation(event.SetTime, event.EventDate, location)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "event-set-time",
@@ -1031,7 +1032,7 @@ func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput,
 			Err:     err,
 		}
 	}
-	setLengthSeconds, err := helpers.SetLengthToSeconds(event.SetLength)
+	setLengthSeconds, err := setLengthToSeconds(event.SetLength)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "event-set-length",
@@ -1047,7 +1048,7 @@ func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput,
 		}
 	}
 
-	validatedTicketLink, err := helpers.ValidateEventLinks(event.TicketLink)
+	validatedTicketLink, err := validateEventLinks(event.TicketLink)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "event-ticket-link",
@@ -1070,7 +1071,7 @@ func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput,
 		}
 	}
 
-	validatedLinkOne, err := helpers.ValidateEventLinks(event.LinkOne)
+	validatedLinkOne, err := validateEventLinks(event.LinkOne)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "link-one",
@@ -1100,7 +1101,7 @@ func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput,
 		}
 	}
 
-	validatedLinkTwo, err := helpers.ValidateEventLinks(event.LinkTwo)
+	validatedLinkTwo, err := validateEventLinks(event.LinkTwo)
 	if err != nil {
 		return models.Event{}, &EventValidationError{
 			Field:   "link-two",
@@ -1213,7 +1214,7 @@ func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput,
 		updatedEvent.SeriesID = ""
 	}
 
-	if helpers.ValidatePriceEntry(event.TicketPrice) {
+	if validatePriceEntry(event.TicketPrice) {
 		updatedEvent.TicketPrice = event.TicketPrice
 	} else {
 		return models.Event{}, &EventValidationError{
@@ -1223,7 +1224,7 @@ func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput,
 		}
 	}
 
-	if helpers.ValidatePriceEntry(event.PresaleTicketPrice) {
+	if validatePriceEntry(event.PresaleTicketPrice) {
 		updatedEvent.PresaleTicketPrice = event.PresaleTicketPrice
 	} else {
 		return models.Event{}, &EventValidationError{

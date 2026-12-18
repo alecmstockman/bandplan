@@ -2,9 +2,8 @@ package checklists
 
 import (
 	"bandplan/internal/auth"
-	"bandplan/src/database"
-	"bandplan/src/helpers"
-	"bandplan/src/models"
+	"bandplan/internal/helpers"
+	"bandplan/internal/models"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -38,12 +37,12 @@ func (h *Handler) ItemAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	checklist, err := database.ChecklistListsTableGetChecklistByID(
+	checklist, err := ChecklistListsTableGetChecklistByID(
 		checklistID,
 		auth.User.UserID,
 		auth.CurrentBand.BandID,
 	)
-	if errors.Is(err, database.ErrChecklistNotFound) {
+	if errors.Is(err, ErrChecklistNotFound) {
 		http.NotFound(w, r)
 		return
 	}
@@ -85,12 +84,12 @@ func (h *Handler) ItemAdd(w http.ResponseWriter, r *http.Request) {
 		item.AssignedTo = nil
 	}
 
-	err = database.ChecklistItemsTableCreateItem(
+	err = ChecklistItemsTableCreateItem(
 		item,
 		auth.User.UserID,
 		auth.CurrentBand.BandID,
 	)
-	if errors.Is(err, database.ErrInvalidChecklistItemReferences) {
+	if errors.Is(err, ErrInvalidChecklistItemReferences) {
 		http.Error(w, "Invalid checklist item selection", http.StatusBadRequest)
 		return
 	}
@@ -125,13 +124,13 @@ func (h *Handler) ItemEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	item, err := database.ChecklistItemsTableGetItemByID(
+	item, err := ChecklistItemsTableGetItemByID(
 		itemID,
 		checklistID,
 		auth.User.UserID,
 		auth.CurrentBand.BandID,
 	)
-	if errors.Is(err, database.ErrChecklistItemNotFound) {
+	if errors.Is(err, ErrChecklistItemNotFound) {
 		http.NotFound(w, r)
 		return
 	}
@@ -140,12 +139,12 @@ func (h *Handler) ItemEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	checklist, err := database.ChecklistListsTableGetChecklistByID(
+	checklist, err := ChecklistListsTableGetChecklistByID(
 		checklistID,
 		auth.User.UserID,
 		auth.CurrentBand.BandID,
 	)
-	if errors.Is(err, database.ErrChecklistNotFound) {
+	if errors.Is(err, ErrChecklistNotFound) {
 		http.NotFound(w, r)
 		return
 	}
@@ -204,12 +203,12 @@ func (h *Handler) ItemUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	checklist, err := database.ChecklistListsTableGetChecklistByID(
+	checklist, err := ChecklistListsTableGetChecklistByID(
 		checklistID,
 		auth.User.UserID,
 		auth.CurrentBand.BandID,
 	)
-	if errors.Is(err, database.ErrChecklistNotFound) {
+	if errors.Is(err, ErrChecklistNotFound) {
 		http.NotFound(w, r)
 		return
 	}
@@ -269,17 +268,17 @@ func (h *Handler) ItemUpdate(w http.ResponseWriter, r *http.Request) {
 		item.AssignedTo = nil
 	}
 
-	updated, err := database.ChecklistItemsTableUpdateItem(
+	updated, err := ChecklistItemsTableUpdateItem(
 		item,
 		auth.User.UserID,
 		auth.CurrentBand.BandID,
 		completion,
 	)
-	if errors.Is(err, database.ErrChecklistItemNotFound) {
+	if errors.Is(err, ErrChecklistItemNotFound) {
 		http.NotFound(w, r)
 		return
 	}
-	if errors.Is(err, database.ErrInvalidChecklistItemReferences) {
+	if errors.Is(err, ErrInvalidChecklistItemReferences) {
 		http.Error(w, "Invalid checklist item selection", http.StatusBadRequest)
 		return
 	}
@@ -334,8 +333,8 @@ func (h *Handler) ItemCompletion(w http.ResponseWriter, r *http.Request, complet
 		return
 	}
 
-	checklist, err := database.ChecklistListsTableGetChecklistByID(checklistID, auth.User.UserID, auth.CurrentBand.BandID)
-	if errors.Is(err, database.ErrChecklistNotFound) {
+	checklist, err := ChecklistListsTableGetChecklistByID(checklistID, auth.User.UserID, auth.CurrentBand.BandID)
+	if errors.Is(err, ErrChecklistNotFound) {
 		http.NotFound(w, r)
 		return
 	}
@@ -352,14 +351,14 @@ func (h *Handler) ItemCompletion(w http.ResponseWriter, r *http.Request, complet
 		return
 	}
 
-	err = database.ChecklistItemsTableSetCompletion(
+	err = ChecklistItemsTableSetCompletion(
 		itemID,
 		checklistID,
 		auth.User.UserID,
 		auth.CurrentBand.BandID,
 		complete,
 	)
-	if errors.Is(err, database.ErrChecklistItemNotFound) {
+	if errors.Is(err, ErrChecklistItemNotFound) {
 		http.NotFound(w, r)
 		return
 	}

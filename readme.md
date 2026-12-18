@@ -112,9 +112,9 @@ PostgreSQL stores application data, including users, band memberships, sessions,
 | `cmd/server` | Application startup and server configuration |
 | `src/handlers` | HTTP handlers and response rendering |
 | `src/services` | Application logic |
-| `src/database` | PostgreSQL queries and persistence |
-| `src/models` | Application data structures |
-| `src/middleware` | Authentication and request middleware |
+| `internal/database` | PostgreSQL queries and persistence |
+| `internal/models` | Shared application data structures |
+| `internal/middleware` | Authentication and request middleware |
 | `src/realtime` | WebSocket connections and message distribution |
 | `src/clients` | External service clients |
 | `src/storage` | Object storage integration |

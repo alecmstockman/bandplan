@@ -2,8 +2,8 @@ package todos
 
 import (
 	"bandplan/internal/auth"
-	"bandplan/src/helpers"
-	"bandplan/src/models"
+	"bandplan/internal/models"
+	"bandplan/internal/templates"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -12,7 +12,7 @@ import (
 
 func TestTodoItemAssignmentVisibility(t *testing.T) {
 	t.Chdir("../..")
-	tmpl := helpers.HelperParseTemplates()
+	tmpl := templates.Parse()
 	owner, band := "owner", "band"
 	for _, personal := range []bool{true, false} {
 		list := models.ToDoList{BandID: &band}

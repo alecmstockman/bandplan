@@ -1,8 +1,9 @@
 package clients
 
 import (
-	"bandplan/src/helpers"
-	"bandplan/src/models"
+	"bandplan/internal/models"
+	"bandplan/internal/templates"
+	"bandplan/internal/tokens"
 	"bytes"
 	"embed"
 	"errors"
@@ -21,7 +22,7 @@ import (
 func SendTestVerificationEmail() error {
 	client := resend.NewClient(os.Getenv("RESEND_API_KEY"))
 
-	code, err := helpers.GenerateSessionToken()
+	code, err := tokens.GenerateSessionToken()
 	if err != nil {
 		return err
 	}
@@ -323,7 +324,7 @@ var setlistEmailTemplateFiles embed.FS
 
 var setlistEmailTemplate = template.Must(
 	template.New("setlist-email.html").Funcs(template.FuncMap{
-		"linkifyNotes": helpers.LinkifyNotes,
+		"linkifyNotes": templates.LinkifyNotes,
 	}).ParseFS(setlistEmailTemplateFiles, "templates/setlist-email.html"),
 )
 
@@ -364,7 +365,7 @@ var eventEmailTemplateFiles embed.FS
 
 var eventEmailTemplate = template.Must(
 	template.New("event-email.html").Funcs(template.FuncMap{
-		"linkifyNotes": helpers.LinkifyNotes,
+		"linkifyNotes": templates.LinkifyNotes,
 		"add": func(a, b int) int {
 			return a + b
 		},

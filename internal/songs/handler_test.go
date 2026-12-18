@@ -2,7 +2,7 @@ package songs
 
 import (
 	"bandplan/internal/auth"
-	"bandplan/src/models"
+	"bandplan/internal/models"
 	"bytes"
 	"mime/multipart"
 	"net/http"

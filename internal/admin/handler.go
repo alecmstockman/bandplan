@@ -2,10 +2,10 @@ package admin
 
 import (
 	"bandplan/internal/auth"
+	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
+	"bandplan/internal/models"
 	"bandplan/internal/pages"
-	"bandplan/src/database"
-	"bandplan/src/models"
 	"database/sql"
 	"errors"
 	"html/template"

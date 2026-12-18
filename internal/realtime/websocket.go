@@ -1,7 +1,7 @@
 package realtime
 
 import (
-	"bandplan/src/models"
+	"bandplan/internal/models"
 	"context"
 	"log"
 	"net/http"

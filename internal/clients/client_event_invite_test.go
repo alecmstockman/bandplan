@@ -1,7 +1,7 @@
 package clients
 
 import (
-	"bandplan/src/models"
+	"bandplan/internal/models"
 	"strings"
 	"testing"
 	"time"

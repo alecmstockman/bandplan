@@ -1,8 +1,8 @@
 package promotion
 
 import (
-	"bandplan/src/database"
-	"bandplan/src/models"
+	"bandplan/internal/database"
+	"bandplan/internal/models"
 	"context"
 	"fmt"
 )

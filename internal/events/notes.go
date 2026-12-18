@@ -2,9 +2,9 @@ package events
 
 import (
 	"bandplan/internal/auth"
+	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
-	"bandplan/src/database"
-	"bandplan/src/models"
+	"bandplan/internal/models"
 	"database/sql"
 	"errors"
 	"log/slog"
@@ -15,15 +15,15 @@ import (
 	"github.com/gorilla/csrf"
 )
 
-func (h *Handler) HandlerEventNotes(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) Notes(w http.ResponseWriter, r *http.Request) {
 	h.handlerEventNotes(w, r, false)
 }
 
-func (h *Handler) HandlerEventNotesEdit(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) NotesEdit(w http.ResponseWriter, r *http.Request) {
 	h.handlerEventNotes(w, r, true)
 }
 
-func (h *Handler) HandlerEventNotesUpdate(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) NotesUpdate(w http.ResponseWriter, r *http.Request) {
 	h.handlerEventNotes(w, r, false)
 }
 

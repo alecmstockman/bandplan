@@ -1,12 +1,12 @@
 package setlists
 
 import (
+	"bandplan/internal/database"
+	"bandplan/internal/helpers"
 	"bandplan/internal/images"
+	"bandplan/internal/models"
 	"bandplan/internal/notifications"
 	"bandplan/internal/realtime"
-	"bandplan/src/database"
-	"bandplan/src/helpers"
-	"bandplan/src/models"
 	"context"
 	"log"
 	"strings"

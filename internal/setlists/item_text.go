@@ -2,7 +2,6 @@ package setlists
 
 import (
 	"bandplan/internal/auth"
-	"bandplan/src/database"
 	"database/sql"
 	"errors"
 	"log/slog"
@@ -63,18 +62,18 @@ func (h *Handler) editItemText(w http.ResponseWriter, r *http.Request, isBreak b
 	var title, value string
 	var updated bool
 	if isBreak {
-		item, loadErr := database.BreaksTableGetBreakByID(id, authCtx.CurrentBand.BandID)
+		item, loadErr := BreaksTableGetBreakByID(id, authCtx.CurrentBand.BandID)
 		err = loadErr
 		if err == nil {
 			title, value = item.Title, item.Notes
 			if r.Method == http.MethodPost {
 				item.Notes = r.PostFormValue("value")
 				item.UpdatedBy = authCtx.User.UserID
-				updated, err = database.BreaksTableUpdateBreak(item)
+				updated, err = BreaksTableUpdateBreak(item)
 			}
 		}
 	} else {
-		item, loadErr := database.TransitionsTableGetTransitionByID(id, authCtx.CurrentBand.BandID, authCtx.User.UserID)
+		item, loadErr := TransitionsTableGetTransitionByID(id, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 		err = loadErr
 		if err == nil {
 			title, value = item.Title, item.Notes
@@ -87,7 +86,7 @@ func (h *Handler) editItemText(w http.ResponseWriter, r *http.Request, isBreak b
 				} else {
 					item.Notes = r.PostFormValue("value")
 				}
-				updated, err = database.TransitionsTableUpdateTransition(item, authCtx.CurrentBand.BandID, authCtx.User.UserID)
+				updated, err = TransitionsTableUpdateTransition(item, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 			}
 		}
 	}

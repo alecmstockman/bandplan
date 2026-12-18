@@ -1,7 +1,7 @@
 package notifications
 
 import (
-	"bandplan/src/database"
+	"bandplan/internal/database"
 	"context"
 	"fmt"
 )

@@ -1,9 +1,9 @@
 package realtime
 
 import (
-	"bandplan/src/database"
-	"bandplan/src/helpers"
-	"bandplan/src/models"
+	"bandplan/internal/database"
+	"bandplan/internal/models"
+	"bandplan/internal/notifications"
 	"bytes"
 	"context"
 	"log/slog"
@@ -96,7 +96,7 @@ func TestCreateChatNotificationsDispatchesPush(t *testing.T) {
 			if pushType != models.PushChatMessage {
 				t.Errorf("push type = %q, want %q", pushType, models.PushChatMessage)
 			}
-			_, notificationURL := helpers.PushNotificationsGetNotifBodyAndURL(pushType, itemID, bandID)
+			_, notificationURL := notifications.PushBodyAndURL(pushType, itemID, bandID)
 			pushes <- push{userID, models.PushNotifBody(message), notificationURL}
 			return nil
 		},

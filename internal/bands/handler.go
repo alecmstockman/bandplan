@@ -2,11 +2,12 @@ package bands
 
 import (
 	"bandplan/internal/auth"
+	"bandplan/internal/database"
+	"bandplan/internal/helpers"
 	requestlog "bandplan/internal/logging"
+	"bandplan/internal/models"
 	"bandplan/internal/pages"
-	"bandplan/src/database"
-	"bandplan/src/helpers"
-	"bandplan/src/models"
+	"bandplan/internal/tokens"
 	"database/sql"
 	"errors"
 	"html/template"
@@ -183,7 +184,7 @@ func (h *Handler) Switch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tokenHash := helpers.HashSessionToken(cookie.Value)
+	tokenHash := tokens.HashSessionToken(cookie.Value)
 	updated, err := database.SessionsTableSetCurrentBand(tokenHash, authCtx.User.UserID, bandID)
 	if err != nil {
 		slog.Error(
@@ -219,12 +220,12 @@ func (h *Handler) Join(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	accessCode := helpers.NormalizeAccessCode(r.FormValue("band-access-code"))
+	accessCode := tokens.NormalizeAccessCode(r.FormValue("band-access-code"))
 	if accessCode == "" {
 		http.Error(w, "Access code is required", http.StatusBadRequest)
 		return
 	}
-	accessCodeHash := helpers.HashRegistrationCode(accessCode)
+	accessCodeHash := tokens.HashRegistrationCode(accessCode)
 
 	cookie, err := r.Cookie("session_token")
 	if err != nil {
@@ -232,7 +233,7 @@ func (h *Handler) Join(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tokenHash := helpers.HashSessionToken(cookie.Value)
+	tokenHash := tokens.HashSessionToken(cookie.Value)
 	_, err = database.BandMembersJoinWithAccessCode(
 		r.Context(),
 		authCtx.User.UserID,
@@ -332,7 +333,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to load session", http.StatusUnauthorized)
 		return
 	}
-	tokenHash := helpers.HashSessionToken(cookie.Value)
+	tokenHash := tokens.HashSessionToken(cookie.Value)
 	updated, err := database.SessionsTableSetCurrentBand(tokenHash, authCtx.User.UserID, band.BandID)
 	if err != nil || !updated {
 		slog.Error(

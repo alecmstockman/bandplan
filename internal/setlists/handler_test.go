@@ -2,7 +2,7 @@ package setlists
 
 import (
 	"bandplan/internal/auth"
-	"bandplan/src/models"
+	"bandplan/internal/models"
 	"net/http"
 	"net/http/httptest"
 	"testing"

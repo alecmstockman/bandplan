@@ -1,10 +1,10 @@
 package auth
 
 import (
+	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
-	"bandplan/src/database"
-	"bandplan/src/helpers"
-	"bandplan/src/models"
+	"bandplan/internal/models"
+	"bandplan/internal/tokens"
 	"bytes"
 	"errors"
 	"html/template"
@@ -133,7 +133,7 @@ func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err == nil {
-		tokenHash := helpers.HashSessionToken(cookie.Value)
+		tokenHash := tokens.HashSessionToken(cookie.Value)
 
 		if err := database.SessionsTableDeleteSessionByToken(tokenHash); err != nil {
 			slog.Error("unable to revoke session", "error", err)

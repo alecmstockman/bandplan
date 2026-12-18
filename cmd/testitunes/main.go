@@ -4,7 +4,7 @@ import (
 	"log"
 
 	"bandplan/internal/clients"
-	"bandplan/src/models"
+	"bandplan/internal/models"
 )
 
 func main() {

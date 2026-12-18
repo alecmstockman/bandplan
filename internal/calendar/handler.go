@@ -2,10 +2,10 @@ package calendar
 
 import (
 	"bandplan/internal/auth"
+	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
-	"bandplan/src/database"
-	"bandplan/src/helpers"
-	"bandplan/src/models"
+	"bandplan/internal/models"
+	"bandplan/internal/tokens"
 	"context"
 	"database/sql"
 	"encoding/hex"
@@ -124,7 +124,7 @@ func (h *Handler) Events(w http.ResponseWriter, r *http.Request) {
 	user := authCtx.User
 	band := authCtx.CurrentBand
 
-	events, err := database.EventsTableGetAllCalendarEventsByBandIDAndUserID(band.BandID, user.UserID)
+	events, err := EventsTableGetAllCalendarEventsByBandIDAndUserID(band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load calendar events",
@@ -146,10 +146,10 @@ func (h *Handler) Events(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	calendarEvents := make([]models.CalendarEvent, 0, len(events)+len(tasks))
+	calendarEvents := make([]CalendarEvent, 0, len(events)+len(tasks))
 
 	for _, event := range events {
-		ce := models.CalendarEvent{
+		ce := CalendarEvent{
 			ID:    event.EventID,
 			Title: event.Name,
 		}
@@ -206,7 +206,7 @@ func (h *Handler) Events(w http.ResponseWriter, r *http.Request) {
 			"/event?event-id=%s&return=calendar",
 			event.EventID,
 		)
-		ce.ExtendedProps = models.CalendarExtendedProps{
+		ce.ExtendedProps = CalendarExtendedProps{
 			MultidayPriority: "1",
 			EventType:        event.EventType,
 			EventStatus:      event.EventStatus,
@@ -254,7 +254,7 @@ func (h *Handler) Feeds(w http.ResponseWriter, r *http.Request) {
 	user := authCtx.User
 	band := authCtx.CurrentBand
 
-	filters := models.CalendarFeedFilters{
+	filters := CalendarFeedFilters{
 		IncludeShows:      true,
 		IncludeRehearsals: true,
 		IncludeOther:      true,
@@ -275,7 +275,7 @@ func (h *Handler) Feeds(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, err := helpers.GenerateSessionToken()
+	token, err := tokens.GenerateSessionToken()
 	if err != nil {
 		slog.Error(
 			"unable to generate session token",
@@ -286,11 +286,11 @@ func (h *Handler) Feeds(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tokenHash := helpers.HashSessionToken(token)
+	tokenHash := tokens.HashSessionToken(token)
 
 	calendarFeedID := uuid.New().String()
 
-	err = database.CalendarFeedsTableCreateFeed(r.Context(), calendarFeedID, user.UserID, band.BandID, tokenHash, filters)
+	err = CalendarFeedsTableCreateFeed(r.Context(), calendarFeedID, user.UserID, band.BandID, tokenHash, filters)
 	if err != nil {
 		slog.Error(
 			"unable to create google calendar feed",
@@ -337,7 +337,7 @@ func (h *Handler) Feed(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
 
-	feed, err := database.CalendarFeedsTableGetByTokenHash(ctx, helpers.HashSessionToken(token))
+	feed, err := CalendarFeedsTableGetByTokenHash(ctx, tokens.HashSessionToken(token))
 	if errors.Is(err, sql.ErrNoRows) {
 		http.NotFound(w, r)
 		return
@@ -349,7 +349,7 @@ func (h *Handler) Feed(w http.ResponseWriter, r *http.Request) {
 
 	var events []models.Event
 	if feed.IncludeShows || feed.IncludeRehearsals || feed.IncludeOther {
-		events, err = database.CalendarFeedsTableGetEvents(ctx, feed)
+		events, err = CalendarFeedsTableGetEvents(ctx, feed)
 		if err != nil {
 			calendarFeedError(w, r, err)
 			return
@@ -357,7 +357,7 @@ func (h *Handler) Feed(w http.ResponseWriter, r *http.Request) {
 	}
 	var tasks []models.ToDoItem
 	if feed.IncludeTasks {
-		tasks, err = database.CalendarFeedsTableGetTasks(ctx, feed)
+		tasks, err = CalendarFeedsTableGetTasks(ctx, feed)
 		if err != nil {
 			calendarFeedError(w, r, err)
 			return

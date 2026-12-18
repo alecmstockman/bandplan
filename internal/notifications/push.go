@@ -1,10 +1,9 @@
 package notifications
 
 import (
+	"bandplan/internal/database"
+	"bandplan/internal/models"
 	"bandplan/internal/pushdiagnostics"
-	"bandplan/src/database"
-	"bandplan/src/helpers"
-	"bandplan/src/models"
 	"context"
 	"encoding/json"
 	"errors"
@@ -56,7 +55,7 @@ func (s *Service) SendPushToUserWithContent(ctx context.Context, userID string, 
 		return nil
 	}
 
-	body, notificationURL := helpers.PushNotificationsGetNotifBodyAndURL(pushType, itemID, bandID)
+	body, notificationURL := PushBodyAndURL(pushType, itemID, bandID)
 	if strings.TrimSpace(message) != "" {
 		body = models.PushNotifBody(message)
 	}

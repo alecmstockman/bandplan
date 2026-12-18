@@ -2,9 +2,9 @@ package events
 
 import (
 	"bandplan/internal/auth"
+	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
-	"bandplan/src/database"
-	"bandplan/src/models"
+	"bandplan/internal/models"
 	"database/sql"
 	"errors"
 	"log/slog"
@@ -14,15 +14,15 @@ import (
 	"unicode/utf8"
 )
 
-func (h *Handler) HandlerEventChecklistAdd(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) ChecklistAdd(w http.ResponseWriter, r *http.Request) {
 	h.handleEventChecklistAction(w, r, "add")
 }
 
-func (h *Handler) HandlerEventChecklistDelete(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) ChecklistDelete(w http.ResponseWriter, r *http.Request) {
 	h.handleEventChecklistAction(w, r, "delete")
 }
 
-func (h *Handler) HandlerEventChecklistTemplateRemove(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) ChecklistTemplateRemove(w http.ResponseWriter, r *http.Request) {
 	h.handleEventChecklistAction(w, r, "remove-template")
 }
 

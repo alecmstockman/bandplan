@@ -2,8 +2,8 @@ package events
 
 import (
 	"bandplan/internal/auth"
-	"bandplan/src/database"
-	"bandplan/src/models"
+	"bandplan/internal/database"
+	"bandplan/internal/models"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -25,7 +25,7 @@ func eventNotesRequest(method, target, body string) *http.Request {
 
 func TestEventNotesRequireEventID(t *testing.T) {
 	h := Handler{}
-	for _, handler := range []http.HandlerFunc{h.HandlerEventNotes, h.HandlerEventNotesEdit} {
+	for _, handler := range []http.HandlerFunc{h.Notes, h.NotesEdit} {
 		w := httptest.NewRecorder()
 		handler(w, eventNotesRequest(http.MethodGet, "/event/notes", ""))
 		if w.Code != http.StatusBadRequest {
@@ -37,7 +37,7 @@ func TestEventNotesRequireEventID(t *testing.T) {
 func TestEventNotesRequireAuth(t *testing.T) {
 	h := Handler{}
 	for _, handler := range []http.HandlerFunc{
-		h.HandlerEventNotes, h.HandlerEventNotesEdit, h.HandlerEventNotesUpdate,
+		h.Notes, h.NotesEdit, h.NotesUpdate,
 	} {
 		w := httptest.NewRecorder()
 		handler(w, httptest.NewRequest(http.MethodGet, "/event/notes?event-id=event-id", nil))
@@ -64,9 +64,9 @@ func TestEventNotesDoNotExposeEventsOutsideCurrentBand(t *testing.T) {
 		method, target, body string
 		handler              http.HandlerFunc
 	}{
-		{http.MethodGet, "/event/notes?event-id=event-id", "", h.HandlerEventNotes},
-		{http.MethodGet, "/event/notes/edit?event-id=event-id", "", h.HandlerEventNotesEdit},
-		{http.MethodPost, "/event/notes/update", "event-id=event-id&value=new", h.HandlerEventNotesUpdate},
+		{http.MethodGet, "/event/notes?event-id=event-id", "", h.Notes},
+		{http.MethodGet, "/event/notes/edit?event-id=event-id", "", h.NotesEdit},
+		{http.MethodPost, "/event/notes/update", "event-id=event-id&value=new", h.NotesUpdate},
 	} {
 		mock.ExpectQuery(`SELECT[\s\S]+FROM events e`).
 			WithArgs("event-id", "band-id").
@@ -84,7 +84,7 @@ func TestEventNotesDoNotExposeEventsOutsideCurrentBand(t *testing.T) {
 
 func TestEventNotesUpdateRejectsOversizedBody(t *testing.T) {
 	w := httptest.NewRecorder()
-	(&Handler{}).HandlerEventNotesUpdate(w, eventNotesRequest(
+	(&Handler{}).NotesUpdate(w, eventNotesRequest(
 		http.MethodPost, "/event/notes/update",
 		"event-id=event-id&value="+strings.Repeat("x", 1<<20),
 	))

@@ -8,6 +8,7 @@ import (
 	"bandplan/internal/calendar"
 	"bandplan/internal/chats"
 	"bandplan/internal/checklists"
+	"bandplan/internal/database"
 	"bandplan/internal/events"
 	"bandplan/internal/files"
 	"bandplan/internal/goals"
@@ -16,6 +17,7 @@ import (
 	"bandplan/internal/home"
 	"bandplan/internal/images"
 	"bandplan/internal/members"
+	"bandplan/internal/middleware"
 	"bandplan/internal/notifications"
 	"bandplan/internal/pages"
 	"bandplan/internal/profile"
@@ -27,11 +29,9 @@ import (
 	"bandplan/internal/settings"
 	"bandplan/internal/songs"
 	"bandplan/internal/storage"
+	"bandplan/internal/templates"
 	"bandplan/internal/todos"
 	"bandplan/internal/websocket"
-	"bandplan/src/database"
-	"bandplan/src/helpers"
-	"bandplan/src/middleware"
 	"context"
 	"encoding/hex"
 	"errors"
@@ -120,7 +120,7 @@ func main() {
 
 	slog.Info("database connection successful")
 
-	tmpl := helpers.HelperParseTemplates()
+	tmpl := templates.Parse()
 
 	r2Storage, err := storage.NewR2Storage(context.Background())
 	if err != nil {
@@ -288,10 +288,10 @@ func main() {
 	handleAuth(mux, "DELETE /songs/temp-art/delete", songsHandler.SongTempArtDelete)
 	handleAuth(mux, "POST /song/save", songsHandler.Save)
 	handleAuth(mux, "GET  /songs/search", songsHandler.Search)
-	handleAuth(mux, "GET  /songs/itunes/query", songsHandler.HandlerSongsITunesQueryPage)
-	handleAuth(mux, "GET  /songs/itunes/download", songsHandler.HandlerSongsITunesQuery)
-	handleAuth(mux, "GET  /songs/itunes/results", songsHandler.HandlerSongsITunesResults)
-	handleAuth(mux, "POST /songs/itunes/create", songsHandler.HandlerSongsITunesResultsAddSong)
+	handleAuth(mux, "GET  /songs/itunes/query", songsHandler.ITunesQueryPage)
+	handleAuth(mux, "GET  /songs/itunes/download", songsHandler.ITunesQuery)
+	handleAuth(mux, "GET  /songs/itunes/results", songsHandler.ITunesResults)
+	handleAuth(mux, "POST /songs/itunes/create", songsHandler.ITunesAddSong)
 	handleAuth(mux, "GET  /song", songsHandler.Page)
 	handleAuth(mux, "GET  /song/edit", songsHandler.Edit)
 	handleAuth(mux, "POST /song/update", songsHandler.Update)
@@ -303,7 +303,7 @@ func main() {
 	handleAuth(mux, "POST /song/text/update", songsHandler.TextUpdate)
 	handleAuth(mux, "GET  /song/chart", songsHandler.ChartPage)
 	handleAuth(mux, "POST /song/chart/upload", songsHandler.ChartUpload)
-	handleAuth(mux, "POST /song/chart/delete", songsHandler.ChartDelte)
+	handleAuth(mux, "POST /song/chart/delete", songsHandler.ChartDelete)
 
 	setlistsService := setlists.NewService(notificationService, imageService, hub)
 	setlistsHandler := setlists.NewHandler(tmpl, setlistsService)
@@ -377,14 +377,14 @@ func main() {
 	handleAuth(mux, "GET  /events/create", eventsHandler.Create)
 	handleAuth(mux, "POST /events/save", eventsHandler.Save)
 	handleAuth(mux, "GET  /event", eventsHandler.Page)
-	handleAuth(mux, "GET  /event/notes", eventsHandler.HandlerEventNotes)
-	handleAuth(mux, "GET  /event/notes/edit", eventsHandler.HandlerEventNotesEdit)
-	handleAuth(mux, "POST /event/notes/update", eventsHandler.HandlerEventNotesUpdate)
+	handleAuth(mux, "GET  /event/notes", eventsHandler.Notes)
+	handleAuth(mux, "GET  /event/notes/edit", eventsHandler.NotesEdit)
+	handleAuth(mux, "POST /event/notes/update", eventsHandler.NotesUpdate)
 	handleAuth(mux, "GET  /event/edit", eventsHandler.Edit)
 	handleAuth(mux, "POST /event/update", eventsHandler.Update)
-	handleAuth(mux, "POST /event/checklists/add", eventsHandler.HandlerEventChecklistAdd)
-	handleAuth(mux, "POST /event/checklists/delete", eventsHandler.HandlerEventChecklistDelete)
-	handleAuth(mux, "POST /event/checklists/template/remove", eventsHandler.HandlerEventChecklistTemplateRemove)
+	handleAuth(mux, "POST /event/checklists/add", eventsHandler.ChecklistAdd)
+	handleAuth(mux, "POST /event/checklists/delete", eventsHandler.ChecklistDelete)
+	handleAuth(mux, "POST /event/checklists/template/remove", eventsHandler.ChecklistTemplateRemove)
 	handleAuth(mux, "POST /event/attendance", eventsHandler.EventAttendanceUpdate)
 	handleAuth(mux, "POST /event/delete", eventsHandler.Delete)
 	handleAuth(mux, "POST /event/delete/series/future", eventsHandler.DeleteSeriesFuture)

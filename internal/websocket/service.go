@@ -1,8 +1,8 @@
 package websocket
 
 import (
+	"bandplan/internal/models"
 	"bandplan/internal/realtime"
-	"bandplan/src/models"
 	"context"
 )
 

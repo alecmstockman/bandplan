@@ -2,9 +2,9 @@ package files
 
 import (
 	"bandplan/internal/auth"
+	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
-	"bandplan/src/database"
-	"bandplan/src/models"
+	"bandplan/internal/models"
 	"database/sql"
 	"errors"
 	"html/template"
@@ -40,12 +40,12 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 	}
 
 	fileType := strings.TrimSpace(r.URL.Query().Get("type"))
-	label := models.BandFileLabel(fileType)
+	label := BandFileLabel(fileType)
 	if label == "" {
 		http.NotFound(w, r)
 		return
 	}
-	file, err := database.BandFilesTableGetFile(r.Context(), authCtx.CurrentBand.BandID, fileType)
+	file, err := BandFilesTableGetFile(r.Context(), authCtx.CurrentBand.BandID, fileType)
 	if errors.Is(err, sql.ErrNoRows) {
 		http.Redirect(w, r, "/files", http.StatusSeeOther)
 		return
@@ -59,7 +59,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := models.BandFilePageData{
+	data := BandFilePageData{
 		MenuPageData: models.MenuPageData{
 			User: authCtx.User, Band: authCtx.CurrentBand, CSRFToken: csrf.Token(r), BackURL: "/files",
 		},
@@ -101,7 +101,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	files, err := database.BandFilesTableGetFiles(r.Context(), band.BandID)
+	files, err := BandFilesTableGetFiles(r.Context(), band.BandID)
 	if err != nil {
 		slog.Error(
 			"unable to load band files",
@@ -110,7 +110,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to load files", http.StatusInternalServerError)
 		return
 	}
-	slots := models.BandFileSlots()
+	slots := BandFileSlots()
 	for i := range slots {
 		for _, file := range files {
 			if slots[i].FileType == file.FileType {
@@ -118,7 +118,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	data := models.FilesPageData{
+	data := FilesPageData{
 		MenuPageData: models.MenuPageData{
 			User: user, Band: band, Notifications: notifications,
 			CSRFToken: csrf.Token(r), CurrentPage: "files",
@@ -161,7 +161,7 @@ func (h *Handler) Upload(w http.ResponseWriter, r *http.Request) {
 	defer r.MultipartForm.RemoveAll()
 
 	fileType := strings.TrimSpace(r.FormValue("file-type"))
-	if models.BandFileLabel(fileType) == "" {
+	if BandFileLabel(fileType) == "" {
 		http.Error(w, "Invalid file type", http.StatusBadRequest)
 		return
 	}
@@ -204,7 +204,7 @@ func (h *Handler) Upload(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to save file", http.StatusInternalServerError)
 		return
 	}
-	oldURL, err := database.BandFilesTableSaveFile(r.Context(), models.BandFile{
+	oldURL, err := BandFilesTableSaveFile(r.Context(), BandFile{
 		FileID: fileID, BandID: authCtx.CurrentBand.BandID, FileType: fileType, FileURL: fileURL,
 	})
 	if err != nil {
@@ -243,11 +243,11 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	fileType := strings.TrimSpace(r.FormValue("file-type"))
-	if models.BandFileLabel(fileType) == "" {
+	if BandFileLabel(fileType) == "" {
 		http.Error(w, "Invalid file type", http.StatusBadRequest)
 		return
 	}
-	fileURL, err := database.BandFilesTableDeleteFile(r.Context(), authCtx.CurrentBand.BandID, fileType)
+	fileURL, err := BandFilesTableDeleteFile(r.Context(), authCtx.CurrentBand.BandID, fileType)
 	if errors.Is(err, sql.ErrNoRows) {
 		http.Redirect(w, r, "/files", http.StatusSeeOther)
 		return

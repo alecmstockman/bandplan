@@ -2,7 +2,7 @@ package events
 
 import (
 	"bandplan/internal/auth"
-	"bandplan/src/models"
+	"bandplan/internal/models"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -19,8 +19,8 @@ func TestEventHandlersRequirePermission(t *testing.T) {
 		{"create", http.MethodPost, h.Save},
 		{"edit page", http.MethodGet, h.Edit},
 		{"update", http.MethodPost, h.Update},
-		{"edit notes", http.MethodGet, h.HandlerEventNotesEdit},
-		{"update notes", http.MethodPost, h.HandlerEventNotesUpdate},
+		{"edit notes", http.MethodGet, h.NotesEdit},
+		{"update notes", http.MethodPost, h.NotesUpdate},
 		{"delete", http.MethodPost, h.Delete},
 		{"delete future", http.MethodPost, h.DeleteSeriesFuture},
 		{"delete series", http.MethodPost, h.DeleteSeriesAll},
@@ -56,7 +56,7 @@ func TestEventHandlersWithPermissionReachValidation(t *testing.T) {
 	}{
 		{"create", models.Permissions{CreateEvents: true}, h.Save},
 		{"edit", models.Permissions{EditEvents: true}, h.Update},
-		{"update notes", models.Permissions{EditEvents: true}, h.HandlerEventNotesUpdate},
+		{"update notes", models.Permissions{EditEvents: true}, h.NotesUpdate},
 		{"delete future", models.Permissions{DeleteEvents: true}, h.DeleteSeriesFuture},
 		{"delete series", models.Permissions{DeleteEvents: true}, h.DeleteSeriesAll},
 		{"artwork with create", models.Permissions{CreateEvents: true}, h.EventTempArt},

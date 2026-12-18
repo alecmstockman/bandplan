@@ -1,7 +1,7 @@
 package calendar
 
 import (
-	"bandplan/src/models"
+	"bandplan/internal/models"
 	"net/url"
 )
 

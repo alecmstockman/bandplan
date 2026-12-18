@@ -2,9 +2,10 @@ package accountverification
 
 import (
 	"bandplan/internal/clients"
-	"bandplan/src/database"
-	"bandplan/src/helpers"
-	"bandplan/src/models"
+	"bandplan/internal/database"
+	"bandplan/internal/helpers"
+	"bandplan/internal/models"
+	"bandplan/internal/tokens"
 	"context"
 	"database/sql"
 	"errors"
@@ -22,11 +23,11 @@ func NewService(db *sql.DB) *Service {
 
 func (s Service) SendAccountVerificationEmail(ctx context.Context, userID, email string) error {
 
-	code, err := helpers.GenerateSessionToken()
+	code, err := tokens.GenerateSessionToken()
 	if err != nil {
 		return err
 	}
-	codeHash := helpers.HashRegistrationCode(code)
+	codeHash := tokens.HashRegistrationCode(code)
 
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -87,11 +88,11 @@ func (s Service) ResendVerificationEmail(ctx context.Context, email string) erro
 }
 
 func (s Service) ResendExpiredVerification(ctx context.Context, token string) error {
-	if !helpers.ValidateTokenLength(token) {
+	if !tokens.ValidateTokenLength(token) {
 		return nil
 	}
 
-	tokenHash := helpers.HashRegistrationCode(token)
+	tokenHash := tokens.HashRegistrationCode(token)
 	userID, email, err := database.EmailVerificationTableGetExpiredUserByTokenHash(ctx, tokenHash)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil

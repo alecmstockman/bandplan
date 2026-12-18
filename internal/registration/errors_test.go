@@ -1,7 +1,7 @@
 package registration
 
 import (
-	"bandplan/src/database"
+	"bandplan/internal/database"
 	"database/sql"
 	"errors"
 	"net/http"
@@ -24,7 +24,7 @@ func TestWriteRegistrationError(t *testing.T) {
 		{name: "expired", err: &RegistrationError{Kind: RegistrationExpired, Err: errors.New("expired")}, wantStatus: http.StatusGone},
 		{name: "rate limited", err: &RegistrationError{Kind: RegistrationRateLimited, Err: errors.New("rate limited")}, wantStatus: http.StatusTooManyRequests},
 		{name: "internal", err: &RegistrationError{Kind: RegistrationInternal, Err: errors.New("internal")}, wantStatus: http.StatusInternalServerError},
-		{name: "database registration expired", err: database.ErrRegistrationExpired, wantStatus: http.StatusGone},
+		{name: "database registration expired", err: ErrRegistrationExpired, wantStatus: http.StatusGone},
 		{name: "database access code expired", err: database.ErrAccessCodeExpired, wantStatus: http.StatusGone},
 		{name: "database not found", err: sql.ErrNoRows, wantStatus: http.StatusNotFound},
 		{name: "database conflict", err: &pq.Error{Code: "23505"}, wantStatus: http.StatusConflict},

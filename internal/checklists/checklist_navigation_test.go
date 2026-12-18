@@ -1,8 +1,8 @@
 package checklists
 
 import (
-	"bandplan/src/helpers"
-	"bandplan/src/models"
+	"bandplan/internal/models"
+	"bandplan/internal/templates"
 	"html"
 	"net/http/httptest"
 	"net/url"
@@ -12,7 +12,7 @@ import (
 
 func TestChecklistBackNavigation(t *testing.T) {
 	t.Chdir("../..")
-	tmpl := helpers.HelperParseTemplates()
+	tmpl := templates.Parse()
 	show := "show-1"
 	checklist := models.Checklist{
 		ChecklistID: "list", EventID: &show,

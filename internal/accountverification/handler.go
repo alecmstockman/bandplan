@@ -1,10 +1,10 @@
 package accountverification
 
 import (
+	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
-	"bandplan/src/database"
-	"bandplan/src/helpers"
-	"bandplan/src/models"
+	"bandplan/internal/models"
+	"bandplan/internal/tokens"
 	"database/sql"
 	"errors"
 	"html/template"
@@ -28,8 +28,8 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 
 	token := strings.TrimSpace(r.URL.Query().Get("token"))
 	expired := false
-	if helpers.ValidateTokenLength(token) {
-		tokenHash := helpers.HashRegistrationCode(token)
+	if tokens.ValidateTokenLength(token) {
+		tokenHash := tokens.HashRegistrationCode(token)
 		_, _, err := database.EmailVerificationTableGetExpiredUserByTokenHash(
 			r.Context(),
 			tokenHash,
@@ -82,12 +82,12 @@ func (h *Handler) Verify(w http.ResponseWriter, r *http.Request) {
 	}
 
 	token := strings.TrimSpace(r.PostFormValue("token"))
-	if !helpers.ValidateTokenLength(token) {
+	if !tokens.ValidateTokenLength(token) {
 		http.Error(w, "Invalid verification request", http.StatusBadRequest)
 		return
 	}
 
-	tokenHash := helpers.HashRegistrationCode(token)
+	tokenHash := tokens.HashRegistrationCode(token)
 
 	_, err := database.EmailVerificationTableValidateCodeReturnUserID(r.Context(), tokenHash)
 	if err != nil {

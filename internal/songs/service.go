@@ -1,11 +1,11 @@
 package songs
 
 import (
+	"bandplan/internal/database"
 	"bandplan/internal/images"
+	"bandplan/internal/models"
 	"bandplan/internal/notifications"
 	"bandplan/internal/storage"
-	"bandplan/src/database"
-	"bandplan/src/models"
 	"context"
 	"fmt"
 	"net/url"

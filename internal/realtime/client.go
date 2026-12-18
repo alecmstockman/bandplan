@@ -1,9 +1,9 @@
 package realtime
 
 import (
+	"bandplan/internal/database"
+	"bandplan/internal/models"
 	"bandplan/internal/pushdiagnostics"
-	"bandplan/src/database"
-	"bandplan/src/models"
 	"bytes"
 	"context"
 	"encoding/json"

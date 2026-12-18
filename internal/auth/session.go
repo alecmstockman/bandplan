@@ -1,9 +1,9 @@
 package auth
 
 import (
-	"bandplan/src/database"
-	"bandplan/src/helpers"
-	"bandplan/src/models"
+	"bandplan/internal/database"
+	"bandplan/internal/models"
+	"bandplan/internal/tokens"
 	"net/http"
 )
 
@@ -13,7 +13,7 @@ func AuthenticatedUser(r *http.Request) (models.User, error) {
 		return models.User{}, err
 	}
 
-	tokenHash := helpers.HashSessionToken(cookie.Value)
+	tokenHash := tokens.HashSessionToken(cookie.Value)
 
 	user, err := database.SessionsTableGetUserByToken(tokenHash)
 	if err != nil {

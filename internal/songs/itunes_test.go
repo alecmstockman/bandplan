@@ -49,7 +49,7 @@ func TestITunesSearchWithNoResultsKeepsSearchForm(t *testing.T) {
 			request = request.WithContext(auth.WithContext(request.Context(), auth.Context{}))
 			recorder := httptest.NewRecorder()
 
-			handler.HandlerSongsITunesQuery(recorder, request)
+			handler.ITunesQuery(recorder, request)
 
 			if recorder.Code != http.StatusOK || recorder.Header().Get("Location") != "" || recorder.Header().Get("HX-Redirect") != "" {
 				t.Fatalf("expected a swappable fragment without a redirect, got %d %v", recorder.Code, recorder.Header())

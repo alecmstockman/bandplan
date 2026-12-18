@@ -2,12 +2,12 @@ package setlists
 
 import (
 	"bandplan/internal/auth"
+	"bandplan/internal/database"
+	"bandplan/internal/helpers"
 	"bandplan/internal/images"
 	requestlog "bandplan/internal/logging"
+	"bandplan/internal/models"
 	"bandplan/internal/pages"
-	"bandplan/src/database"
-	"bandplan/src/helpers"
-	"bandplan/src/models"
 	"bytes"
 	"database/sql"
 	"encoding/json"
@@ -674,7 +674,7 @@ func (h *Handler) SongAdd(w http.ResponseWriter, r *http.Request) {
 
 	itemType := models.SetlistItemSong
 
-	item, err := database.SetlistItemsTableSaveItem(itemType, songID, user.UserID, setlistID, band.BandID)
+	item, err := SetlistItemsTableSaveItem(itemType, songID, user.UserID, setlistID, band.BandID)
 	if err != nil {
 		slog.Error(
 			"unable to add song to setlist", "request_id",
@@ -875,7 +875,7 @@ func (h *Handler) ReorderSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = database.SetlistItemsUpdateOrder(setlistID, order, authCtx.CurrentBand.BandID, authCtx.User.UserID)
+	err = SetlistItemsUpdateOrder(setlistID, order, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to update setlist order", "request_id",
@@ -922,7 +922,7 @@ func (h *Handler) RemoveSong(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = database.SetlistItemsTableDeleteSong(
+	err = SetlistItemsTableDeleteSong(
 		songID,
 		position,
 		setlistID,
@@ -978,7 +978,7 @@ func (h *Handler) RemoveTransition(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = database.SetlistItemsTableDeleteTransition(
+	err = SetlistItemsTableDeleteTransition(
 		transitionID,
 		position,
 		setlistID,
@@ -1027,7 +1027,7 @@ func (h *Handler) RemoveBreak(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = database.SetlistItemsTableDeleteBreak(
+	err = SetlistItemsTableDeleteBreak(
 		setlistItemID,
 		setlistID,
 		authCtx.CurrentBand.BandID,
@@ -1225,7 +1225,7 @@ func (h *Handler) SongsAdd(w http.ResponseWriter, r *http.Request) {
 	setlistID := r.FormValue("setlist-id")
 	songIDs := r.PostForm["song-ids"]
 
-	err = database.SetlistItemsTableAddSongItems(r.Context(), setlistID, songIDs, user.UserID, band.BandID)
+	err = SetlistItemsTableAddSongItems(r.Context(), setlistID, songIDs, user.UserID, band.BandID)
 	if err != nil {
 		slog.Error(
 			"unable to load add song items to setlist",
