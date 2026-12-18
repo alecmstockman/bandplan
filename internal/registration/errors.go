@@ -1,4 +1,4 @@
-package services
+package registration
 
 import (
 	"bandplan/src/database"

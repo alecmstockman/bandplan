@@ -3,12 +3,11 @@ package events
 import (
 	"bandplan/internal/images"
 	"bandplan/internal/notifications"
+	"bandplan/internal/realtime"
 	"bandplan/internal/storage"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
 	"bandplan/src/models"
-	"bandplan/src/realtime"
-	"bandplan/src/services"
 	"context"
 	"errors"
 	"fmt"
@@ -23,13 +22,12 @@ import (
 type Service struct {
 	storage       *storage.R2Storage
 	images        *images.Service
-	legacy        *services.Service
 	notifications *notifications.Service
 	hub           *realtime.Hub
 }
 
-func NewService(r2 *storage.R2Storage, imageService *images.Service, legacy *services.Service, notifications *notifications.Service, hub *realtime.Hub) *Service {
-	return &Service{storage: r2, images: imageService, legacy: legacy, notifications: notifications, hub: hub}
+func NewService(r2 *storage.R2Storage, imageService *images.Service, notifications *notifications.Service, hub *realtime.Hub) *Service {
+	return &Service{storage: r2, images: imageService, notifications: notifications, hub: hub}
 }
 
 type CreateEventInput struct {

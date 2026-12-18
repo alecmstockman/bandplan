@@ -3,7 +3,6 @@ package middleware
 import (
 	"bandplan/internal/auth"
 	requestlog "bandplan/internal/logging"
-	"bandplan/src/handlers"
 	"bandplan/src/helpers"
 	"context"
 	"database/sql"
@@ -82,7 +81,7 @@ func RequireAuth(next http.Handler) http.Handler {
 
 func RequireUser(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		user, err := handlers.HelperGetAuthenticatedUser(r)
+		user, err := auth.AuthenticatedUser(r)
 		if err != nil {
 			logAuthFailure(r, err,
 				"middleware - RequireUser",

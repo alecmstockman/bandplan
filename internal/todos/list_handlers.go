@@ -363,7 +363,7 @@ func (h *Handler) ListAdd(w http.ResponseWriter, r *http.Request) {
 				defer cancel()
 
 				for _, userID := range userIDs {
-					if err := h.service.push.SendPushToUser(ctx, userID, models.PushTodoAssigned, newToDoList.ToDoListID, band.BandID); err != nil {
+					if err := h.service.notifications.SendPushToUser(ctx, userID, models.PushTodoAssigned, newToDoList.ToDoListID, band.BandID); err != nil {
 						slog.Warn(
 							"unable to send to-do assignment push",
 							"user_id", userID,
@@ -398,7 +398,7 @@ func (h *Handler) ListAdd(w http.ResponseWriter, r *http.Request) {
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.service.push.SendPushToUser(ctx, userID, models.PushTodoAssigned, newToDoList.ToDoListID, band.BandID); err != nil {
+				if err := h.service.notifications.SendPushToUser(ctx, userID, models.PushTodoAssigned, newToDoList.ToDoListID, band.BandID); err != nil {
 					slog.Warn(
 						"unable to send to-do assignment push",
 						"user_id", userID,
@@ -856,7 +856,7 @@ func (h *Handler) ListUpdate(w http.ResponseWriter, r *http.Request) {
 				defer cancel()
 
 				for _, userID := range userIDs {
-					if err := h.service.push.SendPushToUser(ctx, userID, models.PushTodoAssigned, updatedList.ToDoListID, band.BandID); err != nil {
+					if err := h.service.notifications.SendPushToUser(ctx, userID, models.PushTodoAssigned, updatedList.ToDoListID, band.BandID); err != nil {
 						slog.Warn(
 							"unable to send to-do assignment push",
 							"user_id", userID,
@@ -891,7 +891,7 @@ func (h *Handler) ListUpdate(w http.ResponseWriter, r *http.Request) {
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.service.push.SendPushToUser(ctx, userID, models.PushTodoListUpdated, updatedList.ToDoListID, band.BandID); err != nil {
+				if err := h.service.notifications.SendPushToUser(ctx, userID, models.PushTodoListUpdated, updatedList.ToDoListID, band.BandID); err != nil {
 					slog.Warn(
 						"unable to send to-do assignment push",
 						"user_id", userID,

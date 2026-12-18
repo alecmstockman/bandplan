@@ -3,10 +3,10 @@ package setlists
 import (
 	"bandplan/internal/images"
 	"bandplan/internal/notifications"
+	"bandplan/internal/realtime"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
 	"bandplan/src/models"
-	"bandplan/src/realtime"
 	"context"
 	"log"
 	"strings"

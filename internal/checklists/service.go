@@ -2,16 +2,14 @@ package checklists
 
 import (
 	"bandplan/internal/notifications"
-	"bandplan/src/realtime"
-	"bandplan/src/services"
+	"bandplan/internal/realtime"
 )
 
 type Service struct {
 	notifications *notifications.Service
-	push          *services.Service
 	hub           *realtime.Hub
 }
 
-func NewService(notifications *notifications.Service, push *services.Service, hub *realtime.Hub) *Service {
-	return &Service{notifications: notifications, push: push, hub: hub}
+func NewService(notifications *notifications.Service, hub *realtime.Hub) *Service {
+	return &Service{notifications: notifications, hub: hub}
 }

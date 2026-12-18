@@ -1,4 +1,4 @@
-package services
+package auth
 
 import (
 	"bandplan/internal/clients"
@@ -29,6 +29,14 @@ type LoginLimiter interface {
 	Reset(string)
 }
 
+type Service struct {
+	loginEmailLimiter LoginLimiter
+}
+
+func NewService(loginEmailLimiter LoginLimiter) *Service {
+	return &Service{loginEmailLimiter: loginEmailLimiter}
+}
+
 func (s Service) LoginValidation(ctx context.Context, email, password string) (models.Session, error) {
 	if email == "" || len(email) > 254 {
 		return models.Session{}, ErrInvalidCredentials
@@ -41,7 +49,7 @@ func (s Service) LoginValidation(ctx context.Context, email, password string) (m
 		return models.Session{}, ErrInvalidCredentials
 	}
 
-	if !s.LoginEmailLimiter.Allow(normalizedEmail) {
+	if !s.loginEmailLimiter.Allow(normalizedEmail) {
 		return models.Session{}, ErrLoginRateLimited
 	}
 
@@ -118,7 +126,7 @@ func (s Service) PasswordResetSendEmail(ctx context.Context, email string) error
 		return ErrInvalidCredentials
 	}
 
-	if !s.LoginEmailLimiter.Allow(normalizedEmail) {
+	if !s.loginEmailLimiter.Allow(normalizedEmail) {
 		return ErrLoginRateLimited
 	}
 

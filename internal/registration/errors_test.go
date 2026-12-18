@@ -1,8 +1,7 @@
-package handlers
+package registration
 
 import (
 	"bandplan/src/database"
-	"bandplan/src/services"
 	"database/sql"
 	"errors"
 	"net/http"
@@ -18,13 +17,13 @@ func TestWriteRegistrationError(t *testing.T) {
 		err        error
 		wantStatus int
 	}{
-		{name: "invalid", err: &services.RegistrationError{Kind: services.RegistrationInvalid, Err: errors.New("invalid")}, wantStatus: http.StatusBadRequest},
-		{name: "forbidden", err: &services.RegistrationError{Kind: services.RegistrationForbidden, Err: errors.New("forbidden")}, wantStatus: http.StatusForbidden},
-		{name: "not found", err: &services.RegistrationError{Kind: services.RegistrationNotFound, Err: errors.New("not found")}, wantStatus: http.StatusNotFound},
-		{name: "conflict", err: &services.RegistrationError{Kind: services.RegistrationConflict, Err: errors.New("conflict")}, wantStatus: http.StatusConflict},
-		{name: "expired", err: &services.RegistrationError{Kind: services.RegistrationExpired, Err: errors.New("expired")}, wantStatus: http.StatusGone},
-		{name: "rate limited", err: &services.RegistrationError{Kind: services.RegistrationRateLimited, Err: errors.New("rate limited")}, wantStatus: http.StatusTooManyRequests},
-		{name: "internal", err: &services.RegistrationError{Kind: services.RegistrationInternal, Err: errors.New("internal")}, wantStatus: http.StatusInternalServerError},
+		{name: "invalid", err: &RegistrationError{Kind: RegistrationInvalid, Err: errors.New("invalid")}, wantStatus: http.StatusBadRequest},
+		{name: "forbidden", err: &RegistrationError{Kind: RegistrationForbidden, Err: errors.New("forbidden")}, wantStatus: http.StatusForbidden},
+		{name: "not found", err: &RegistrationError{Kind: RegistrationNotFound, Err: errors.New("not found")}, wantStatus: http.StatusNotFound},
+		{name: "conflict", err: &RegistrationError{Kind: RegistrationConflict, Err: errors.New("conflict")}, wantStatus: http.StatusConflict},
+		{name: "expired", err: &RegistrationError{Kind: RegistrationExpired, Err: errors.New("expired")}, wantStatus: http.StatusGone},
+		{name: "rate limited", err: &RegistrationError{Kind: RegistrationRateLimited, Err: errors.New("rate limited")}, wantStatus: http.StatusTooManyRequests},
+		{name: "internal", err: &RegistrationError{Kind: RegistrationInternal, Err: errors.New("internal")}, wantStatus: http.StatusInternalServerError},
 		{name: "database registration expired", err: database.ErrRegistrationExpired, wantStatus: http.StatusGone},
 		{name: "database access code expired", err: database.ErrAccessCodeExpired, wantStatus: http.StatusGone},
 		{name: "database not found", err: sql.ErrNoRows, wantStatus: http.StatusNotFound},

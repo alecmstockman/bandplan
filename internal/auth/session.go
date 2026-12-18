@@ -1,18 +1,13 @@
-package handlers
+package auth
 
 import (
-	"bandplan/internal/auth"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
 	"bandplan/src/models"
 	"net/http"
 )
 
-func HelperGetAuthContext(r *http.Request) (AuthContext, error) {
-	return auth.FromContext(r.Context())
-}
-
-func HelperGetAuthenticatedUser(r *http.Request) (models.User, error) {
+func AuthenticatedUser(r *http.Request) (models.User, error) {
 	cookie, err := r.Cookie("session_token")
 	if err != nil {
 		return models.User{}, err

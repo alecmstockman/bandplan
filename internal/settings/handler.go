@@ -4,7 +4,6 @@ import (
 	"bandplan/internal/auth"
 	requestlog "bandplan/internal/logging"
 	"bandplan/src/models"
-	"bandplan/src/services"
 	"context"
 	"errors"
 	"html/template"
@@ -95,7 +94,7 @@ func (h *Handler) PasswordUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.updatePassword(r.Context(), authCtx.User.UserID, password); err != nil {
-		if errors.Is(err, services.ErrInvalidPassword) {
+		if errors.Is(err, auth.ErrInvalidPassword) {
 			h.renderPasswordPage(w, r, http.StatusBadRequest, "Password must be between 8 and 255 characters.")
 			return
 		}

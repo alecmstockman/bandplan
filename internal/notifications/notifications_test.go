@@ -7,7 +7,7 @@ import (
 )
 
 func TestHandlerMissingAuthContext(t *testing.T) {
-	handler := NewHandler(nil, NewService())
+	handler := NewHandler(nil, NewService(nil))
 	for _, tt := range []struct {
 		name   string
 		method string

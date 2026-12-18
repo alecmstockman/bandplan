@@ -1,9 +1,8 @@
-package handlers
+package registration
 
 import (
 	"bandplan/src/database"
 	"bandplan/src/helpers"
-	"bandplan/src/services"
 	"html/template"
 	"net/http"
 	"net/http/httptest"
@@ -54,9 +53,9 @@ func TestRegisterProfileRedirectAllowsSafeRefresh(t *testing.T) {
 				WillReturnRows(registrationRows("stored-token-hash", "", expiresAt))
 
 			h := Handler{
-				Services:            &services.Service{},
-				SessionCookieSecure: secure,
-				Tmpl: template.Must(template.New("register-page3-band.html").
+				service:             NewService(),
+				sessionCookieSecure: secure,
+				tmpl: template.Must(template.New("register-page3-band.html").
 					Parse(`{{ .User.Email }}|{{ .RegistrationToken }}|{{ .Band.Name }}`)),
 			}
 			form := url.Values{
@@ -67,7 +66,7 @@ func TestRegisterProfileRedirectAllowsSafeRefresh(t *testing.T) {
 			request := httptest.NewRequest(http.MethodPost, "/register/2-submit", strings.NewReader(form.Encode()))
 			request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			recorder := httptest.NewRecorder()
-			h.HandlerRegisterUserInfoSubmit(recorder, request)
+			h.UserInfoSubmit(recorder, request)
 
 			if recorder.Code != http.StatusSeeOther || recorder.Header().Get("Location") != "/register/3" {
 				t.Fatalf("response = %d, Location %q; want 303 /register/3", recorder.Code, recorder.Header().Get("Location"))
@@ -98,7 +97,7 @@ func TestRegisterProfileRedirectAllowsSafeRefresh(t *testing.T) {
 				request := httptest.NewRequest(http.MethodGet, "/register/3", nil)
 				request.AddCookie(cookie)
 				recorder := httptest.NewRecorder()
-				h.HandlerRegisterBandPage(recorder, request)
+				h.BandPage(recorder, request)
 				if recorder.Code != http.StatusOK || !strings.Contains(recorder.Body.String(), "alex@example.com|"+cookie.Value) {
 					t.Fatalf("band page response = %d: %s", recorder.Code, recorder.Body.String())
 				}
@@ -131,8 +130,8 @@ func TestRegisterBandPageFormTokenTakesPrecedenceOverCookie(t *testing.T) {
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	request.AddCookie(&http.Cookie{Name: "registration_token", Value: strings.Repeat("b", 64)})
 	recorder := httptest.NewRecorder()
-	h := Handler{Tmpl: template.Must(template.New("register-page3-band.html").Parse(`{{ .Band.Name }}`))}
-	h.HandlerRegisterBandPage(recorder, request)
+	h := Handler{tmpl: template.Must(template.New("register-page3-band.html").Parse(`{{ .Band.Name }}`))}
+	h.BandPage(recorder, request)
 	if recorder.Code != http.StatusOK || recorder.Body.String() != "Invited Band" {
 		t.Fatalf("response = %d: %s", recorder.Code, recorder.Body.String())
 	}
@@ -150,7 +149,7 @@ func TestRegisterBandPageRejectsExpiredCookieRegistration(t *testing.T) {
 	request := httptest.NewRequest(http.MethodGet, "/register/3", nil)
 	request.AddCookie(&http.Cookie{Name: "registration_token", Value: token})
 	recorder := httptest.NewRecorder()
-	Handler{}.HandlerRegisterBandPage(recorder, request)
+	(&Handler{}).BandPage(recorder, request)
 	if recorder.Code != http.StatusGone {
 		t.Fatalf("status = %d; want 410", recorder.Code)
 	}
@@ -160,7 +159,7 @@ func TestRegisterBandPageRejectsExpiredCookieRegistration(t *testing.T) {
 }
 
 func TestClearRegistrationCookie(t *testing.T) {
-	h := Handler{SessionCookieSecure: true}
+	h := Handler{sessionCookieSecure: true}
 	recorder := httptest.NewRecorder()
 	h.clearRegistrationCookie(recorder)
 	cookies := recorder.Result().Cookies()

@@ -1,15 +1,17 @@
-package handlers
+package registration
 
 import (
+	"bandplan/internal/accountverification"
+	"bandplan/internal/auth"
 	"bandplan/internal/clients"
 	requestlog "bandplan/internal/logging"
 	"bandplan/src/database"
 	"bandplan/src/helpers"
 	"bandplan/src/models"
-	"bandplan/src/services"
 	"bytes"
 	"database/sql"
 	"errors"
+	"html/template"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -21,30 +23,41 @@ import (
 	"github.com/lib/pq"
 )
 
+type Handler struct {
+	tmpl                *template.Template
+	service             *Service
+	verification        *accountverification.Service
+	sessionCookieSecure bool
+}
+
 const (
 	currentTermsVersion   = "2026-07-14"
 	currentPrivacyVersion = "2026-07-14"
 )
 
+func NewHandler(tmpl *template.Template, service *Service, verification *accountverification.Service, sessionCookieSecure bool) *Handler {
+	return &Handler{tmpl: tmpl, service: service, verification: verification, sessionCookieSecure: sessionCookieSecure}
+}
+
 func writeRegistrationError(w http.ResponseWriter, err error) {
 	status := http.StatusInternalServerError
 	message := "Unable to complete registration"
 
-	var registrationErr *services.RegistrationError
+	var registrationErr *RegistrationError
 
 	if errors.As(err, &registrationErr) {
 		switch registrationErr.Kind {
-		case services.RegistrationInvalid:
+		case RegistrationInvalid:
 			status, message = http.StatusBadRequest, "Invalid registration request"
-		case services.RegistrationForbidden:
+		case RegistrationForbidden:
 			status, message = http.StatusForbidden, "Forbidden"
-		case services.RegistrationNotFound:
+		case RegistrationNotFound:
 			status, message = http.StatusNotFound, "Registration resource not found"
-		case services.RegistrationConflict:
+		case RegistrationConflict:
 			status, message = http.StatusConflict, "Registration conflict"
-		case services.RegistrationExpired:
+		case RegistrationExpired:
 			status, message = http.StatusGone, "Registration resource expired"
-		case services.RegistrationRateLimited:
+		case RegistrationRateLimited:
 			w.Header().Set("Retry-After", "10")
 			status, message = http.StatusTooManyRequests, "Too many requests. Please try again shortly."
 		}
@@ -62,7 +75,7 @@ func writeRegistrationError(w http.ResponseWriter, err error) {
 	http.Error(w, message, status)
 }
 
-func (h Handler) HandlerRegisterAccessCodePage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) AccessCodePage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 
 	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
@@ -80,7 +93,7 @@ func (h Handler) HandlerRegisterAccessCodePage(w http.ResponseWriter, r *http.Re
 	registrationToken := strings.TrimSpace(r.FormValue("registration-id"))
 	accessCode := helpers.NormalizeAccessCode(r.FormValue("access-code"))
 
-	data, err := h.Services.RegistrationLoadAccessData(r.Context(), registrationToken, accessCode)
+	data, err := h.service.RegistrationLoadAccessData(r.Context(), registrationToken, accessCode)
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -93,7 +106,7 @@ func (h Handler) HandlerRegisterAccessCodePage(w http.ResponseWriter, r *http.Re
 
 	data.CSRFToken = csrf.Token(r)
 
-	err = h.Tmpl.ExecuteTemplate(w, "register-page1-access-code.html", data)
+	err = h.tmpl.ExecuteTemplate(w, "register-page1-access-code.html", data)
 	if err != nil {
 		slog.Error(
 			"unable to load register-page1-access-code.html",
@@ -104,7 +117,7 @@ func (h Handler) HandlerRegisterAccessCodePage(w http.ResponseWriter, r *http.Re
 	}
 }
 
-func (h Handler) HandlerRegisterUserInfoPage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) UserInfoPage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 
 	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
@@ -181,7 +194,7 @@ func (h Handler) HandlerRegisterUserInfoPage(w http.ResponseWriter, r *http.Requ
 		RegistrationToken: registrationToken,
 	}
 
-	err := h.Tmpl.ExecuteTemplate(w, "register-page2-name.html", data)
+	err := h.tmpl.ExecuteTemplate(w, "register-page2-name.html", data)
 	if err != nil {
 		slog.Error(
 			"unable to validate access code",
@@ -194,8 +207,7 @@ func (h Handler) HandlerRegisterUserInfoPage(w http.ResponseWriter, r *http.Requ
 	}
 }
 
-func (h Handler) HandlerRegisterUserInfoSubmit(w http.ResponseWriter, r *http.Request) {
-	slog.Debug("HandlerRegisterUserInfoSubmit", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
+func (h *Handler) UserInfoSubmit(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 
 	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
@@ -293,7 +305,7 @@ func (h Handler) HandlerRegisterUserInfoSubmit(w http.ResponseWriter, r *http.Re
 		AccessCodeHash:    accessCodeHash,
 	}
 
-	newUser, err := h.Services.RegistrationSaveUserProfile(newUser)
+	newUser, err := h.service.RegistrationSaveUserProfile(newUser)
 	if err != nil {
 		slog.Error(
 			"unable to create user registration profile",
@@ -311,15 +323,14 @@ func (h Handler) HandlerRegisterUserInfoSubmit(w http.ResponseWriter, r *http.Re
 		Path:     "/register",
 		Expires:  newUser.ExpiresAt,
 		HttpOnly: true,
-		Secure:   h.SessionCookieSecure,
+		Secure:   h.sessionCookieSecure,
 		SameSite: http.SameSiteLaxMode,
 	})
 
 	http.Redirect(w, r, "/register/3", http.StatusSeeOther)
 }
 
-func (h Handler) HandlerRegisterBandPage(w http.ResponseWriter, r *http.Request) {
-	slog.Debug("HandlerRegisterBandPage", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
+func (h *Handler) BandPage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 
 	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
@@ -384,7 +395,7 @@ func (h Handler) HandlerRegisterBandPage(w http.ResponseWriter, r *http.Request)
 		RegistrationToken: registrationToken,
 	}
 
-	if err := h.Tmpl.ExecuteTemplate(w, "register-page3-band.html", data); err != nil {
+	if err := h.tmpl.ExecuteTemplate(w, "register-page3-band.html", data); err != nil {
 		slog.Error(
 			"unable to load register-page3-band.html",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -396,8 +407,7 @@ func (h Handler) HandlerRegisterBandPage(w http.ResponseWriter, r *http.Request)
 	}
 }
 
-func (h Handler) HandlerRegisterBandPageSubmit(w http.ResponseWriter, r *http.Request) {
-	slog.Debug("HandlerRegisterBandPageSubmit", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
+func (h *Handler) BandSubmit(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 
 	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
@@ -415,7 +425,7 @@ func (h Handler) HandlerRegisterBandPageSubmit(w http.ResponseWriter, r *http.Re
 	registrationToken := strings.TrimSpace(r.FormValue("registration-id"))
 	bandName := strings.TrimSpace(r.FormValue("band-name"))
 
-	data, err := h.Services.RegistrationBandPageSubmit(r.Context(), registrationToken, bandName)
+	data, err := h.service.RegistrationBandPageSubmit(r.Context(), registrationToken, bandName)
 	if err != nil {
 		slog.Error(
 			"unable to validate access code",
@@ -429,7 +439,7 @@ func (h Handler) HandlerRegisterBandPageSubmit(w http.ResponseWriter, r *http.Re
 
 	data.CSRFToken = csrf.Token(r)
 
-	err = h.Tmpl.ExecuteTemplate(w, "register-page4-password.html", data)
+	err = h.tmpl.ExecuteTemplate(w, "register-page4-password.html", data)
 	if err != nil {
 		slog.Error(
 			"unable to load register-page4-password.html",
@@ -442,8 +452,7 @@ func (h Handler) HandlerRegisterBandPageSubmit(w http.ResponseWriter, r *http.Re
 	}
 }
 
-func (h Handler) HandlerRegisterPassword(w http.ResponseWriter, r *http.Request) {
-	slog.Debug("HandlerRegisterPassword", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
+func (h *Handler) PasswordSubmit(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 
 	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
@@ -461,7 +470,7 @@ func (h Handler) HandlerRegisterPassword(w http.ResponseWriter, r *http.Request)
 	accepted := r.FormValue("legal-agreement") == "accepted"
 
 	if accepted != true {
-		http.Error(w, "Terms of Service and Privacy Policy not accepted", http.StatusBadRequest)
+		http.Error(w, "Terms of service and Privacy Policy not accepted", http.StatusBadRequest)
 		return
 	}
 
@@ -508,7 +517,7 @@ func (h Handler) HandlerRegisterPassword(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	user, err := h.Services.RegistrationSavePassword(registrationToken, password)
+	user, err := h.service.RegistrationSavePassword(registrationToken, password)
 	if err != nil {
 		slog.Error(
 			"unable to save password",
@@ -615,7 +624,7 @@ func (h Handler) HandlerRegisterPassword(w http.ResponseWriter, r *http.Request)
 
 		h.clearRegistrationCookie(w)
 
-		err = h.AccountVerification.SendAccountVerificationEmail(r.Context(), newUser.UserID, newUser.Email)
+		err = h.verification.SendAccountVerificationEmail(r.Context(), newUser.UserID, newUser.Email)
 		if err != nil {
 			slog.Error(
 				"unable to send account verification email",
@@ -687,7 +696,7 @@ func (h Handler) HandlerRegisterPassword(w http.ResponseWriter, r *http.Request)
 
 		h.clearRegistrationCookie(w)
 
-		err = h.AccountVerification.SendAccountVerificationEmail(r.Context(), newUser.UserID, newUser.Email)
+		err = h.verification.SendAccountVerificationEmail(r.Context(), newUser.UserID, newUser.Email)
 		if err != nil {
 			slog.Error(
 				"unable to send account verification email",
@@ -716,21 +725,21 @@ func (h Handler) HandlerRegisterPassword(w http.ResponseWriter, r *http.Request)
 	}
 }
 
-func (h Handler) clearRegistrationCookie(w http.ResponseWriter) {
+func (h *Handler) clearRegistrationCookie(w http.ResponseWriter) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     "registration_token",
 		Value:    "",
 		Path:     "/register",
 		MaxAge:   -1,
 		HttpOnly: true,
-		Secure:   h.SessionCookieSecure,
+		Secure:   h.sessionCookieSecure,
 		SameSite: http.SameSiteLaxMode,
 	})
 }
 
-func (h Handler) renderEmailVerificationResendPage(w http.ResponseWriter, data models.AccountVerificationPage) error {
+func (h *Handler) renderEmailVerificationResendPage(w http.ResponseWriter, data models.AccountVerificationPage) error {
 	var response bytes.Buffer
-	if err := h.Tmpl.ExecuteTemplate(&response, "email-verification-resend.html", data); err != nil {
+	if err := h.tmpl.ExecuteTemplate(&response, "email-verification-resend.html", data); err != nil {
 		return err
 	}
 
@@ -739,11 +748,10 @@ func (h Handler) renderEmailVerificationResendPage(w http.ResponseWriter, data m
 	return err
 }
 
-func (h Handler) HandlerRegisterEmail(w http.ResponseWriter, r *http.Request) {
-	slog.Debug("HandlerRegisterEmail", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
+func (h *Handler) EmailPage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 
-	err := h.Tmpl.ExecuteTemplate(w, "register-page5-email.html", nil)
+	err := h.tmpl.ExecuteTemplate(w, "register-page5-email.html", nil)
 	if err != nil {
 		slog.Error(
 			"unable to load register-page5-email.html",
@@ -757,147 +765,9 @@ func (h Handler) HandlerRegisterEmail(w http.ResponseWriter, r *http.Request) {
 	return
 }
 
-func (h Handler) HandlerLoginPage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) CreateAccessCode(w http.ResponseWriter, r *http.Request) {
 
-	_, err := HelperGetAuthenticatedUser(r)
-	if err == nil {
-		http.Redirect(w, r, "/", http.StatusSeeOther)
-		return
-	}
-
-	data := models.LoginPageData{
-		CSRFToken: csrf.Token(r),
-	}
-
-	if err := h.Tmpl.ExecuteTemplate(w, "login.html", data); err != nil {
-		http.Error(w, "Unable to load page", http.StatusInternalServerError)
-	}
-	return
-}
-
-func (h Handler) HandlerLogin(w http.ResponseWriter, r *http.Request) {
-
-	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
-
-	if err := r.ParseForm(); err != nil {
-		var sizeErr *http.MaxBytesError
-		if errors.As(err, &sizeErr) {
-			http.Error(w, "Invalid request", http.StatusRequestEntityTooLarge)
-			return
-		} else {
-			http.Error(w, "Invalid request", http.StatusInternalServerError)
-			return
-		}
-	}
-
-	email := strings.TrimSpace(r.FormValue("email"))
-	password := r.FormValue("password")
-
-	invalidCredentials := "* Invalid email or password *"
-	tooManyAttempts := "* Too many attempts, please try again shortly *"
-
-	session, err := h.Services.LoginValidation(r.Context(), email, password)
-	if err != nil {
-		if errors.Is(err, services.ErrLoginRateLimited) {
-			w.Header().Set("Retry-After", "30")
-			w.WriteHeader(http.StatusTooManyRequests)
-			w.Write([]byte(tooManyAttempts))
-			return
-		} else if errors.Is(err, services.ErrNotVerified) {
-			data := models.LoginNotVerifiedData{
-				CSRFToken: csrf.Token(r),
-				Email:     email,
-			}
-
-			var response bytes.Buffer
-			if err := h.Tmpl.ExecuteTemplate(&response, "login_not_verified", data); err != nil {
-				slog.Error(
-					"unable to render unverified login response",
-					"request_id", requestlog.GetRequestID(r.Context()),
-					"error", err,
-				)
-				http.Error(w, "Unable to process login", http.StatusInternalServerError)
-				return
-			}
-
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			w.WriteHeader(http.StatusUnauthorized)
-			_, _ = w.Write(response.Bytes())
-			return
-		} else if errors.Is(err, services.ErrInvalidCredentials) {
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			w.WriteHeader(http.StatusUnauthorized)
-			w.Write([]byte(invalidCredentials))
-			return
-		}
-		slog.Error(
-			"user unable to log in",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-		http.Error(w, "Unable to log in", http.StatusInternalServerError)
-		return
-	}
-
-	http.SetCookie(w, &http.Cookie{
-		Name:     "session_token",
-		Value:    session.Token,
-		Path:     "/",
-		MaxAge:   3600 * 24 * 30,
-		HttpOnly: true,
-		Secure:   h.SessionCookieSecure,
-		SameSite: http.SameSiteLaxMode,
-	})
-
-	w.Header().Set("HX-Redirect", "/")
-	w.WriteHeader(http.StatusOK)
-	return
-}
-
-func (h Handler) HandlerLogout(w http.ResponseWriter, r *http.Request) {
-
-	cookie, err := r.Cookie("session_token")
-	if err != nil && !errors.Is(err, http.ErrNoCookie) {
-		http.Error(w, "Unable to log out", http.StatusBadRequest)
-		return
-	}
-
-	if err == nil {
-		tokenHash := helpers.HashSessionToken(cookie.Value)
-
-		if err := database.SessionsTableDeleteSessionByToken(tokenHash); err != nil {
-			slog.Error("unable to revoke session", "error", err)
-			http.Error(w, "Unable to log out", http.StatusInternalServerError)
-			return
-		}
-	}
-
-	http.SetCookie(w, &http.Cookie{
-		Name:     "session_token",
-		Value:    "",
-		Path:     "/",
-		HttpOnly: true,
-		Secure:   h.SessionCookieSecure,
-		SameSite: http.SameSiteLaxMode,
-		MaxAge:   -1,
-		Expires:  time.Unix(1, 0).UTC(),
-	})
-
-	if r.Header.Get("HX-Request") == "true" {
-		w.Header().Set("HX-Redirect", "/login")
-		w.WriteHeader(http.StatusOK)
-		return
-	}
-
-	http.Redirect(w, r, "/login", http.StatusSeeOther)
-
-}
-
-func (h Handler) HandlerCreateAccessCode(w http.ResponseWriter, r *http.Request) {
-	slog.Debug("HandlerCreateAccessCode", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
-
-	auth, err := HelperGetAuthContext(r)
+	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -908,15 +778,15 @@ func (h Handler) HandlerCreateAccessCode(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	if !auth.User.Permissions.ManageMembers {
+	if !authCtx.User.Permissions.ManageMembers {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
-	user := auth.User
-	band := auth.CurrentBand
+	user := authCtx.User
+	band := authCtx.CurrentBand
 
-	html, err := h.Services.RegistrationCreateAccessCode(r.Context(), user, band)
+	html, err := h.service.RegistrationCreateAccessCode(r.Context(), user, band)
 	if err != nil {
 		slog.Error(
 			"unable to load register-page1-access-code.html",
@@ -930,307 +800,4 @@ func (h Handler) HandlerCreateAccessCode(w http.ResponseWriter, r *http.Request)
 
 	w.Write([]byte(html))
 	return
-}
-
-func (h Handler) HandlerEmailVerificationPage(w http.ResponseWriter, r *http.Request) {
-
-	token := strings.TrimSpace(r.URL.Query().Get("token"))
-	expired := false
-	if helpers.ValidateTokenLength(token) {
-		tokenHash := helpers.HashRegistrationCode(token)
-		_, _, err := database.EmailVerificationTableGetExpiredUserByTokenHash(
-			r.Context(),
-			tokenHash,
-		)
-		switch {
-		case err == nil:
-			expired = true
-		case errors.Is(err, sql.ErrNoRows):
-		default:
-			slog.Error(
-				"unable to check email verification expiration",
-				"request_id", requestlog.GetRequestID(r.Context()),
-				"error", err,
-			)
-		}
-	}
-
-	data := models.AccountVerificationPage{
-		CSRFToken: csrf.Token(r),
-		Token:     token,
-		Expired:   expired,
-	}
-
-	w.Header().Set("Cache-Control", "no-store")
-	// w.Header().Set("Referrer-Policy", "no-referrer")
-	w.Header().Set("Referrer-Policy", "strict-origin")
-	err := h.Tmpl.ExecuteTemplate(w, "email-verification.html", data)
-	if err != nil {
-		slog.Error(
-			"unable to load email-verification.html",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		return
-	}
-}
-
-func (h Handler) HandlerEmailVerification(w http.ResponseWriter, r *http.Request) {
-
-	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
-
-	if err := r.ParseForm(); err != nil {
-		var sizeErr *http.MaxBytesError
-		if errors.As(err, &sizeErr) {
-			http.Error(w, "Request too large", http.StatusRequestEntityTooLarge)
-		} else {
-			http.Error(w, "Invalid form", http.StatusBadRequest)
-		}
-		return
-	}
-
-	token := strings.TrimSpace(r.PostFormValue("token"))
-	if !helpers.ValidateTokenLength(token) {
-		http.Error(w, "Invalid verification request", http.StatusBadRequest)
-		return
-	}
-
-	tokenHash := helpers.HashRegistrationCode(token)
-
-	_, err := database.EmailVerificationTableValidateCodeReturnUserID(r.Context(), tokenHash)
-	if err != nil {
-		if errors.Is(err, database.ErrEmailVerificationCodeExpired) {
-			data := models.AccountVerificationPage{
-				CSRFToken: csrf.Token(r),
-				Token:     token,
-				Expired:   true,
-			}
-
-			w.Header().Set("Cache-Control", "no-store")
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			w.WriteHeader(http.StatusGone)
-			if renderErr := h.Tmpl.ExecuteTemplate(w, "email-verification.html", data); renderErr != nil {
-				slog.Error(
-					"unable to load expired email verification page",
-					"request_id", requestlog.GetRequestID(r.Context()),
-					"error", renderErr,
-				)
-			}
-			return
-		}
-
-		if errors.Is(err, sql.ErrNoRows) {
-			http.Error(w, "Invalid verification request", http.StatusBadRequest)
-			return
-		}
-
-		slog.Error(
-			"unable to validate email verification token",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "Unable to validate user", http.StatusInternalServerError)
-		return
-	}
-
-	// registration, err := database.UsersRegTableGetRegistrationToken(tokenHash)
-	// if err != nil {
-
-	// }
-
-	// notif := models.Notification{
-	// 	BandID:    &band.BandID,
-	// 	UserID:    user.UserID,
-	// 	Type:      models.NotificationSetlistCreated,
-	// 	ItemID:    setlist.SetlistID,
-	// 	Body:      models.NotifBodySetlistCreated,
-	// 	CreatedBy: user.UserID,
-	// }
-
-	// err = h.Services.CreateBandNotification(r.Context(), notif)
-	// if err != nil {
-	// 	slog.Error(
-	// 		"unable to create notification",
-	// 		"request_id", requestlog.GetRequestID(r.Context()),
-	// 		"type", notif.Type,
-	// 		"error", err,
-	// 	)
-	// }
-
-	err = h.Tmpl.ExecuteTemplate(w, "email-verified.html", nil)
-	if err != nil {
-		slog.Error(
-			"unable to load email-verification.html",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		return
-	}
-}
-
-func (h Handler) HandlerEmailVerificationResendPage(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Cache-Control", "no-store")
-
-	data := models.LoginPageData{
-		CSRFToken: csrf.Token(r),
-	}
-
-	if err := h.Tmpl.ExecuteTemplate(w, "email-verification-request.html", data); err != nil {
-		slog.Error(
-			"unable to render email verification request page",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "Unable to load page", http.StatusInternalServerError)
-	}
-}
-
-func (h Handler) HandlerEmailVerificationResend(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Cache-Control", "no-store")
-
-	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
-
-	if err := r.ParseForm(); err != nil {
-		var sizeErr *http.MaxBytesError
-		if errors.As(err, &sizeErr) {
-			http.Error(w, "Request too large", http.StatusRequestEntityTooLarge)
-		} else {
-			http.Error(w, "Invalid form", http.StatusBadRequest)
-		}
-		return
-	}
-
-	var err error
-	token := strings.TrimSpace(r.FormValue("token"))
-	if token != "" {
-		err = h.AccountVerification.ResendExpiredVerification(r.Context(), token)
-	} else {
-		email := r.FormValue("email")
-		err = h.AccountVerification.ResendVerificationEmail(r.Context(), email)
-	}
-	if err != nil {
-		slog.Error(
-			"unable to resend account verification email",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-	}
-
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("* If an unverified account exists, a verification email will be sent *"))
-}
-
-func (h Handler) HandlerPasswordResetSendEmailPage(w http.ResponseWriter, r *http.Request) {
-
-	data := models.LoginPageData{
-		CSRFToken: csrf.Token(r),
-	}
-
-	if err := h.Tmpl.ExecuteTemplate(w, "password-reset.html", data); err != nil {
-		slog.Error(
-			"unable to execute password-reset-page.html",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-		http.Error(w, "Unable to load page", http.StatusInternalServerError)
-	}
-}
-
-func (h Handler) HandlerPasswordResetSendEmail(w http.ResponseWriter, r *http.Request) {
-
-	r.Body = http.MaxBytesReader(w, r.Body, 8*1024)
-
-	if err := r.ParseForm(); err != nil {
-		var sizeErr *http.MaxBytesError
-		if errors.As(err, &sizeErr) {
-			http.Error(w, "Invalid request", http.StatusRequestEntityTooLarge)
-			return
-		} else {
-			http.Error(w, "Invalid request", http.StatusInternalServerError)
-			return
-		}
-	}
-
-	email := strings.TrimSpace(r.FormValue("email"))
-
-	err := h.Services.PasswordResetSendEmail(r.Context(), email)
-	if err != nil {
-		slog.Error(
-			"user unable to send password reset email",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-		http.Error(w, "Unable to send password reset email", http.StatusInternalServerError)
-		return
-	}
-
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.WriteHeader(http.StatusAccepted)
-	w.Write([]byte("An email to reset your password has been sent!"))
-}
-
-func (h Handler) HandlerPasswordResetPage(w http.ResponseWriter, r *http.Request) {
-	token := r.URL.Query().Get("token")
-
-	data := models.PasswordResetPageData{
-		CSRFToken: csrf.Token(r),
-		Token:     token,
-	}
-
-	w.Header().Set("Referrer-Policy", "no-referrer")
-	w.Header().Set("Cache-Control", "no-store")
-	if err := h.Tmpl.ExecuteTemplate(w, "new-password.html", data); err != nil {
-		slog.Error(
-			"unable to execute new-password.html",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-		http.Error(w, "Unable to load password reset page", http.StatusInternalServerError)
-	}
-}
-
-func (h Handler) HandlerPasswordReset(w http.ResponseWriter, r *http.Request) {
-
-	r.Body = http.MaxBytesReader(w, r.Body, 8*1024)
-
-	if err := r.ParseForm(); err != nil {
-		var sizeErr *http.MaxBytesError
-		if errors.As(err, &sizeErr) {
-			http.Error(w, "Invalid request", http.StatusRequestEntityTooLarge)
-			return
-		} else {
-			http.Error(w, "Invalid request", http.StatusInternalServerError)
-			return
-		}
-	}
-
-	token := r.FormValue("token")
-	password := strings.TrimSpace(r.FormValue("password"))
-	confirmation := strings.TrimSpace(r.FormValue("password-confirmation"))
-
-	if password != confirmation {
-		http.Error(w, "Passwords do not match", http.StatusBadRequest)
-		return
-	}
-
-	err := h.Services.PasswordReset(r.Context(), token, password)
-	if err != nil {
-		slog.Error(
-			"unable to reset password",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-		http.Error(w, "Unable to reset password", http.StatusInternalServerError)
-		return
-	}
-
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.WriteHeader(http.StatusAccepted)
-	w.Write([]byte("* Password successfully updated! *"))
 }

@@ -3,8 +3,8 @@ package websocket
 import (
 	"bandplan/internal/auth"
 	requestlog "bandplan/internal/logging"
+	"bandplan/internal/realtime"
 	"bandplan/src/database"
-	"bandplan/src/realtime"
 	"log/slog"
 	"net/http"
 	"strings"

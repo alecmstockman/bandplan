@@ -1,4 +1,4 @@
-package services
+package notifications
 
 import (
 	"bandplan/internal/pushdiagnostics"
@@ -20,15 +20,15 @@ import (
 	"github.com/SherClockHolmes/webpush-go"
 )
 
-func (s Service) SendPushToUser(ctx context.Context, userID string, pushType models.PushNotifType, itemID, bandID string) error {
+func (s *Service) SendPushToUser(ctx context.Context, userID string, pushType models.PushNotifType, itemID, bandID string) error {
 	return s.SendPushToUserWithBody(ctx, userID, pushType, itemID, bandID, "")
 }
 
-func (s Service) SendPushToUserWithBody(ctx context.Context, userID string, pushType models.PushNotifType, itemID, bandID, message string) error {
+func (s *Service) SendPushToUserWithBody(ctx context.Context, userID string, pushType models.PushNotifType, itemID, bandID, message string) error {
 	return s.SendPushToUserWithContent(ctx, userID, pushType, itemID, bandID, "", message)
 }
 
-func (s Service) SendPushToUserWithContent(ctx context.Context, userID string, pushType models.PushNotifType, itemID, bandID, title, message string) error {
+func (s *Service) SendPushToUserWithContent(ctx context.Context, userID string, pushType models.PushNotifType, itemID, bandID, title, message string) error {
 	if !database.UserNotificationsAllow(ctx, userID, "push") {
 		slog.Info("push skipped", "user_id", userID, "reason", "preferences_disabled_or_unavailable")
 		return nil
@@ -78,7 +78,7 @@ func (s Service) SendPushToUserWithContent(ctx context.Context, userID string, p
 			return errors.Join(sendErr, err)
 		}
 
-		if s.PushPresence != nil && s.PushPresence.IsActive(userID, sub.Endpoint) {
+		if s.pushPresence != nil && s.pushPresence.IsActive(userID, sub.Endpoint) {
 			skipped++
 			subLogger.Info("push skipped", "reason", "device_active")
 			continue
@@ -86,7 +86,7 @@ func (s Service) SendPushToUserWithContent(ctx context.Context, userID string, p
 
 		pushdiagnostics.Log("push presence send decision",
 			"user_id", userID, "endpoint_id", pushdiagnostics.EndpointID(sub.Endpoint),
-			"presence_checker_available", s.PushPresence != nil, "decision", "send")
+			"presence_checker_available", s.pushPresence != nil, "decision", "send")
 		subLogger.Info("push delivery attempted")
 		if err := sendPush(ctx, sub.Endpoint, sub.P256DH, sub.Auth, title, body, notificationURL); err != nil {
 			failed++

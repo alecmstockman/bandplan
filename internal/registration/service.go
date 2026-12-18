@@ -1,4 +1,4 @@
-package services
+package registration
 
 import (
 	"bandplan/src/database"
@@ -11,6 +11,12 @@ import (
 	"time"
 	"unicode/utf8"
 )
+
+type Service struct{}
+
+func NewService() *Service {
+	return &Service{}
+}
 
 func (s Service) RegistrationLoadAccessData(ctx context.Context, registrationToken, accessCode string) (models.RegistrationPages, error) {
 

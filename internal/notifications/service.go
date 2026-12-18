@@ -6,10 +6,16 @@ import (
 	"fmt"
 )
 
-type Service struct{}
+type PushPresenceChecker interface {
+	IsActive(userID, endpoint string) bool
+}
 
-func NewService() *Service {
-	return &Service{}
+type Service struct {
+	pushPresence PushPresenceChecker
+}
+
+func NewService(pushPresence PushPresenceChecker) *Service {
+	return &Service{pushPresence: pushPresence}
 }
 
 func (s *Service) Open(ctx context.Context, userID, bandID, notificationID string) (string, error) {

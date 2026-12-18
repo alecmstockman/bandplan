@@ -3,6 +3,7 @@ package main
 import (
 	"bandplan/internal/accountverification"
 	"bandplan/internal/admin"
+	"bandplan/internal/auth"
 	"bandplan/internal/bands"
 	"bandplan/internal/calendar"
 	"bandplan/internal/chats"
@@ -19,6 +20,8 @@ import (
 	"bandplan/internal/pages"
 	"bandplan/internal/profile"
 	"bandplan/internal/promotion"
+	"bandplan/internal/realtime"
+	"bandplan/internal/registration"
 	"bandplan/internal/reminders"
 	"bandplan/internal/setlists"
 	"bandplan/internal/settings"
@@ -27,11 +30,8 @@ import (
 	"bandplan/internal/todos"
 	"bandplan/internal/websocket"
 	"bandplan/src/database"
-	"bandplan/src/handlers"
 	"bandplan/src/helpers"
 	"bandplan/src/middleware"
-	"bandplan/src/realtime"
-	"bandplan/src/services"
 	"context"
 	"encoding/hex"
 	"errors"
@@ -136,15 +136,7 @@ func main() {
 	loginEmailLimiter := middleware.NewLoginEmailLimiter()
 	verificationEmailLimiter := middleware.NewVerificationEmailLimiter()
 	verificationService := accountverification.NewService(database.DB)
-
-	h := handlers.Handler{
-		Tmpl:                tmpl,
-		AccountVerification: verificationService,
-		Services: &services.Service{
-			LoginEmailLimiter: loginEmailLimiter,
-			PushPresence:      hub.PushPresence,
-		},
-	}
+	authService := auth.NewService(loginEmailLimiter)
 
 	imageService := images.NewService(r2Storage)
 	profileHandler := profile.NewHandler(tmpl, imageService, verificationService)
@@ -190,8 +182,6 @@ func main() {
 		os.Exit(1)
 	}
 
-	h.SessionCookieSecure = csrfSecure
-
 	csrfProtection := csrf.Protect(
 		key,
 		csrf.Path("/"),
@@ -212,7 +202,7 @@ func main() {
 		w.Header().Set("Cache-Control", "no-cache")
 		http.ServeFile(w, r, "./static/service-worker.js")
 	})
-	notificationService := notifications.NewService()
+	notificationService := notifications.NewService(hub.PushPresence)
 	notificationHandler := notifications.NewHandler(tmpl, notificationService)
 	handleAuth(mux, "POST /push/subscription", notificationHandler.PushSubscription)
 
@@ -221,10 +211,11 @@ func main() {
 	mux.HandleFunc("GET  /privacy", publicPages.Privacy)
 	mux.HandleFunc("GET  /install", publicPages.Install)
 
-	mux.HandleFunc("GET  /password/reset", h.HandlerPasswordResetSendEmailPage)
-	mux.HandleFunc("POST /password/reset", h.HandlerPasswordResetSendEmail)
-	mux.HandleFunc("GET /password/reset/update", h.HandlerPasswordResetPage)
-	mux.HandleFunc("POST /password/reset/update", h.HandlerPasswordReset)
+	authHandler := auth.NewHandler(tmpl, authService, csrfSecure)
+	mux.HandleFunc("GET  /password/reset", authHandler.PasswordResetRequestPage)
+	mux.HandleFunc("POST /password/reset", authHandler.PasswordResetRequest)
+	mux.HandleFunc("GET /password/reset/update", authHandler.PasswordResetPage)
+	mux.HandleFunc("POST /password/reset/update", authHandler.PasswordReset)
 
 	homeService := home.NewService()
 	homeHandler := home.NewHandler(tmpl, homeService)
@@ -232,31 +223,35 @@ func main() {
 	handleAuth(mux, "GET /{$}", homeHandler.Page)
 	handleAuth(mux, "GET /home", homeHandler.Page)
 
-	mux.HandleFunc("GET /register/1", h.HandlerRegisterAccessCodePage)
-	handleLimited(mux, "POST /register/1", h.HandlerRegisterAccessCodePage, regLimiter)
-	mux.HandleFunc("GET  /register/2", h.HandlerRegisterUserInfoPage)
-	handleLimited(mux, "POST /register/2", h.HandlerRegisterUserInfoPage, regLimiter)
-	handleLimited(mux, "POST /register/2-submit", h.HandlerRegisterUserInfoSubmit, regLimiter)
-	handleLimited(mux, "GET  /register/3", h.HandlerRegisterBandPage, regLimiter)
-	handleLimited(mux, "POST /register/3", h.HandlerRegisterBandPage, regLimiter)
-	handleLimited(mux, "POST /register/3-submit", h.HandlerRegisterBandPageSubmit, regLimiter)
-	handleLimited(mux, "POST /register/4", h.HandlerRegisterPassword, regLimiter)
+	registrationService := registration.NewService()
+	registrationHandler := registration.NewHandler(tmpl, registrationService, verificationService, csrfSecure)
+	mux.HandleFunc("GET /register/1", registrationHandler.AccessCodePage)
+	handleLimited(mux, "POST /register/1", registrationHandler.AccessCodePage, regLimiter)
+	mux.HandleFunc("GET  /register/2", registrationHandler.UserInfoPage)
+	handleLimited(mux, "POST /register/2", registrationHandler.UserInfoPage, regLimiter)
+	handleLimited(mux, "POST /register/2-submit", registrationHandler.UserInfoSubmit, regLimiter)
+	handleLimited(mux, "GET  /register/3", registrationHandler.BandPage, regLimiter)
+	handleLimited(mux, "POST /register/3", registrationHandler.BandPage, regLimiter)
+	handleLimited(mux, "POST /register/3-submit", registrationHandler.BandSubmit, regLimiter)
+	handleLimited(mux, "POST /register/4", registrationHandler.PasswordSubmit, regLimiter)
 
-	mux.HandleFunc("GET  /register/5", h.HandlerRegisterEmail)
-	mux.HandleFunc("GET  /email/verification/page", h.HandlerEmailVerificationPage)
-	mux.HandleFunc("POST /email/verification", h.HandlerEmailVerification)
-	mux.HandleFunc("GET /email/verification/resend", h.HandlerEmailVerificationResendPage)
-	handleLimited(mux, "POST /email/verification/resend", h.HandlerEmailVerificationResend, verificationEmailLimiter)
+	mux.HandleFunc("GET  /register/5", registrationHandler.EmailPage)
+
+	verificationHandler := accountverification.NewHandler(tmpl, verificationService)
+	mux.HandleFunc("GET  /email/verification/page", verificationHandler.Page)
+	mux.HandleFunc("POST /email/verification", verificationHandler.Verify)
+	mux.HandleFunc("GET /email/verification/resend", verificationHandler.ResendPage)
+	handleLimited(mux, "POST /email/verification/resend", verificationHandler.Resend, verificationEmailLimiter)
 	bandsService := bands.NewService(database.DB, imageService)
 	bandsHandler := bands.NewHandler(tmpl, bandsService)
 	mux.HandleFunc("GET  /band/email/verification/page", bandsHandler.EmailVerificationPage)
 	mux.HandleFunc("POST /band/email/verification", bandsHandler.EmailVerification)
 
-	mux.HandleFunc("GET   /login", h.HandlerLoginPage)
-	handleLimited(mux, "POST  /login/enter", h.HandlerLogin, loginLimiter)
-	mux.HandleFunc("POST /logout", h.HandlerLogout)
+	mux.HandleFunc("GET   /login", authHandler.LoginPage)
+	handleLimited(mux, "POST  /login/enter", authHandler.Login, loginLimiter)
+	mux.HandleFunc("POST /logout", authHandler.Logout)
 
-	websocketService := websocket.NewService(hub, h.Services.SendPushToUserWithContent)
+	websocketService := websocket.NewService(hub, notificationService.SendPushToUserWithContent)
 	websocketHandler := websocket.NewHandler(websocketService)
 	handleAuth(mux, "GET /ws/chat", websocketHandler.Chat)
 
@@ -376,7 +371,7 @@ func main() {
 	handleAuth(mux, "POST /break/update", setlistsHandler.BreakUpdate)
 	handleAuth(mux, "POST /break/delete", setlistsHandler.BreakDelete)
 
-	eventsService := events.NewService(r2Storage, imageService, h.Services, notificationService, hub)
+	eventsService := events.NewService(r2Storage, imageService, notificationService, hub)
 	eventsHandler := events.NewHandler(tmpl, imageService, filesService, eventsService)
 	handleAuth(mux, "GET  /events", eventsHandler.EventsPage)
 	handleAuth(mux, "GET  /events/create", eventsHandler.Create)
@@ -405,7 +400,7 @@ func main() {
 	handleAuth(mux, "GET  /goals/create", goalsHandler.CreatePage)
 	handleAuth(mux, "POST /goal/add", goalsHandler.Add)
 
-	todosService := todos.NewService(notificationService, h.Services, hub)
+	todosService := todos.NewService(notificationService, hub)
 	todosHandler := todos.NewHandler(tmpl, todosService)
 
 	handleAuth(mux, "GET  /todos", todosHandler.ListsPage)
@@ -427,7 +422,7 @@ func main() {
 	handleAuth(mux, "GET /todo/item/page", todosHandler.ItemPage)
 	handleAuth(mux, "POST /todo/item/delete", todosHandler.ItemDelete)
 
-	checklistsService := checklists.NewService(notificationService, h.Services, hub)
+	checklistsService := checklists.NewService(notificationService, hub)
 	checklistsHandler := checklists.NewHandler(tmpl, checklistsService)
 
 	handleAuth(mux, "GET /checklists", checklistsHandler.ChecklistsPage)
@@ -511,9 +506,9 @@ func main() {
 	handleAuth(mux, "GET /admin", adminHandler.Page)
 	handleAuth(mux, "GET /admin/user", adminHandler.UserPermissionsPage)
 	handleAuth(mux, "POST /admin/user/save", adminHandler.UserPermissionsUpdate)
-	handleAuth(mux, "POST /admin/access-code", h.HandlerCreateAccessCode)
+	handleAuth(mux, "POST /admin/access-code", registrationHandler.CreateAccessCode)
 
-	settingsHandler := settings.NewHandler(tmpl, h.Services.PasswordUpdate)
+	settingsHandler := settings.NewHandler(tmpl, authService.PasswordUpdate)
 	handleAuth(mux, "GET /settings", settingsHandler.Page)
 
 	handleAuth(mux, "GET /settings/notifications", notificationHandler.SettingsPage)
