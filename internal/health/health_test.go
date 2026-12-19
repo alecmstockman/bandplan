@@ -7,10 +7,11 @@ import (
 )
 
 func TestCheck(t *testing.T) {
+	handler := &Handler{}
 	for _, method := range []string{http.MethodGet, http.MethodPost} {
 		t.Run(method, func(t *testing.T) {
 			w := httptest.NewRecorder()
-			Check(w, httptest.NewRequest(method, "/health", nil))
+			handler.Check(w, httptest.NewRequest(method, "/health", nil))
 			wantStatus, wantBody := http.StatusOK, "ok"
 			if method != http.MethodGet {
 				wantStatus, wantBody = http.StatusMethodNotAllowed, "Method not allowed\n"

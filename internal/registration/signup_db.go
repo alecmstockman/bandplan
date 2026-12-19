@@ -10,9 +10,9 @@ import (
 	"github.com/google/uuid"
 )
 
-func RegisterInitialUserBandAndChat(ctx context.Context, user models.User, band models.Band, registrationTokenHash string) error {
+func (s Service) RegisterInitialUserBandAndChat(ctx context.Context, user models.User, band models.Band, registrationTokenHash string) error {
 
-	tx, err := database.DB.BeginTx(ctx, nil)
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("RegisterInitialUserBandAndChat - begin transaction:  %w", err)
 	}
@@ -244,9 +244,9 @@ func RegisterInitialUserBandAndChat(ctx context.Context, user models.User, band 
 	return nil
 }
 
-func RegisterNewBandUser(ctx context.Context, user models.User, bandID, chatID, registrationTokenHash, accessCodeHash string) (string, error) {
+func (s Service) RegisterNewBandUser(ctx context.Context, user models.User, bandID, chatID, registrationTokenHash, accessCodeHash string) (string, error) {
 
-	tx, err := database.DB.BeginTx(ctx, nil)
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return "", fmt.Errorf("RegisterNewBandUser - begin transaction:  %w", err)
 	}

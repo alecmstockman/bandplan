@@ -18,7 +18,7 @@ func NewHandler(tmpl *template.Template, service *Service) *Handler {
 	return &Handler{tmpl: tmpl, service: service}
 }
 
-func (h Handler) Page(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 
 	authCtx, err := auth.FromContext(r.Context())

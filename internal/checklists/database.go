@@ -1,7 +1,6 @@
 package checklists
 
 import (
-	"bandplan/internal/database"
 	"bandplan/internal/models"
 	"database/sql"
 	"errors"
@@ -16,8 +15,8 @@ var ErrChecklistNotFound = errors.New("checklist not found")
 var ErrChecklistItemNotFound = errors.New("checklist item not found")
 var ErrInvalidChecklistItemReferences = errors.New("invalid checklist item references")
 
-func ChecklistListsTableCreateChecklist(checklist models.Checklist, requesterUserID, currentBandID string, sourceTemplateID ...string) error {
-	tx, err := database.DB.Begin()
+func (s *Store) ChecklistListsTableCreateChecklist(checklist models.Checklist, requesterUserID, currentBandID string, sourceTemplateID ...string) error {
+	tx, err := s.db.Begin()
 	if err != nil {
 		return err
 	}
@@ -194,7 +193,7 @@ func ChecklistListsTableCreateChecklist(checklist models.Checklist, requesterUse
 	return tx.Commit()
 }
 
-func ChecklistListsTableGetChecklists(userID, bandID string) ([]models.Checklist, error) {
+func (s *Store) ChecklistListsTableGetChecklists(userID, bandID string) ([]models.Checklist, error) {
 	query := `
 		SELECT
 			cl.id,
@@ -238,7 +237,7 @@ func ChecklistListsTableGetChecklists(userID, bandID string) ([]models.Checklist
 		ORDER BY LOWER(cl.name), cl.id
 	`
 
-	rows, err := database.DB.Query(query, userID, bandID)
+	rows, err := s.db.Query(query, userID, bandID)
 	if err != nil {
 		return nil, fmt.Errorf("ChecklistListsTableGetChecklists - query: %w", err)
 	}
@@ -284,7 +283,7 @@ func ChecklistListsTableGetChecklists(userID, bandID string) ([]models.Checklist
 	return checklists, nil
 }
 
-func ChecklistListsTableGetChecklistByID(checklistID, userID, bandID string) (models.Checklist, error) {
+func (s *Store) ChecklistListsTableGetChecklistByID(checklistID, userID, bandID string) (models.Checklist, error) {
 	query := `
 		SELECT
 			cl.id,
@@ -326,7 +325,7 @@ func ChecklistListsTableGetChecklistByID(checklistID, userID, bandID string) (mo
 	`
 
 	var checklist models.Checklist
-	err := database.DB.QueryRow(query, checklistID, userID, bandID).Scan(
+	err := s.db.QueryRow(query, checklistID, userID, bandID).Scan(
 		&checklist.ID,
 		&checklist.ChecklistID,
 		&checklist.UserID,
@@ -360,8 +359,8 @@ func ChecklistListsTableGetChecklistByID(checklistID, userID, bandID string) (mo
 	return checklist, nil
 }
 
-func ChecklistListsTableUpdateChecklist(checklist models.Checklist, requesterUserID, currentBandID string) error {
-	tx, err := database.DB.Begin()
+func (s *Store) ChecklistListsTableUpdateChecklist(checklist models.Checklist, requesterUserID, currentBandID string) error {
+	tx, err := s.db.Begin()
 	if err != nil {
 		return fmt.Errorf("ChecklistListsTableUpdateChecklist - begin transaction: %w", err)
 	}
@@ -468,8 +467,8 @@ func ChecklistListsTableUpdateChecklist(checklist models.Checklist, requesterUse
 	return nil
 }
 
-func ChecklistListsTableDuplicateChecklist(checklistID, requesterUserID, currentBandID string, asTemplate ...bool) (string, error) {
-	tx, err := database.DB.Begin()
+func (s *Store) ChecklistListsTableDuplicateChecklist(checklistID, requesterUserID, currentBandID string, asTemplate ...bool) (string, error) {
+	tx, err := s.db.Begin()
 	if err != nil {
 		return "", fmt.Errorf("ChecklistListsTableDuplicateChecklist - begin transaction: %w", err)
 	}
@@ -626,8 +625,8 @@ func ChecklistListsTableDuplicateChecklist(checklistID, requesterUserID, current
 	return newChecklistID, nil
 }
 
-func ChecklistListsTableDeleteChecklist(checklistID, requesterUserID, currentBandID string) error {
-	result, err := database.DB.Exec(`
+func (s *Store) ChecklistListsTableDeleteChecklist(checklistID, requesterUserID, currentBandID string) error {
+	result, err := s.db.Exec(`
 		DELETE FROM checklist_lists cl
 		WHERE cl.checklist_id = $1
 			AND (
@@ -654,8 +653,8 @@ func ChecklistListsTableDeleteChecklist(checklistID, requesterUserID, currentBan
 	return nil
 }
 
-func ChecklistItemsTableGetItems(checklistID string) ([]models.ChecklistItem, error) {
-	rows, err := database.DB.Query(`
+func (s *Store) ChecklistItemsTableGetItems(checklistID string) ([]models.ChecklistItem, error) {
+	rows, err := s.db.Query(`
 		SELECT
 			id,
 			item_id,
@@ -705,8 +704,8 @@ func ChecklistItemsTableGetItems(checklistID string) ([]models.ChecklistItem, er
 	return items, nil
 }
 
-func ChecklistItemsTableCreateItem(item models.ChecklistItem, requesterUserID, currentBandID string) error {
-	tx, err := database.DB.Begin()
+func (s *Store) ChecklistItemsTableCreateItem(item models.ChecklistItem, requesterUserID, currentBandID string) error {
+	tx, err := s.db.Begin()
 	if err != nil {
 		return fmt.Errorf("ChecklistItemsTableCreateItem - begin transaction: %w", err)
 	}
@@ -799,8 +798,8 @@ func ChecklistItemsTableCreateItem(item models.ChecklistItem, requesterUserID, c
 	return nil
 }
 
-func ChecklistItemsTableGetItemByID(itemID, checklistID, userID, bandID string) (models.ChecklistItem, error) {
-	row := database.DB.QueryRow(`
+func (s *Store) ChecklistItemsTableGetItemByID(itemID, checklistID, userID, bandID string) (models.ChecklistItem, error) {
+	row := s.db.QueryRow(`
 		SELECT
 			ci.id,
 			ci.item_id,
@@ -849,8 +848,8 @@ func ChecklistItemsTableGetItemByID(itemID, checklistID, userID, bandID string) 
 	return item, nil
 }
 
-func ChecklistItemsTableSetCompletion(itemID, checklistID, userID, bandID string, complete bool) error {
-	tx, err := database.DB.Begin()
+func (s *Store) ChecklistItemsTableSetCompletion(itemID, checklistID, userID, bandID string, complete bool) error {
+	tx, err := s.db.Begin()
 	if err != nil {
 		return err
 	}
@@ -894,8 +893,8 @@ func ChecklistItemsTableSetCompletion(itemID, checklistID, userID, bandID string
 	return tx.Commit()
 }
 
-func ChecklistItemsTableResetChecklist(checklistID, userID, bandID string) error {
-	tx, err := database.DB.Begin()
+func (s *Store) ChecklistItemsTableResetChecklist(checklistID, userID, bandID string) error {
+	tx, err := s.db.Begin()
 	if err != nil {
 		return fmt.Errorf("ChecklistItemsTableResetChecklist - begin transaction: %w", err)
 	}
@@ -960,8 +959,8 @@ func ChecklistItemsTableResetChecklist(checklistID, userID, bandID string) error
 	return nil
 }
 
-func ChecklistItemsTableUpdateItem(item models.ChecklistItem, requesterUserID, currentBandID string, completion *bool) (models.ChecklistItem, error) {
-	tx, err := database.DB.Begin()
+func (s *Store) ChecklistItemsTableUpdateItem(item models.ChecklistItem, requesterUserID, currentBandID string, completion *bool) (models.ChecklistItem, error) {
+	tx, err := s.db.Begin()
 	if err != nil {
 		return models.ChecklistItem{}, fmt.Errorf("ChecklistItemsTableUpdateItem - begin transaction: %w", err)
 	}

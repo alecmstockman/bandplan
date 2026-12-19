@@ -103,21 +103,21 @@ earlier ownership rejection, hidden/disconnected clearing, or expiration entries
 
 ## Architecture
 
-BandPlan runs as a single Go application. HTTP handlers coordinate requests with services and database functions, while Go templates render pages and HTMX updates individual parts of the interface. A WebSocket hub handles real-time chat communication.
+BandPlan runs as a single Go application. The server wires routes to feature packages under `internal/`. Each feature keeps its HTTP handlers and application logic together, with database queries in feature packages or in the shared `internal/database` package. Go templates render pages, HTMX updates individual parts of the interface, and a WebSocket hub handles real-time chat communication.
 
 PostgreSQL stores application data, including users, band memberships, sessions, messages, songs, setlists, events, and to-do lists. Cloudflare R2 provides object storage, and Resend handles transactional email.
 
 | Location | Responsibility |
 | --- | --- |
 | `cmd/server` | Application startup and server configuration |
-| `src/handlers` | HTTP handlers and response rendering |
-| `src/services` | Application logic |
-| `internal/database` | PostgreSQL queries and persistence |
+| `internal/songs`, `internal/setlists`, `internal/events`, etc. | Feature-specific HTTP handlers and application logic |
+| `internal/database` | Shared PostgreSQL queries and persistence |
 | `internal/models` | Shared application data structures |
 | `internal/middleware` | Authentication and request middleware |
-| `src/realtime` | WebSocket connections and message distribution |
-| `src/clients` | External service clients |
-| `src/storage` | Object storage integration |
+| `internal/realtime` | WebSocket connections and message distribution |
+| `internal/clients` | External service clients |
+| `internal/storage` | Object storage integration |
+| `internal/templates` | Go template loading and rendering helpers |
 | `sql/schema` | Database migrations |
 | `templates` | Server-rendered HTML templates |
 | `static` | CSS, JavaScript, and image assets |
@@ -224,10 +224,12 @@ BandPlan is actively being developed. Bug reports and feature suggestions are we
 
 ```text
 cmd/server/       Application startup and server configuration
-src/
-  handlers/       HTTP handlers and response rendering
-  services/       Application logic
-  database/       PostgreSQL queries and persistence
+internal/
+  songs/          Song library
+  setlists/       Setlist management
+  events/         Event scheduling
+  ...             Other feature packages
+  database/       Shared PostgreSQL queries and persistence
   middleware/     Authentication and request middleware
   models/         Application data structures
   realtime/       WebSocket connections and message distribution
@@ -235,6 +237,7 @@ src/
   storage/        Object storage integration
   helpers/        Shared utilities
   logging/        Request logging
+  templates/      Go template loading and rendering helpers
 sql/schema/       Database migrations
 templates/        Server-rendered HTML templates
 static/           CSS, JavaScript, images, and PWA assets

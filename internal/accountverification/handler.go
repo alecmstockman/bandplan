@@ -1,7 +1,6 @@
 package accountverification
 
 import (
-	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
 	"bandplan/internal/models"
 	"bandplan/internal/tokens"
@@ -30,7 +29,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 	expired := false
 	if tokens.ValidateTokenLength(token) {
 		tokenHash := tokens.HashRegistrationCode(token)
-		_, _, err := database.EmailVerificationTableGetExpiredUserByTokenHash(
+		_, _, err := h.service.expiredUserByTokenHash(
 			r.Context(),
 			tokenHash,
 		)
@@ -89,9 +88,9 @@ func (h *Handler) Verify(w http.ResponseWriter, r *http.Request) {
 
 	tokenHash := tokens.HashRegistrationCode(token)
 
-	_, err := database.EmailVerificationTableValidateCodeReturnUserID(r.Context(), tokenHash)
+	_, err := h.service.redeemCode(r.Context(), tokenHash)
 	if err != nil {
-		if errors.Is(err, database.ErrEmailVerificationCodeExpired) {
+		if errors.Is(err, errVerificationCodeExpired) {
 			data := models.AccountVerificationPage{
 				CSRFToken: csrf.Token(r),
 				Token:     token,

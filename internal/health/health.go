@@ -5,7 +5,9 @@ import (
 	"net/http"
 )
 
-func Check(w http.ResponseWriter, r *http.Request) {
+type Handler struct{}
+
+func (h *Handler) Check(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return

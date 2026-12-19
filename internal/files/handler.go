@@ -45,7 +45,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	file, err := BandFilesTableGetFile(r.Context(), authCtx.CurrentBand.BandID, fileType)
+	file, err := h.service.store.BandFilesTableGetFile(r.Context(), authCtx.CurrentBand.BandID, fileType)
 	if errors.Is(err, sql.ErrNoRows) {
 		http.Redirect(w, r, "/files", http.StatusSeeOther)
 		return
@@ -101,7 +101,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	files, err := BandFilesTableGetFiles(r.Context(), band.BandID)
+	files, err := h.service.store.BandFilesTableGetFiles(r.Context(), band.BandID)
 	if err != nil {
 		slog.Error(
 			"unable to load band files",
@@ -204,7 +204,7 @@ func (h *Handler) Upload(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to save file", http.StatusInternalServerError)
 		return
 	}
-	oldURL, err := BandFilesTableSaveFile(r.Context(), BandFile{
+	oldURL, err := h.service.store.BandFilesTableSaveFile(r.Context(), BandFile{
 		FileID: fileID, BandID: authCtx.CurrentBand.BandID, FileType: fileType, FileURL: fileURL,
 	})
 	if err != nil {
@@ -247,7 +247,7 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid file type", http.StatusBadRequest)
 		return
 	}
-	fileURL, err := BandFilesTableDeleteFile(r.Context(), authCtx.CurrentBand.BandID, fileType)
+	fileURL, err := h.service.store.BandFilesTableDeleteFile(r.Context(), authCtx.CurrentBand.BandID, fileType)
 	if errors.Is(err, sql.ErrNoRows) {
 		http.Redirect(w, r, "/files", http.StatusSeeOther)
 		return

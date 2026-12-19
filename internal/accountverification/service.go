@@ -93,12 +93,12 @@ func (s Service) ResendExpiredVerification(ctx context.Context, token string) er
 	}
 
 	tokenHash := tokens.HashRegistrationCode(token)
-	userID, email, err := database.EmailVerificationTableGetExpiredUserByTokenHash(ctx, tokenHash)
+	userID, email, err := s.expiredUserByTokenHash(ctx, tokenHash)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil
 	}
 	if err != nil {
-		return fmt.Errorf("get expired verification user: %w", err)
+		return err
 	}
 
 	err = s.SendAccountVerificationEmail(ctx, userID, email)

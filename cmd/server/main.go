@@ -110,8 +110,9 @@ func main() {
 
 	slog.Info("server starting")
 
-	database.DB = database.ConnectDB()
-	defer database.DB.Close()
+	db := database.ConnectDB()
+	defer db.Close()
+	database.DB = db
 
 	if err := database.DB.Ping(); err != nil {
 		slog.Error("unable to connect to database", "error", err)
@@ -135,7 +136,7 @@ func main() {
 	loginLimiter := middleware.NewLoginLimiter()
 	loginEmailLimiter := middleware.NewLoginEmailLimiter()
 	verificationEmailLimiter := middleware.NewVerificationEmailLimiter()
-	verificationService := accountverification.NewService(database.DB)
+	verificationService := accountverification.NewService(db)
 	authService := auth.NewService(loginEmailLimiter)
 
 	imageService := images.NewService(r2Storage)
@@ -155,7 +156,8 @@ func main() {
 	fs := http.FileServer(http.Dir("./static"))
 	mux.Handle("/static/", http.StripPrefix("/static/", fs))
 
-	mux.HandleFunc("GET /health", health.Check)
+	healthHandler := &health.Handler{}
+	mux.HandleFunc("GET /health", healthHandler.Check)
 
 	key, err := hex.DecodeString(os.Getenv("CSRF_AUTH_KEY"))
 	if err != nil || len(key) != 32 {
@@ -223,7 +225,7 @@ func main() {
 	handleAuth(mux, "GET /{$}", homeHandler.Page)
 	handleAuth(mux, "GET /home", homeHandler.Page)
 
-	registrationService := registration.NewService()
+	registrationService := registration.NewService(db)
 	registrationHandler := registration.NewHandler(tmpl, registrationService, verificationService, csrfSecure)
 	mux.HandleFunc("GET /register/1", registrationHandler.AccessCodePage)
 	handleLimited(mux, "POST /register/1", registrationHandler.AccessCodePage, regLimiter)
@@ -279,7 +281,10 @@ func main() {
 	handleAuth(mux, "POST /chat/message/pin/remove", chatsHandler.MessageUnpin)
 	handleAuth(mux, "POST /chat/message/delete", chatsHandler.MessageDelete)
 
-	filesService := files.NewService(r2Storage)
+	filesStore := files.NewStore(db)
+	filesService := files.NewService(r2Storage, filesStore)
+	filesHandler := files.NewHandler(tmpl, filesService)
+
 	songsService := songs.NewService(r2Storage, imageService, notificationService)
 	songsHandler := songs.NewHandler(tmpl, imageService, filesService, songsService)
 	handleAuth(mux, "GET  /songs", songsHandler.SongsPage)
@@ -371,7 +376,8 @@ func main() {
 	handleAuth(mux, "POST /break/update", setlistsHandler.BreakUpdate)
 	handleAuth(mux, "POST /break/delete", setlistsHandler.BreakDelete)
 
-	eventsService := events.NewService(r2Storage, imageService, notificationService, hub)
+	checklistStore := checklists.NewStore(db)
+	eventsService := events.NewService(r2Storage, imageService, notificationService, hub, checklistStore)
 	eventsHandler := events.NewHandler(tmpl, imageService, filesService, eventsService)
 	handleAuth(mux, "GET  /events", eventsHandler.EventsPage)
 	handleAuth(mux, "GET  /events/create", eventsHandler.Create)
@@ -422,7 +428,7 @@ func main() {
 	handleAuth(mux, "GET /todo/item/page", todosHandler.ItemPage)
 	handleAuth(mux, "POST /todo/item/delete", todosHandler.ItemDelete)
 
-	checklistsService := checklists.NewService(notificationService, hub)
+	checklistsService := checklists.NewService(notificationService, hub, checklistStore)
 	checklistsHandler := checklists.NewHandler(tmpl, checklistsService)
 
 	handleAuth(mux, "GET /checklists", checklistsHandler.ChecklistsPage)
@@ -441,7 +447,7 @@ func main() {
 	handleAuth(mux, "POST /checklist/item/reopen", checklistsHandler.ItemReopen)
 	handleAuth(mux, "POST /checklist/reset", checklistsHandler.ChecklistReset)
 
-	calendarService := calendar.NewService()
+	calendarService := calendar.NewService(db)
 	calendarHandler := calendar.NewHandler(tmpl, calendarService)
 
 	handleAuth(mux, "GET /calendar", calendarHandler.Page)
@@ -458,8 +464,6 @@ func main() {
 	promotionService := promotion.NewService()
 	promotionHandler := promotion.NewHandler(tmpl, promotionService)
 	handleAuth(mux, "GET /promotion", promotionHandler.Page)
-
-	filesHandler := files.NewHandler(tmpl, filesService)
 
 	handleAuth(mux, "GET /files", filesHandler.List)
 	handleAuth(mux, "GET /files/view", filesHandler.Page)

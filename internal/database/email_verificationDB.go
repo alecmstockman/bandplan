@@ -8,7 +8,6 @@ import (
 	"time"
 )
 
-var ErrEmailVerificationCodeExpired = errors.New("email verification code expired")
 var ErrEmailVerificationRateLimited = errors.New("email verification rate limited")
 
 func EmailVerificationTableCreateCode(ctx context.Context, tx *sql.Tx, userID, email, tokenHash string, expiresAt time.Time) error {
@@ -43,109 +42,6 @@ func EmailVerificationTableCreateCode(ctx context.Context, tx *sql.Tx, userID, e
 	}
 
 	return nil
-}
-
-func EmailVerificationTableValidateCodeReturnUserID(ctx context.Context, tokenHash string) (string, error) {
-	if tokenHash == "" {
-		return "", errors.New("no email verification code provided")
-	}
-
-	tx, err := DB.BeginTx(ctx, nil)
-	if err != nil {
-		return "", fmt.Errorf("EmailVerificationTableValidateCodeReturnUserID - begin transaction:  %w", err)
-	}
-
-	defer tx.Rollback()
-
-	selectQuery := `
-		SELECT user_id, expires_at
-		FROM email_verification_tokens
-		WHERE token_hash = $1
-		FOR UPDATE
-	`
-
-	var userID string
-	var expiresAt time.Time
-
-	err = tx.QueryRowContext(ctx, selectQuery, tokenHash).Scan(&userID, &expiresAt)
-	if err != nil {
-		return "", fmt.Errorf("EmailVerificationTableValidateCodeReturnUserID - get verification code:  %w", err)
-	}
-	if !expiresAt.After(time.Now().UTC()) {
-		return "", ErrEmailVerificationCodeExpired
-	}
-
-	deleteQuery := `
-		DELETE FROM email_verification_tokens
-		WHERE token_hash = $1
-	`
-	result, err := tx.ExecContext(ctx, deleteQuery, tokenHash)
-	if err != nil {
-		return "", fmt.Errorf("EmailVerificationTableValidateCodeReturnUserID - consume verification code:  %w", err)
-	}
-
-	rowsAffected, err := result.RowsAffected()
-	if err != nil {
-		return "", fmt.Errorf("EmailVerificationTableValidateCodeReturnUserID - count consumed verification codes:  %w", err)
-	}
-	if rowsAffected != 1 {
-		return "", sql.ErrNoRows
-	}
-
-	query := `
-		UPDATE users
-		SET
-			is_email_verified = TRUE,
-			email_verified_at = COALESCE(email_verified_at, CURRENT_TIMESTAMP),
-			updated_at = CURRENT_TIMESTAMP
-		WHERE user_id = $1
-	`
-
-	result, err = tx.ExecContext(ctx, query, userID)
-	if err != nil {
-		return "", fmt.Errorf("EmailVerificationTableValidateCodeReturnUserID - verify email:  %w", err)
-	}
-
-	rowsAffected, err = result.RowsAffected()
-	if err != nil {
-		return "", fmt.Errorf("EmailVerificationTableValidateCodeReturnUserID - count updated users:  %w", err)
-	}
-	if rowsAffected == 0 {
-		return "", sql.ErrNoRows
-	}
-
-	err = tx.Commit()
-	if err != nil {
-		return "", fmt.Errorf("EmailVerificationTableValidateCodeReturnUserID - commit transaction:  %w", err)
-	}
-
-	return userID, nil
-}
-
-func EmailVerificationTableGetExpiredUserByTokenHash(
-	ctx context.Context,
-	tokenHash string,
-) (string, string, error) {
-	query := `
-		SELECT evt.user_id, evt.email
-		FROM email_verification_tokens evt
-		JOIN users u ON u.user_id = evt.user_id
-		WHERE evt.token_hash = $1
-			AND evt.expires_at <= NOW()
-			AND u.is_email_verified = FALSE
-		LIMIT 1
-	`
-
-	var userID string
-	var email string
-	if err := DB.QueryRowContext(ctx, query, tokenHash).Scan(&userID, &email); err != nil {
-		return "", "", fmt.Errorf(
-			"EmailVerificationTableGetExpiredUserByTokenHash - get expired verification user: %w",
-			err,
-		)
-	}
-
-	return userID, email, nil
 }
 
 func PasswordResetTokensTableCreateToken(ctx context.Context, userID, tokenHash string, expiresAt time.Time) error {

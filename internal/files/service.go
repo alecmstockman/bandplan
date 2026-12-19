@@ -3,6 +3,7 @@ package files
 import (
 	"bandplan/internal/storage"
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"mime/multipart"
@@ -12,10 +13,19 @@ import (
 
 type Service struct {
 	storage *storage.R2Storage
+	store   *Store
 }
 
-func NewService(r2 *storage.R2Storage) *Service {
-	return &Service{storage: r2}
+type Store struct {
+	db *sql.DB
+}
+
+func NewService(r2 *storage.R2Storage, store *Store) *Service {
+	return &Service{storage: r2, store: store}
+}
+
+func NewStore(db *sql.DB) *Store {
+	return &Store{db: db}
 }
 
 func (s Service) UploadBandFile(ctx context.Context, file multipart.File, fileID, bandSlug, fileType, contentType string) (string, error) {

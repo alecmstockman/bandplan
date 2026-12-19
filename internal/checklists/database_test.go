@@ -1,7 +1,6 @@
 package checklists
 
 import (
-	"bandplan/internal/database"
 	"bandplan/internal/models"
 	"errors"
 	"fmt"
@@ -16,18 +15,14 @@ func TestChecklistItemsTableGetItemsOrdersTemplatesByPosition(t *testing.T) {
 		t.Fatalf("create database mock: %v", err)
 	}
 
-	originalDB := database.DB
-	database.DB = db
-	t.Cleanup(func() {
-		database.DB = originalDB
-		db.Close()
-	})
+	store := NewStore(db)
+	t.Cleanup(func() { db.Close() })
 
 	mock.ExpectQuery(`(?s)SELECT.*FROM checklist_items.*WHERE checklist_id = \$1.*ORDER BY is_complete ASC,.*CASE WHEN \(SELECT is_template OR source_template_id IS NOT NULL\s+FROM checklist_lists WHERE checklist_id = \$1\).*THEN NULL ELSE LOWER\(name\) END ASC,.*position ASC, id ASC`).
 		WithArgs("checklist-id").
 		WillReturnRows(sqlmock.NewRows([]string{"id"}))
 
-	items, err := ChecklistItemsTableGetItems("checklist-id")
+	items, err := store.ChecklistItemsTableGetItems("checklist-id")
 	if err != nil {
 		t.Fatalf("get checklist items: %v", err)
 	}
@@ -46,9 +41,8 @@ func TestCreateTemplateItemsTransaction(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			originalDB := database.DB
-			database.DB = db
-			t.Cleanup(func() { database.DB = originalDB; db.Close() })
+			store := NewStore(db)
+			t.Cleanup(func() { db.Close() })
 			mock.ExpectBegin()
 			mock.ExpectExec(`(?s)INSERT INTO checklist_lists`).WillReturnResult(sqlmock.NewResult(1, 1))
 			first := mock.ExpectExec(`(?s)INSERT INTO checklist_items`).
@@ -63,7 +57,7 @@ func TestCreateTemplateItemsTransaction(t *testing.T) {
 					WillReturnResult(sqlmock.NewResult(2, 1))
 				mock.ExpectCommit()
 			}
-			err = ChecklistListsTableCreateChecklist(models.Checklist{
+			err = store.ChecklistListsTableCreateChecklist(models.Checklist{
 				ChecklistID: "template-id", IsTemplate: true,
 				Items: []models.ChecklistItem{{Name: "Zebra", Body: "First"}, {Name: "Apple"}},
 			}, "user-id", "band-id")
@@ -83,12 +77,8 @@ func TestChecklistItemsTableResetChecklist(t *testing.T) {
 		t.Fatalf("create database mock: %v", err)
 	}
 
-	originalDB := database.DB
-	database.DB = db
-	t.Cleanup(func() {
-		database.DB = originalDB
-		db.Close()
-	})
+	store := NewStore(db)
+	t.Cleanup(func() { db.Close() })
 
 	checklistID := "checklist-id"
 	userID := "user-id"
@@ -106,7 +96,7 @@ func TestChecklistItemsTableResetChecklist(t *testing.T) {
 		WillReturnResult(sqlmock.NewResult(0, 3))
 	mock.ExpectCommit()
 
-	if err := ChecklistItemsTableResetChecklist(checklistID, userID, bandID); err != nil {
+	if err := store.ChecklistItemsTableResetChecklist(checklistID, userID, bandID); err != nil {
 		t.Fatalf("reset checklist: %v", err)
 	}
 
@@ -121,12 +111,8 @@ func TestChecklistItemsTableResetChecklistRejectsUnauthorizedUser(t *testing.T) 
 		t.Fatalf("create database mock: %v", err)
 	}
 
-	originalDB := database.DB
-	database.DB = db
-	t.Cleanup(func() {
-		database.DB = originalDB
-		db.Close()
-	})
+	store := NewStore(db)
+	t.Cleanup(func() { db.Close() })
 
 	checklistID := "checklist-id"
 	userID := "user-id"
@@ -138,7 +124,7 @@ func TestChecklistItemsTableResetChecklistRejectsUnauthorizedUser(t *testing.T) 
 		WillReturnRows(sqlmock.NewRows([]string{"checklist_id"}))
 	mock.ExpectRollback()
 
-	err = ChecklistItemsTableResetChecklist(checklistID, userID, bandID)
+	err = store.ChecklistItemsTableResetChecklist(checklistID, userID, bandID)
 	if !errors.Is(err, ErrChecklistNotFound) {
 		t.Fatalf("reset checklist error = %v; want %v", err, ErrChecklistNotFound)
 	}

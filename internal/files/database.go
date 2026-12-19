@@ -1,14 +1,13 @@
 package files
 
 import (
-	"bandplan/internal/database"
 	"context"
 	"database/sql"
 	"errors"
 )
 
-func BandFilesTableGetFiles(ctx context.Context, bandID string) ([]BandFile, error) {
-	rows, err := database.DB.QueryContext(ctx, `
+func (s *Store) BandFilesTableGetFiles(ctx context.Context, bandID string) ([]BandFile, error) {
+	rows, err := s.db.QueryContext(ctx, `
 		SELECT file_id, band_id, file_type, file_url
 		FROM band_files WHERE band_id = $1`, bandID)
 	if err != nil {
@@ -27,9 +26,9 @@ func BandFilesTableGetFiles(ctx context.Context, bandID string) ([]BandFile, err
 	return files, rows.Err()
 }
 
-func BandFilesTableGetFile(ctx context.Context, bandID, fileType string) (BandFile, error) {
+func (s *Store) BandFilesTableGetFile(ctx context.Context, bandID, fileType string) (BandFile, error) {
 	var file BandFile
-	err := database.DB.QueryRowContext(ctx, `
+	err := s.db.QueryRowContext(ctx, `
 		SELECT file_id, band_id, file_type, file_url
 		FROM band_files WHERE band_id = $1 AND file_type = $2`,
 		bandID, fileType).Scan(&file.FileID, &file.BandID, &file.FileType, &file.FileURL)
@@ -37,8 +36,8 @@ func BandFilesTableGetFile(ctx context.Context, bandID, fileType string) (BandFi
 }
 
 // Return the replaced URL so storage cleanup only removes the previous upload.
-func BandFilesTableSaveFile(ctx context.Context, file BandFile) (string, error) {
-	tx, err := database.DB.BeginTx(ctx, nil)
+func (s *Store) BandFilesTableSaveFile(ctx context.Context, file BandFile) (string, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return "", err
 	}
@@ -71,9 +70,9 @@ func BandFilesTableSaveFile(ctx context.Context, file BandFile) (string, error) 
 	return oldURL, nil
 }
 
-func BandFilesTableDeleteFile(ctx context.Context, bandID, fileType string) (string, error) {
+func (s *Store) BandFilesTableDeleteFile(ctx context.Context, bandID, fileType string) (string, error) {
 	var fileURL string
-	err := database.DB.QueryRowContext(ctx, `
+	err := s.db.QueryRowContext(ctx, `
 		DELETE FROM band_files WHERE band_id = $1 AND file_type = $2 RETURNING file_url`,
 		bandID, fileType).Scan(&fileURL)
 	return fileURL, err

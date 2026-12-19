@@ -25,10 +25,11 @@ type Service struct {
 	images        *images.Service
 	notifications *notifications.Service
 	hub           *realtime.Hub
+	checklists    *checklists.Store
 }
 
-func NewService(r2 *storage.R2Storage, imageService *images.Service, notifications *notifications.Service, hub *realtime.Hub) *Service {
-	return &Service{storage: r2, images: imageService, notifications: notifications, hub: hub}
+func NewService(r2 *storage.R2Storage, imageService *images.Service, notifications *notifications.Service, hub *realtime.Hub, checklistStore *checklists.Store) *Service {
+	return &Service{storage: r2, images: imageService, notifications: notifications, hub: hub, checklists: checklistStore}
 }
 
 type CreateEventInput struct {
@@ -122,7 +123,7 @@ func (e *EventValidationError) Unwrap() error {
 	return e.Err
 }
 
-func validateEventChecklistTemplates(attachments []models.EventChecklistTemplate, userID, bandID string) error {
+func (s *Service) validateEventChecklistTemplates(attachments []models.EventChecklistTemplate, userID, bandID string) error {
 	if len(attachments) > 32 {
 		return &EventValidationError{Field: "event-checklist-template", Message: "At most 32 checklist templates can be added at once"}
 	}
@@ -130,7 +131,7 @@ func validateEventChecklistTemplates(attachments []models.EventChecklistTemplate
 		if len([]rune(attachment.Name)) > 120 {
 			return &EventValidationError{Field: "event-checklist-name", Message: "Checklist name is too long"}
 		}
-		template, err := checklists.ChecklistListsTableGetChecklistByID(attachment.TemplateID, userID, bandID)
+		template, err := s.checklists.ChecklistListsTableGetChecklistByID(attachment.TemplateID, userID, bandID)
 		if errors.Is(err, checklists.ErrChecklistNotFound) ||
 			(err == nil && (!template.IsTemplate || template.BandID == nil || *template.BandID != bandID)) {
 			return &EventValidationError{Field: "event-checklist-template", Message: "Choose a band checklist template"}
@@ -365,7 +366,7 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 		}
 	}
 
-	if err := validateEventChecklistTemplates(event.ChecklistTemplates, userID, band.BandID); err != nil {
+	if err := s.validateEventChecklistTemplates(event.ChecklistTemplates, userID, band.BandID); err != nil {
 		return models.Event{}, err
 	}
 

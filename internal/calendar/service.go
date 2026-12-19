@@ -1,11 +1,11 @@
 package calendar
 
-import "bandplan/internal/storage"
+import "database/sql"
 
 type Service struct {
-	storage *storage.R2Storage
+	db *sql.DB
 }
 
-func NewService() *Service {
-	return &Service{}
+func NewService(db *sql.DB) *Service {
+	return &Service{db: db}
 }

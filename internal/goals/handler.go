@@ -19,10 +19,11 @@ func NewHandler(tmpl *template.Template, service *Service) *Handler {
 	return &Handler{tmpl: tmpl, service: service}
 }
 
-func (h Handler) Page(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
-		slog.Error("unable to load auth context",
+		slog.Error(
+			"unable to load auth context",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"error", err,
 		)
@@ -49,7 +50,7 @@ func (h Handler) Page(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h Handler) CreatePage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) CreatePage(w http.ResponseWriter, r *http.Request) {
 	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error("unable to load auth context",
@@ -81,7 +82,7 @@ func (h Handler) CreatePage(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h Handler) Add(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) Add(w http.ResponseWriter, r *http.Request) {
 	if _, err := auth.FromContext(r.Context()); err != nil {
 		slog.Error("unable to load auth context",
 			"request_id", requestlog.GetRequestID(r.Context()),

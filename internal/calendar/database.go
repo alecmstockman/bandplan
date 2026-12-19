@@ -1,13 +1,12 @@
 package calendar
 
 import (
-	"bandplan/internal/database"
 	"bandplan/internal/models"
 	"context"
 	"fmt"
 )
 
-func CalendarFeedsTableCreateFeed(ctx context.Context, calendarFeedID, userID, bandID, tokenHash string, filters CalendarFeedFilters) error {
+func (s *Service) CalendarFeedsTableCreateFeed(ctx context.Context, calendarFeedID, userID, bandID, tokenHash string, filters CalendarFeedFilters) error {
 	query := `
 		INSERT INTO calendar_feeds (
 			calendar_feed_id,
@@ -23,7 +22,7 @@ func CalendarFeedsTableCreateFeed(ctx context.Context, calendarFeedID, userID, b
 		)
 	`
 
-	_, err := database.DB.ExecContext(ctx, query, calendarFeedID, userID, bandID, tokenHash,
+	_, err := s.db.ExecContext(ctx, query, calendarFeedID, userID, bandID, tokenHash,
 		filters.IncludeShows, filters.IncludeRehearsals, filters.IncludeOther, filters.IncludeTasks)
 	if err != nil {
 		return fmt.Errorf("CalendarFeedsTableCreateFeed - create feed: %w", err)
@@ -33,9 +32,9 @@ func CalendarFeedsTableCreateFeed(ctx context.Context, calendarFeedID, userID, b
 }
 
 // An active feed is accessible only while its owner is still a band member.
-func CalendarFeedsTableGetByTokenHash(ctx context.Context, tokenHash string) (CalendarFeed, error) {
+func (s *Service) CalendarFeedsTableGetByTokenHash(ctx context.Context, tokenHash string) (CalendarFeed, error) {
 	var feed CalendarFeed
-	err := database.DB.QueryRowContext(ctx, `
+	err := s.db.QueryRowContext(ctx, `
 		SELECT f.calendar_feed_id, f.user_id, f.band_id, b.name,
 			f.include_shows, f.include_rehearsals, f.include_other, f.include_tasks,
 			f.created_at
@@ -54,8 +53,8 @@ func CalendarFeedsTableGetByTokenHash(ctx context.Context, tokenHash string) (Ca
 	return feed, nil
 }
 
-func CalendarFeedsTableGetEvents(ctx context.Context, feed CalendarFeed) ([]models.Event, error) {
-	rows, err := database.DB.QueryContext(ctx, `
+func (s *Service) CalendarFeedsTableGetEvents(ctx context.Context, feed CalendarFeed) ([]models.Event, error) {
+	rows, err := s.db.QueryContext(ctx, `
 		SELECT e.event_id, e.name, e.event_type, e.event_status,
 			e.event_date, e.end_date, e.start_time, e.end_time, e.time_zone,
 			COALESCE(NULLIF(e.venue_name, ''), e.location, ''),
@@ -88,8 +87,8 @@ func CalendarFeedsTableGetEvents(ctx context.Context, feed CalendarFeed) ([]mode
 }
 
 // Match the calendar page: incomplete, dated tasks from the owner's lists or this band's lists.
-func CalendarFeedsTableGetTasks(ctx context.Context, feed CalendarFeed) ([]models.ToDoItem, error) {
-	rows, err := database.DB.QueryContext(ctx, `
+func (s *Service) CalendarFeedsTableGetTasks(ctx context.Context, feed CalendarFeed) ([]models.ToDoItem, error) {
+	rows, err := s.db.QueryContext(ctx, `
 		SELECT i.item_id, i.name, i.due_date, i.due_time, i.due_timezone,
 			i.created_at, i.updated_at
 		FROM todo_items i
@@ -116,7 +115,7 @@ func CalendarFeedsTableGetTasks(ctx context.Context, feed CalendarFeed) ([]model
 	return tasks, rows.Err()
 }
 
-func EventsTableGetAllCalendarEventsByBandIDAndUserID(bandID, userID string) ([]models.Event, error) {
+func (s *Service) EventsTableGetAllCalendarEventsByBandIDAndUserID(bandID, userID string) ([]models.Event, error) {
 
 	query := `
 		SELECT 
@@ -146,7 +145,7 @@ func EventsTableGetAllCalendarEventsByBandIDAndUserID(bandID, userID string) ([]
 		)
 	`
 
-	rows, err := database.DB.Query(query, bandID, userID)
+	rows, err := s.db.Query(query, bandID, userID)
 	if err != nil {
 		return []models.Event{}, fmt.Errorf("EventsTableGetAllCalendarEventsByBandIDAndUserID - query:  %w", err)
 	}
