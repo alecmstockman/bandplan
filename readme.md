@@ -10,8 +10,10 @@ As a musician, I built BandPlan to solve a problem I experienced firsthand: band
 
 [Open BandPlan](https://app.bandplan.app/)
 
+<img width="80%" alt="BandPlan-Show-Home-Crimson" src="https://github.com/user-attachments/assets/920ab7ee-7ee8-4667-bab0-4d53c0a9d1c8" />
 
-<img width="80%" alt="IMG_8709" src="https://github.com/user-attachments/assets/f5818393-2a98-4b01-a2b5-85cb5fa3954c" />
+<img width="80%" alt="BandPlan-Calendar-Events-Setlist" src="https://github.com/user-attachments/assets/741a6ee9-56be-40c1-94f4-815dbeb176d3" />
+
 
 
 ## Features
