@@ -33,7 +33,7 @@ func TestAuthenticatedUserAndBandSetsMissingSessionBand(t *testing.T) {
 
 	mock.ExpectQuery(`FROM sessions s`).
 		WithArgs(tokenHash).
-		WillReturnRows(authUserAndBandRows(userID, false, ""))
+		WillReturnRows(authUserAndBandRows("", userID, false))
 
 	mock.ExpectQuery(`FROM bands`).
 		WithArgs(userID).
@@ -44,7 +44,7 @@ func TestAuthenticatedUserAndBandSetsMissingSessionBand(t *testing.T) {
 
 	mock.ExpectQuery(`FROM sessions s`).
 		WithArgs(tokenHash).
-		WillReturnRows(authUserAndBandRows(userID, true, bandID))
+		WillReturnRows(authUserAndBandRows(bandID, userID, true))
 
 	request := httptest.NewRequest("GET", "/", nil)
 	request.AddCookie(&http.Cookie{Name: "session_token", Value: token})
@@ -67,7 +67,7 @@ func TestAuthenticatedUserAndBandSetsMissingSessionBand(t *testing.T) {
 	}
 }
 
-func authUserAndBandRows(userID string, editBand bool, bandID string) *sqlmock.Rows {
+func authUserAndBandRows(bandID, userID string, editBand bool) *sqlmock.Rows {
 	now := time.Now()
 	columns := []string{
 		"id", "user_id", "name", "first_name", "last_name", "display_name",

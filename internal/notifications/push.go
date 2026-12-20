@@ -19,15 +19,15 @@ import (
 	"github.com/SherClockHolmes/webpush-go"
 )
 
-func (s *Service) SendPushToUser(ctx context.Context, userID string, pushType models.PushNotifType, itemID, bandID string) error {
-	return s.SendPushToUserWithBody(ctx, userID, pushType, itemID, bandID, "")
+func (s *Service) SendPushToUser(ctx context.Context, bandID, userID string, pushType models.PushNotifType, itemID string) error {
+	return s.SendPushToUserWithBody(ctx, bandID, userID, pushType, itemID, "")
 }
 
-func (s *Service) SendPushToUserWithBody(ctx context.Context, userID string, pushType models.PushNotifType, itemID, bandID, message string) error {
-	return s.SendPushToUserWithContent(ctx, userID, pushType, itemID, bandID, "", message)
+func (s *Service) SendPushToUserWithBody(ctx context.Context, bandID, userID string, pushType models.PushNotifType, itemID, message string) error {
+	return s.SendPushToUserWithContent(ctx, bandID, userID, pushType, itemID, "", message)
 }
 
-func (s *Service) SendPushToUserWithContent(ctx context.Context, userID string, pushType models.PushNotifType, itemID, bandID, title, message string) error {
+func (s *Service) SendPushToUserWithContent(ctx context.Context, bandID, userID string, pushType models.PushNotifType, itemID, title, message string) error {
 	if !database.UserNotificationsAllow(ctx, userID, "push") {
 		slog.Info("push skipped", "user_id", userID, "reason", "preferences_disabled_or_unavailable")
 		return nil

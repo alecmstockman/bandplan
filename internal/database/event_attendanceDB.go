@@ -170,7 +170,7 @@ func EventAttendanceGetByEventID(ctx context.Context, eventID, bandID string) ([
 	return attendance, nil
 }
 
-func EventAttendanceUpdateStatus(ctx context.Context, eventID, userID, bandID string, status models.EventAttendanceStatus) (bool, bool, error) {
+func EventAttendanceUpdateStatus(ctx context.Context, eventID, bandID, userID string, status models.EventAttendanceStatus) (bool, bool, error) {
 	query := `
 		UPDATE event_attendance ea
 		SET

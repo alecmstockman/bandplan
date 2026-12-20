@@ -67,7 +67,7 @@ type Client struct {
 	chatIDs          map[string]bool
 	pushEndpoint     string
 	connectionID     string
-	sendPush         func(context.Context, string, models.PushNotifType, string, string, string, string) error
+	sendPush         func(context.Context, string, string, models.PushNotifType, string, string, string) error
 }
 
 func NewClient(
@@ -193,8 +193,8 @@ func (c *Client) ReadPump(ctx context.Context) {
 
 		isMember, err := database.ChatMembersTableUserIsMemberOfBand(
 			incoming.ChatID,
-			c.userID,
 			c.bandID,
+			c.userID,
 		)
 		if err != nil {
 			slog.Error(
@@ -350,10 +350,10 @@ func (c *Client) createChatNotifications(ctx context.Context, incoming IncomingM
 				logger.Info("chat push dispatch started", "recipient_id", userID)
 				if err := c.sendPush(
 					pushCtx,
+					c.bandID,
 					userID,
 					models.PushChatMessage,
 					incoming.ChatID,
-					c.bandID,
 					pushTitle,
 					incoming.Body,
 				); err != nil {

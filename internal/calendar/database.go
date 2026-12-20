@@ -6,7 +6,7 @@ import (
 	"fmt"
 )
 
-func (s *Service) CalendarFeedsTableCreateFeed(ctx context.Context, calendarFeedID, userID, bandID, tokenHash string, filters CalendarFeedFilters) error {
+func (s *Service) CalendarFeedsTableCreateFeed(ctx context.Context, calendarFeedID, bandID, userID, tokenHash string, filters CalendarFeedFilters) error {
 	query := `
 		INSERT INTO calendar_feeds (
 			calendar_feed_id,

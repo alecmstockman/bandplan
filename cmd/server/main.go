@@ -21,7 +21,6 @@ import (
 	"bandplan/internal/notifications"
 	"bandplan/internal/pages"
 	"bandplan/internal/profile"
-	"bandplan/internal/promotion"
 	"bandplan/internal/realtime"
 	"bandplan/internal/registration"
 	"bandplan/internal/reminders"
@@ -460,10 +459,6 @@ func main() {
 	)))
 	mux.Handle("GET /calendar/feed/{token}", calendarFeed)
 	mux.Handle("GET /calendar/feeds/{token}", calendarFeed)
-
-	promotionService := promotion.NewService()
-	promotionHandler := promotion.NewHandler(tmpl, promotionService)
-	handleAuth(mux, "GET /promotion", promotionHandler.Page)
 
 	handleAuth(mux, "GET /files", filesHandler.List)
 	handleAuth(mux, "GET /files/view", filesHandler.Page)

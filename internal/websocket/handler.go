@@ -36,8 +36,8 @@ func (h *Handler) Chat(w http.ResponseWriter, r *http.Request) {
 	}
 
 	userChatIDs, err := database.ChatMembersTableGetChatIDsByUserID(
-		authCtx.User.UserID,
 		authCtx.CurrentBand.BandID,
+		authCtx.User.UserID,
 	)
 	if err != nil {
 		slog.Error(

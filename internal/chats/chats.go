@@ -31,7 +31,7 @@ func (h *Handler) ChatsPage(w http.ResponseWriter, r *http.Request) {
 	user := auth.User
 	band := auth.CurrentBand
 
-	chatPreviews, err := database.ChatsTableGetChatPreviewsByUserID(user.UserID, band.BandID)
+	chatPreviews, err := database.ChatsTableGetChatPreviewsByUserID(band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load user chats", "request_id",
@@ -69,7 +69,7 @@ func (h *Handler) ChatsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), user.UserID, band.BandID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), band.BandID, user.UserID)
 	if err != nil {
 		return
 	}
@@ -260,7 +260,7 @@ func (h *Handler) CreatePage(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), user.UserID, band.BandID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), band.BandID, user.UserID)
 	if err != nil {
 		return
 	}

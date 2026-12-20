@@ -153,9 +153,9 @@ func TransitionsTableCreateAndAttachTransition(transition models.Transition, set
 		tx,
 		models.SetlistItemTransition,
 		newTransition.TransitionID,
+		bandID,
 		userID,
 		setlistID,
-		bandID,
 	); err != nil {
 		return models.Transition{}, err
 	}

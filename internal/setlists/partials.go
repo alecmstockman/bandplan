@@ -6,6 +6,7 @@ import (
 	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
 	"bandplan/internal/models"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -33,7 +34,7 @@ func (h *Handler) SetlistSongs(w http.ResponseWriter, r *http.Request) {
 	band := authCtx.CurrentBand
 	setlistID := r.URL.Query().Get("setlist-id")
 
-	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, user.UserID, band.BandID)
+	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load setlist", "request_id",
@@ -79,7 +80,7 @@ func (h *Handler) SetlistTransition(w http.ResponseWriter, r *http.Request) {
 	band := authCtx.CurrentBand
 	setlistID := r.URL.Query().Get("setlist-id")
 
-	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, user.UserID, band.BandID)
+	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load setlist", "request_id",
@@ -125,7 +126,7 @@ func (h *Handler) SetlistBreaks(w http.ResponseWriter, r *http.Request) {
 	band := authCtx.CurrentBand
 	setlistID := r.URL.Query().Get("setlist-id")
 
-	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, user.UserID, band.BandID)
+	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load setlist", "request_id",
@@ -172,7 +173,7 @@ func (h *Handler) SetlistItems(w http.ResponseWriter, r *http.Request) {
 	band := authCtx.CurrentBand
 	setlistID := r.URL.Query().Get("setlist-id")
 
-	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, user.UserID, band.BandID)
+	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load setlist", "request_id",
@@ -218,7 +219,7 @@ func (h *Handler) ItemsCount(w http.ResponseWriter, r *http.Request) {
 	band := authCtx.CurrentBand
 	setlistID := r.URL.Query().Get("setlist-id")
 
-	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, user.UserID, band.BandID)
+	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load setlist", "request_id",
@@ -264,7 +265,7 @@ func (h *Handler) SongsTime(w http.ResponseWriter, r *http.Request) {
 	band := authCtx.CurrentBand
 	setlistID := r.URL.Query().Get("setlist-id")
 
-	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, user.UserID, band.BandID)
+	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load setlist", "request_id",
@@ -310,7 +311,7 @@ func (h *Handler) TransitionsTime(w http.ResponseWriter, r *http.Request) {
 	band := authCtx.CurrentBand
 	setlistID := r.URL.Query().Get("setlist-id")
 
-	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, user.UserID, band.BandID)
+	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load setlist", "request_id",
@@ -356,7 +357,7 @@ func (h *Handler) BreaksTime(w http.ResponseWriter, r *http.Request) {
 	band := authCtx.CurrentBand
 	setlistID := r.URL.Query().Get("setlist-id")
 
-	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, user.UserID, band.BandID)
+	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load setlist", "request_id",
@@ -403,7 +404,7 @@ func (h *Handler) ItemsTime(w http.ResponseWriter, r *http.Request) {
 	band := authCtx.CurrentBand
 	setlistID := r.URL.Query().Get("setlist-id")
 
-	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, user.UserID, band.BandID)
+	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load setlist", "request_id",
@@ -449,7 +450,7 @@ func (h *Handler) Notes(w http.ResponseWriter, r *http.Request) {
 	band := authCtx.CurrentBand
 	setlistID := r.URL.Query().Get("setlist-id")
 
-	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, user.UserID, band.BandID)
+	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load setlist", "request_id",
@@ -501,7 +502,7 @@ func (h *Handler) NotesEdit(w http.ResponseWriter, r *http.Request) {
 	band := authCtx.CurrentBand
 	setlistID := r.URL.Query().Get("setlist-id")
 
-	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, user.UserID, band.BandID)
+	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load setlist", "request_id",
@@ -595,8 +596,8 @@ func (h *Handler) InfoNotesEdit(w http.ResponseWriter, r *http.Request) {
 	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(
 		r.Context(),
 		setlistID,
-		authCtx.User.UserID,
 		authCtx.CurrentBand.BandID,
+		authCtx.User.UserID,
 	)
 	if err != nil {
 		http.Error(w, "Unable to load setlist", http.StatusNotFound)
@@ -652,8 +653,8 @@ func (h *Handler) InfoNotesSave(w http.ResponseWriter, r *http.Request) {
 	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(
 		r.Context(),
 		setlistID,
-		authCtx.User.UserID,
 		authCtx.CurrentBand.BandID,
+		authCtx.User.UserID,
 	)
 	if err != nil {
 		http.Error(w, "Unable to load setlist", http.StatusNotFound)
@@ -1017,63 +1018,36 @@ func (h *Handler) ShareEmailOptions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(
-		r.Context(),
-		r.URL.Query().Get("setlist-id"),
-		authCtx.User.UserID,
-		authCtx.CurrentBand.BandID,
-	)
+	setlistID := r.URL.Query().Get("setlist-id")
+	bandID := authCtx.CurrentBand.BandID
+	data, err := loadSetlistShareEmailOptions(r.Context(), setlistID, bandID, authCtx.User.UserID)
 	if err != nil {
 		slog.Error(
-			"unable to load setlist for sharing", "request_id",
-			requestlog.GetRequestID(r.Context()),
-			"setlist_id", r.URL.Query().Get("setlist-id"),
-			"error", err,
-		)
-		http.Error(w, "Unable to get setlist", http.StatusInternalServerError)
-		return
-	}
-
-	band, err := database.BandsTableGetBandByBandID(authCtx.CurrentBand.BandID)
-	if err != nil {
-		slog.Error(
-			"unable to load band for setlist email options",
+			"unable to load setlist email options",
 			"request_id", requestlog.GetRequestID(r.Context()),
-			"band_id", authCtx.CurrentBand.BandID,
+			"setlist_id", setlistID,
+			"band_id", bandID,
 			"error", err,
 		)
-		http.Error(w, "Unable to load band", http.StatusInternalServerError)
+		message := "Unable to get setlist"
+		switch {
+		case errors.Is(err, errLoadSetlistBand):
+			message = "Unable to load band"
+		case errors.Is(err, errLoadSetlistMembers):
+			message = "Unable to get band members"
+		}
+		http.Error(w, message, http.StatusInternalServerError)
 		return
 	}
 
-	members, err := database.BandMembersGetMemberNameAndID(
-		authCtx.User.UserID,
-		authCtx.CurrentBand.BandID,
-	)
-	if err != nil {
-		slog.Error(
-			"unable to load band members", "request_id",
-			requestlog.GetRequestID(r.Context()),
-			"band_id", authCtx.CurrentBand.BandID,
-			"error", err,
-		)
-		http.Error(w, "Unable to get band members", http.StatusInternalServerError)
-		return
-	}
-
-	data := models.SetlistPage{
-		CSRFToken: csrf.Token(r),
-		User:      authCtx.User,
-		Band:      band,
-		Members:   members,
-		Setlist:   setlist,
-	}
+	data.CSRFToken = csrf.Token(r)
+	data.User = authCtx.User
 
 	if err := h.tmpl.ExecuteTemplate(w, "setlist_share_email_options", data); err != nil {
 		slog.Error(
 			"unable to render setlist_share_email_options", "request_id",
 			requestlog.GetRequestID(r.Context()),
-			"setlist_id", setlist.SetlistID,
+			"setlist_id", data.Setlist.SetlistID,
 			"error", err,
 		)
 		http.Error(w, "Unable to load email options", http.StatusInternalServerError)
@@ -1120,7 +1094,7 @@ func (h *Handler) ShareEmail(w http.ResponseWriter, r *http.Request) {
 
 	setlistID := r.FormValue("setlist-id")
 
-	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, user.UserID, bandDB.BandID)
+	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, bandDB.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load setlist",

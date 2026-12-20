@@ -571,3 +571,60 @@ func (h *Handler) TransitionUpdate(w http.ResponseWriter, r *http.Request) {
 	redirectURL := "/transition?transition-id=" + url.QueryEscape(transitionID)
 	http.Redirect(w, r, redirectURL, http.StatusSeeOther)
 }
+
+func (h *Handler) RemoveTransition(w http.ResponseWriter, r *http.Request) {
+
+	authCtx, err := auth.FromContext(r.Context())
+	if err != nil {
+		slog.Error(
+			"unable to load auth context",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+
+	if !authCtx.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
+	setlistID := r.FormValue("setlist-id")
+	transitionID := r.FormValue("transition-id")
+
+	position, err := strconv.Atoi(r.FormValue("position"))
+	if err != nil {
+		slog.Warn("invalid transition position", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "transition_id", transitionID, "error", err)
+		return
+	}
+
+	if setlistID == "" || transitionID == "" {
+		slog.Warn("missing setlist or transition ID", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "transition_id", transitionID)
+		return
+	}
+
+	err = SetlistItemsTableDeleteTransition(
+		transitionID,
+		position,
+		setlistID,
+		authCtx.CurrentBand.BandID,
+		authCtx.User.UserID,
+	)
+	if err != nil {
+		slog.Error(
+			"unable to remove transition from setlist", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"setlist_id", setlistID,
+			"transition_id", transitionID,
+			"error", err,
+		)
+		http.Error(w, "Unable to delete transition from setlist", http.StatusInternalServerError)
+		return
+	}
+
+	redirectURL := "/setlist?setlist-id=" + setlistID
+	w.Header().Set("HX-Redirect", redirectURL)
+	w.WriteHeader(http.StatusOK)
+	return
+}

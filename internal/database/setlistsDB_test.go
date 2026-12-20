@@ -129,7 +129,7 @@ func TestSetlistExportLoadsLiveSongDetailsAndTuning(t *testing.T) {
 		sqlmock.NewRows([]string{"id", "setlist_id", "item_id", "item_type", "position", "pause_after_seconds", "created_at", "created_by", "updated_at", "updated_by", "joined_item_id", "item_title", "length_seconds", "artwork_path", "bpm", "musical_key", "tuning"}).
 			AddRow("one", "set", "song", "song", 1, 0, now, "user", now, "user", "song", "Promises", 208, "", 128, "A minor", "Drop D").
 			AddRow("two", "set", "transition", "transition", 2, 0, now, "user", now, "user", "transition", "Intro", 30, "", 110, "E minor", "Standard"))
-	setlist, err := SetlistsTableGetSetlistByIDAndUserID(context.Background(), "set", "user", "band")
+	setlist, err := SetlistsTableGetSetlistByIDAndUserID(context.Background(), "set", "band", "user")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-func notificationDestination(notif models.Notification, userID, bandID string) (string, error) {
+func notificationDestination(notif models.Notification, bandID, userID string) (string, error) {
 	itemID := url.QueryEscape(notif.ItemID)
 	switch notif.Type {
 	case models.NotificationSongCreated, models.NotificationSongImported:
@@ -22,7 +22,7 @@ func notificationDestination(notif models.Notification, userID, bandID string) (
 			notif.ParentID == nil || strings.TrimSpace(*notif.ParentID) == "" {
 			return "/todos", nil
 		}
-		_, err := database.TodoListsTableGetListByID(*notif.ParentID, userID, bandID)
+		_, err := database.TodoListsTableGetListByID(*notif.ParentID, bandID, userID)
 		if errors.Is(err, database.ErrTodoListNotFound) {
 			return "/todos", nil
 		}

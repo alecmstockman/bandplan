@@ -537,7 +537,7 @@ func syncEventRecurrence(db eventQueryRower, event models.Event) error {
 	return nil
 }
 
-func EventsTableDeleteEvent(eventID, userID, bandID string) error {
+func EventsTableDeleteEvent(eventID, bandID, userID string) error {
 
 	query := `
 		DELETE 
@@ -559,7 +559,7 @@ func EventsTableDeleteEvent(eventID, userID, bandID string) error {
 	return nil
 }
 
-func EventsTableDeleteEventSeriesFuture(eventID, userID, bandID string) error {
+func EventsTableDeleteEventSeriesFuture(eventID, bandID, userID string) error {
 
 	query := `
 		WITH target_event AS (
@@ -593,7 +593,7 @@ func EventsTableDeleteEventSeriesFuture(eventID, userID, bandID string) error {
 	return nil
 }
 
-func EventsTableDeleteEventSeriesAll(eventID, userID, bandID string) error {
+func EventsTableDeleteEventSeriesAll(eventID, bandID, userID string) error {
 
 	query := `
 		WITH target_series AS (
@@ -783,7 +783,7 @@ func EventsTableGetAllEventsByBandIDAndUserID(bandID, userID string) ([]models.E
 	return events, nil
 }
 
-func EventsTableGetEventNameAndID(userID, bandID string) ([]models.Event, error) {
+func EventsTableGetEventNameAndID(bandID, userID string) ([]models.Event, error) {
 	query := `
 		SELECT
 			event_id,

@@ -82,7 +82,7 @@
     min-height: 48px;
     flex-shrink: 0;
     align-items: center;
-    gap: 8px;
+    gap: 4px;
 }
 
 #calendar .fc-header-toolbar .fc-toolbar-chunk:first-child {

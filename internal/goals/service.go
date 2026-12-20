@@ -14,7 +14,7 @@ func NewService() *Service {
 }
 
 func (s *Service) Page(ctx context.Context, user models.User, band models.Band) (models.MenuPageData, error) {
-	notifications, err := database.NotifTableGetNotificationsByUserID(ctx, user.UserID, band.BandID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(ctx, band.BandID, user.UserID)
 	if err != nil {
 		return models.MenuPageData{}, fmt.Errorf("load notifications: %w", err)
 	}

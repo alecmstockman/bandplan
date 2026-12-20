@@ -29,7 +29,7 @@ func (s *Service) Page(ctx context.Context, user models.User, band models.Band) 
 	group, groupCTX := errgroup.WithContext(ctx)
 
 	group.Go(func() error {
-		result, err := database.ChatsTableGetThreeRecentChats(groupCTX, user.UserID, band.BandID)
+		result, err := database.ChatsTableGetThreeRecentChats(groupCTX, band.BandID, user.UserID)
 		if err != nil {
 			return fmt.Errorf("load recent chats: %w", err)
 		}
@@ -49,7 +49,7 @@ func (s *Service) Page(ctx context.Context, user models.User, band models.Band) 
 	})
 
 	group.Go(func() error {
-		result, err := database.TodoItemsTableGetNextItemsByUser(groupCTX, user.UserID, band.BandID)
+		result, err := database.TodoItemsTableGetNextItemsByUser(groupCTX, band.BandID, user.UserID)
 		if err != nil {
 			return fmt.Errorf("load next tasks: %w", err)
 		}
@@ -59,7 +59,7 @@ func (s *Service) Page(ctx context.Context, user models.User, band models.Band) 
 	})
 
 	group.Go(func() error {
-		result, err := database.NotifTableGetNotificationsByUserID(groupCTX, user.UserID, band.BandID)
+		result, err := database.NotifTableGetNotificationsByUserID(groupCTX, band.BandID, user.UserID)
 		if err != nil {
 			return fmt.Errorf("load notifications: %w", err)
 		}

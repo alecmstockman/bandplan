@@ -75,7 +75,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), user.UserID, band.BandID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), band.BandID, user.UserID)
 	if err != nil {
 		return
 	}
@@ -148,7 +148,7 @@ func (h *Handler) MessageReaction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err = database.MessageReactionsTableAddReaction(messageID, user.UserID, band.BandID, reaction)
+	_, err = database.MessageReactionsTableAddReaction(messageID, band.BandID, user.UserID, reaction)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			http.NotFound(w, r)
@@ -164,7 +164,7 @@ func (h *Handler) MessageReaction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	reactions, err := database.MessageReactionsTableGetReactionsByMessageID(messageID, user.UserID, band.BandID)
+	reactions, err := database.MessageReactionsTableGetReactionsByMessageID(messageID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load message reactions", "request_id",

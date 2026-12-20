@@ -15,7 +15,6 @@ import (
 	"log/slog"
 	"mime"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 
@@ -35,54 +34,29 @@ func (h *Handler) SetlistsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user := authCtx.User
-	band := authCtx.CurrentBand
-
-	setlistSummaries, err := database.SetlistsTableGetSetlistSummariesByBandIDAndUserID(band.BandID, user.UserID)
+	data, err := loadSetlistsPage(r.Context(), authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		slog.Error(
-			"unable to load setlist summaries", "request_id",
-			requestlog.GetRequestID(r.Context()),
-			"band_id", band.BandID,
-			"user_id", user.UserID,
-			"error", err,
-		)
-		http.Error(w, "Unable to get setlist summaries", http.StatusInternalServerError)
-		return
-	}
-
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), user.UserID, band.BandID)
-	if err != nil {
-		slog.Error(
-			"unable to load notifications",
+			"unable to load setlists page",
 			"request_id", requestlog.GetRequestID(r.Context()),
+			"user_id", authCtx.User.UserID,
+			"band_id", authCtx.CurrentBand.BandID,
 			"error", err,
 		)
-		http.Error(w, "Unable to load notifications", http.StatusInternalServerError)
+		message := "Unable to load setlists"
+		switch {
+		case errors.Is(err, errLoadNotifications):
+			message = "Unable to load notifications"
+		case errors.Is(err, errLoadPrimarySetlist):
+			message = "Unable to load primary setlist"
+		}
+		http.Error(w, message, http.StatusInternalServerError)
 		return
 	}
 
-	primarySetlist, err := database.SetlistsTableGetPrimarySetlistByIDAndUserID(user.UserID, band.BandID)
-	if errors.Is(err, sql.ErrNoRows) {
-		primarySetlist = models.Setlist{}
-	} else if err != nil {
-		slog.Error(
-			"unable to load primary setlist",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "Unable to load primary setlist", http.StatusInternalServerError)
-		return
-	}
-
-	data := models.SetlistData{
-		CSRFToken:      csrf.Token(r),
-		User:           user,
-		Band:           band,
-		PrimarySetlist: primarySetlist,
-		Setlists:       setlistSummaries,
-		Notifications:  notifications,
-	}
+	data.CSRFToken = csrf.Token(r)
+	data.User = authCtx.User
+	data.Band = authCtx.CurrentBand
 
 	var response bytes.Buffer
 	err = h.tmpl.ExecuteTemplate(&response, "setlists.html", data)
@@ -123,24 +97,15 @@ func (h *Handler) SetlistsAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user := authCtx.User
-	band := authCtx.CurrentBand
-
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), user.UserID, band.BandID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
-		slog.Error(
-			"unable to load notifications",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "Unable to load notifications", http.StatusInternalServerError)
 		return
 	}
 
 	data := models.SongDownloadData{
 		CSRFToken:     csrf.Token(r),
-		User:          user,
-		Band:          band,
+		User:          authCtx.User,
+		Band:          authCtx.CurrentBand,
 		Notifications: notifications,
 	}
 
@@ -153,8 +118,6 @@ func (h *Handler) SetlistsAdd(w http.ResponseWriter, r *http.Request) {
 		)
 		http.Redirect(w, r, "/setlists", http.StatusSeeOther)
 	}
-
-	return
 }
 
 func (h *Handler) SetlistTempArt(w http.ResponseWriter, r *http.Request) {
@@ -307,7 +270,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		TempArtID: r.FormValue("temporary-artwork-id"),
 	}
 
-	setlist, err := h.service.SetlistCreate(r.Context(), authCtx.User, authCtx.CurrentBand, input)
+	_, err = h.service.SetlistCreate(r.Context(), user, band, input)
 	if err != nil {
 		slog.Error(
 			"unable to create setlist", "request_id",
@@ -317,38 +280,6 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		)
 		http.Error(w, "Unable to create setlist", http.StatusInternalServerError)
 		return
-	}
-
-	slog.Info("created setlist", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlist.SetlistID, "band_id", band.BandID, "user_id", user.UserID)
-
-	parentType := "setlist"
-
-	notification := models.Notification{
-		BandID:     &band.BandID,
-		UserID:     user.UserID,
-		Type:       models.NotificationSetlistCreated,
-		ItemID:     setlist.SetlistID,
-		Body:       models.NotifBodySetlistCreated,
-		ParentID:   &setlist.SetlistID,
-		ParentType: &parentType,
-		ParentName: setlist.Name,
-		CreatedBy:  user.UserID,
-	}
-
-	recipientIDs, err := h.service.notifications.CreateBandNotification(r.Context(), notification)
-	if err != nil {
-		slog.Error(
-			"unable to create notification",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"type", notification.Type,
-			"error", err,
-		)
-	}
-
-	for _, recipientID := range recipientIDs {
-		if h.service.hub != nil {
-			h.service.hub.PublishNotification(band.BandID, recipientID)
-		}
 	}
 
 	w.Header().Set("HX-Redirect", "/setlists")
@@ -382,40 +313,30 @@ func (h *Handler) Edit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, user.UserID, band.BandID)
+	data, err := loadSetlistEditPage(r.Context(), setlistID, band.BandID, user.UserID)
 	if err != nil {
+		if errors.Is(err, errSetlistBand) {
+			http.Error(w, "Setlist does not belong to the current band", http.StatusForbidden)
+			return
+		}
+
 		slog.Error(
-			"unable to load setlist for editing", "request_id",
-			requestlog.GetRequestID(r.Context()),
+			"unable to load setlist edit page",
+			"request_id", requestlog.GetRequestID(r.Context()),
 			"setlist_id", setlistID,
 			"error", err,
 		)
-		http.Error(w, "Unable to load setlist", http.StatusNotFound)
-		return
-	}
-	if setlist.BandID != band.BandID {
-		http.Error(w, "Setlist does not belong to the current band", http.StatusForbidden)
-		return
-	}
-
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), user.UserID, band.BandID)
-	if err != nil {
-		slog.Error(
-			"unable to load notifications",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "Unable to load notifications", http.StatusInternalServerError)
+		if errors.Is(err, errLoadSetlist) {
+			http.Error(w, "Unable to load setlist", http.StatusNotFound)
+		} else {
+			http.Error(w, "Unable to load notifications", http.StatusInternalServerError)
+		}
 		return
 	}
 
-	data := models.SetlistPage{
-		CSRFToken:     csrf.Token(r),
-		User:          user,
-		Band:          band,
-		Setlist:       setlist,
-		Notifications: notifications,
-	}
+	data.CSRFToken = csrf.Token(r)
+	data.User = user
+	data.Band = band
 
 	err = h.tmpl.ExecuteTemplate(w, "setlist-edit.html", data)
 	if err != nil {
@@ -472,7 +393,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	existingSetlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, user.UserID, band.BandID)
+	existingSetlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load setlist for update", "request_id",
@@ -606,7 +527,7 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 
 	setlistID := r.FormValue("setlist-id")
 
-	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, user.UserID, band.BandID)
+	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, band.BandID, user.UserID)
 	if err != nil {
 		http.Error(w, "Setlist not found", http.StatusNotFound)
 		return
@@ -674,7 +595,7 @@ func (h *Handler) SongAdd(w http.ResponseWriter, r *http.Request) {
 
 	itemType := models.SetlistItemSong
 
-	item, err := SetlistItemsTableSaveItem(itemType, songID, user.UserID, setlistID, band.BandID)
+	item, err := SetlistItemsTableSaveItem(itemType, songID, band.BandID, user.UserID, setlistID)
 	if err != nil {
 		slog.Error(
 			"unable to add song to setlist", "request_id",
@@ -717,37 +638,25 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 	band := authCtx.CurrentBand
 	setlistID := r.URL.Query().Get("setlist-id")
 
-	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, user.UserID, band.BandID)
+	data, err := loadSetlistPage(r.Context(), setlistID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
-			"unable to load setlist", "request_id",
-			requestlog.GetRequestID(r.Context()),
+			"unable to load setlist page",
+			"request_id", requestlog.GetRequestID(r.Context()),
 			"setlist_id", setlistID,
-			"error", err,
-		)
-		return
-	}
-
-	members, err := database.BandMembersGetMemberNameAndID(user.UserID, band.BandID)
-	if err != nil {
-		slog.Error(
-			"unable to load band members", "request_id",
-			requestlog.GetRequestID(r.Context()),
 			"band_id", band.BandID,
 			"error", err,
 		)
-		http.Error(w, "Unable to get band members", http.StatusInternalServerError)
+		if errors.Is(err, errLoadSetlistMembers) {
+			http.Error(w, "Unable to get band members", http.StatusInternalServerError)
+		}
 		return
 	}
 
-	data := models.SetlistPage{
-		CSRFToken: csrf.Token(r),
-		User:      user,
-		Band:      band,
-		Members:   members,
-		Setlist:   setlist,
-		BackURL:   pages.InternalBackURL(r.URL.Query().Get("return"), "/setlists"),
-	}
+	data.CSRFToken = csrf.Token(r)
+	data.User = user
+	data.Band = band
+	data.BackURL = pages.InternalBackURL(r.URL.Query().Get("return"), "/setlists")
 
 	err = h.tmpl.ExecuteTemplate(w, "setlist.html", data)
 	if err != nil {
@@ -773,8 +682,8 @@ func (h *Handler) Info(w http.ResponseWriter, r *http.Request) {
 	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(
 		r.Context(),
 		r.URL.Query().Get("setlist-id"),
-		authCtx.User.UserID,
 		authCtx.CurrentBand.BandID,
+		authCtx.User.UserID,
 	)
 	if err != nil {
 		http.Error(w, "Unable to load setlist", http.StatusInternalServerError)
@@ -815,7 +724,7 @@ func (h *Handler) Reorder(w http.ResponseWriter, r *http.Request) {
 	band := authCtx.CurrentBand
 	setlistID := r.URL.Query().Get("setlist-id")
 
-	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, user.UserID, band.BandID)
+	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load setlist for reordering", "request_id",
@@ -946,113 +855,6 @@ func (h *Handler) RemoveSong(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
-func (h *Handler) RemoveTransition(w http.ResponseWriter, r *http.Request) {
-
-	authCtx, err := auth.FromContext(r.Context())
-	if err != nil {
-		slog.Error(
-			"unable to load auth context",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Redirect(w, r, "/", http.StatusSeeOther)
-		return
-	}
-
-	if !authCtx.User.Permissions.EditSetlists {
-		http.Error(w, "Forbidden", http.StatusForbidden)
-		return
-	}
-
-	setlistID := r.FormValue("setlist-id")
-	transitionID := r.FormValue("transition-id")
-
-	position, err := strconv.Atoi(r.FormValue("position"))
-	if err != nil {
-		slog.Warn("invalid transition position", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "transition_id", transitionID, "error", err)
-		return
-	}
-
-	if setlistID == "" || transitionID == "" {
-		slog.Warn("missing setlist or transition ID", "request_id", requestlog.GetRequestID(r.Context()), "setlist_id", setlistID, "transition_id", transitionID)
-		return
-	}
-
-	err = SetlistItemsTableDeleteTransition(
-		transitionID,
-		position,
-		setlistID,
-		authCtx.CurrentBand.BandID,
-		authCtx.User.UserID,
-	)
-	if err != nil {
-		slog.Error(
-			"unable to remove transition from setlist", "request_id",
-			requestlog.GetRequestID(r.Context()),
-			"setlist_id", setlistID,
-			"transition_id", transitionID,
-			"error", err,
-		)
-		http.Error(w, "Unable to delete transition from setlist", http.StatusInternalServerError)
-		return
-	}
-
-	redirectURL := "/setlist?setlist-id=" + setlistID
-	w.Header().Set("HX-Redirect", redirectURL)
-	w.WriteHeader(http.StatusOK)
-	return
-}
-
-func (h *Handler) RemoveBreak(w http.ResponseWriter, r *http.Request) {
-	authCtx, err := auth.FromContext(r.Context())
-	if err != nil {
-		slog.Error(
-			"unable to load auth context",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
-		return
-	}
-
-	if !authCtx.User.Permissions.EditSetlists {
-		http.Error(w, "Forbidden", http.StatusForbidden)
-		return
-	}
-
-	setlistID := strings.TrimSpace(r.FormValue("setlist-id"))
-	setlistItemID := strings.TrimSpace(r.FormValue("setlist-item-id"))
-	if setlistID == "" || setlistItemID == "" {
-		http.Error(w, "Invalid setlist break", http.StatusBadRequest)
-		return
-	}
-
-	err = SetlistItemsTableDeleteBreak(
-		setlistItemID,
-		setlistID,
-		authCtx.CurrentBand.BandID,
-		authCtx.User.UserID,
-	)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			http.NotFound(w, r)
-			return
-		}
-		slog.Error(
-			"unable to delete break from setlist",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"setlist_id", setlistID,
-			"setlist_item_id", setlistItemID,
-			"error", err,
-		)
-		http.Error(w, "Unable to delete break from setlist", http.StatusInternalServerError)
-		return
-	}
-
-	w.Header().Set("HX-Redirect", "/setlist?setlist-id="+url.QueryEscape(setlistID))
-	w.WriteHeader(http.StatusOK)
-}
-
 func (h *Handler) Duplicate(w http.ResponseWriter, r *http.Request) {
 	slog.Debug("HandlerSetlistDuplicate", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
 
@@ -1092,32 +894,24 @@ func (h *Handler) ExportPDF(w http.ResponseWriter, r *http.Request) {
 		Capo:        r.FormValue("capo") == "true",
 	}
 
-	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, user.UserID, band.BandID)
+	pdfBytes, setlistName, err := buildSetlistPDF(r.Context(), setlistID, band, user.UserID, options)
 	if err != nil {
 		slog.Error(
-			"unable to load selist",
+			"unable to export setlist PDF",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"path", r.URL.Path,
 			"error", err,
 		)
-		http.Error(w, "Unable to load setlist", http.StatusInternalServerError)
-		return
-	}
-
-	pdfBytes, err := generatePDF(band.Name, setlist, options)
-	if err != nil {
-		slog.Error(
-			"unable to generate pdf",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-		http.Error(w, "Could not generate PDF", http.StatusInternalServerError)
+		if errors.Is(err, errGenerateSetlistPDF) {
+			http.Error(w, "Could not generate PDF", http.StatusInternalServerError)
+		} else {
+			http.Error(w, "Unable to load setlist", http.StatusInternalServerError)
+		}
 		return
 	}
 
 	w.Header().Set("Content-Type", "application/pdf")
-	filename := "BandPlan: " + strings.NewReplacer("/", "-", `\`, "-").Replace(setlist.Name) + ".pdf"
+	filename := "BandPlan: " + strings.NewReplacer("/", "-", `\`, "-").Replace(setlistName) + ".pdf"
 	w.Header().Set(
 		"Content-Disposition",
 		mime.FormatMediaType("attachment", map[string]string{"filename": filename}),
@@ -1143,43 +937,33 @@ func (h *Handler) SongsAddPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user := authCtx.User
-	band := authCtx.CurrentBand
-
 	setlistID := r.URL.Query().Get("setlist-id")
 
-	songs, err := database.SongsTableGetAllSongsSummariesByBandID(r.Context(), band.BandID)
+	data, err := loadAddSongPage(r.Context(), setlistID, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		slog.Error(
-			"unable to load auth context",
+			"unable to load add songs page",
 			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "Unable to load songs", http.StatusInternalServerError)
-		return
-	}
-
-	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, user.UserID, band.BandID)
-	if err != nil {
-		slog.Error(
-			"unable to load setlist for adding songs", "request_id",
-			requestlog.GetRequestID(r.Context()),
+			"user_id", authCtx.User.UserID,
+			"band_id", authCtx.CurrentBand.BandID,
 			"setlist_id", setlistID,
 			"error", err,
 		)
+		switch {
+		case errors.Is(err, errLoadSetlist) && errors.Is(err, sql.ErrNoRows):
+			http.Error(w, "Setlist not found", http.StatusNotFound)
+		case errors.Is(err, errLoadSetlist):
+			http.Error(w, "Unable to load setlist", http.StatusInternalServerError)
+		default:
+			http.Error(w, "Unable to load songs", http.StatusInternalServerError)
+		}
 		return
 	}
 
-	backURL := "/setlist?setlist-id=" + setlist.SetlistID
-
-	data := models.SetlistSongsAddPage{
-		CSRFToken: csrf.Token(r),
-		User:      user,
-		Band:      band,
-		Songs:     songs,
-		Setlist:   setlist,
-		BackURL:   backURL,
-	}
+	data.CSRFToken = csrf.Token(r)
+	data.User = authCtx.User
+	data.Band = authCtx.CurrentBand
+	data.BackURL = "/setlist?setlist-id=" + data.Setlist.SetlistID
 
 	err = h.tmpl.ExecuteTemplate(w, "setlist-add-songs.html", data)
 	if err != nil {
@@ -1212,11 +996,6 @@ func (h *Handler) SongsAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user := authCtx.User
-	band := authCtx.CurrentBand
-
-	_, _ = user, band
-
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "Invalid form", http.StatusBadRequest)
 		return
@@ -1225,7 +1004,7 @@ func (h *Handler) SongsAdd(w http.ResponseWriter, r *http.Request) {
 	setlistID := r.FormValue("setlist-id")
 	songIDs := r.PostForm["song-ids"]
 
-	err = SetlistItemsTableAddSongItems(r.Context(), setlistID, songIDs, user.UserID, band.BandID)
+	err = SetlistItemsTableAddSongItems(r.Context(), setlistID, songIDs, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load add song items to setlist",

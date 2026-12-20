@@ -85,7 +85,7 @@ func SetlistsTableGetSetlistsByBandIDAndUserID(ctx context.Context, bandID strin
 	return setlists, nil
 }
 
-func SetlistsTableGetSetlistSummariesByBandIDAndUserID(bandID string, userID string) ([]models.SetlistSummary, error) {
+func SetlistsTableGetSetlistSummariesByBandIDAndUserID(ctx context.Context, bandID, userID string) ([]models.SetlistSummary, error) {
 
 	query := `
 		SELECT 
@@ -155,7 +155,8 @@ func SetlistsTableGetSetlistSummariesByBandIDAndUserID(bandID string, userID str
 			s.name ASC;
 	`
 
-	rows, err := DB.Query(
+	rows, err := DB.QueryContext(
+		ctx,
 		query,
 		bandID,
 		userID,
@@ -667,7 +668,7 @@ func SetlistsTableUpdateSetlist(setlist models.Setlist, userID string) (bool, er
 // 	return setlist, nil
 // }
 
-func SetlistsTableGetSetlistByIDAndUserID(ctx context.Context, setlistID string, userID, bandID string) (models.Setlist, error) {
+func SetlistsTableGetSetlistByIDAndUserID(ctx context.Context, setlistID string, bandID, userID string) (models.Setlist, error) {
 
 	setlistQuery := `
 		SELECT
@@ -869,7 +870,7 @@ func SetlistsTableGetSetlistByIDAndUserID(ctx context.Context, setlistID string,
 	return setlist, nil
 }
 
-func SetlistsTableGetPrimarySetlistByIDAndUserID(userID, bandID string) (models.Setlist, error) {
+func SetlistsTableGetPrimarySetlistByIDAndUserID(ctx context.Context, bandID, userID string) (models.Setlist, error) {
 
 	setlistQuery := `
 		SELECT
@@ -899,7 +900,7 @@ func SetlistsTableGetPrimarySetlistByIDAndUserID(userID, bandID string) (models.
 
 	setlist := models.Setlist{}
 
-	err := DB.QueryRow(setlistQuery, bandID, userID).Scan(
+	err := DB.QueryRowContext(ctx, setlistQuery, bandID, userID).Scan(
 		&setlist.ID,
 		&setlist.SetlistID,
 		&setlist.BandID,
@@ -945,7 +946,7 @@ func SetlistsTableGetPrimarySetlistByIDAndUserID(userID, bandID string) (models.
 		ORDER BY si.position
 	`
 
-	rows, err := DB.Query(itemQuery, setlist.SetlistID, bandID, userID)
+	rows, err := DB.QueryContext(ctx, itemQuery, setlist.SetlistID, bandID, userID)
 	if err != nil {
 		return models.Setlist{}, fmt.Errorf("SetlistsTableGetSetlistByIDAndUserID - query setlist items:  %w", err)
 	}
@@ -1026,7 +1027,7 @@ func SetlistsTableGetPrimarySetlistByIDAndUserID(userID, bandID string) (models.
 
 			song := models.Song{}
 
-			err := DB.QueryRow(songQuery, item.ItemID, bandID).Scan(
+			err := DB.QueryRowContext(ctx, songQuery, item.ItemID, bandID).Scan(
 				&song.ID,
 				&song.SongID,
 				&song.BandID,
@@ -1111,7 +1112,7 @@ func SetlistsTableGetPrimarySetlistByIDAndUserID(userID, bandID string) (models.
 			`
 			transition := models.Transition{}
 
-			err := DB.QueryRow(transitionQuery, item.ItemID, bandID).Scan(
+			err := DB.QueryRowContext(ctx, transitionQuery, item.ItemID, bandID).Scan(
 				&transition.ID,
 				&transition.TransitionID,
 				&transition.BandID,
@@ -1164,7 +1165,7 @@ func SetlistsTableGetPrimarySetlistByIDAndUserID(userID, bandID string) (models.
 					AND band_id = $2
 			`
 			breakItem := models.Break{}
-			err := DB.QueryRow(breakQuery, item.ItemID, bandID).Scan(
+			err := DB.QueryRowContext(ctx, breakQuery, item.ItemID, bandID).Scan(
 				&breakItem.ID,
 				&breakItem.BreakID,
 				&breakItem.BandID,

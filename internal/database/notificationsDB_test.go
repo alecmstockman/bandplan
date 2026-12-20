@@ -95,8 +95,8 @@ func TestNotifTableGetNotificationIDsByUserID(t *testing.T) {
 
 	notificationIDs, err := NotifTableGetNotificationIDsByUserID(
 		t.Context(),
-		"user-id",
 		"band-id",
+		"user-id",
 	)
 	if err != nil {
 		t.Fatalf("get notification IDs: %v", err)

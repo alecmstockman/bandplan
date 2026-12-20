@@ -36,7 +36,7 @@ func (h *Handler) EmailVerificationSent(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "Unable to load band", http.StatusInternalServerError)
 		return
 	}
-	member, err := database.BandMembersTableGetMemberByID(authCtx.User.UserID, band.BandID)
+	member, err := database.BandMembersTableGetMemberByID(band.BandID, authCtx.User.UserID)
 	if err != nil {
 		http.Error(w, "Unable to verify band access", http.StatusInternalServerError)
 		return
@@ -80,7 +80,7 @@ func (h *Handler) EmailVerificationResend(w http.ResponseWriter, r *http.Request
 		http.Error(w, "Unable to load band", http.StatusInternalServerError)
 		return
 	}
-	member, err := database.BandMembersTableGetMemberByID(authCtx.User.UserID, band.BandID)
+	member, err := database.BandMembersTableGetMemberByID(band.BandID, authCtx.User.UserID)
 	if err != nil {
 		http.Error(w, "Unable to verify band access", http.StatusInternalServerError)
 		return
@@ -195,7 +195,7 @@ func (h *Handler) ImageAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	member, err := database.BandMembersTableGetMemberByID(authCtx.User.UserID, band.BandID)
+	member, err := database.BandMembersTableGetMemberByID(band.BandID, authCtx.User.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load band admin status",

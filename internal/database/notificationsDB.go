@@ -242,7 +242,7 @@ func NotifTableCreateMemberNotifications(ctx context.Context, notif models.Notif
 	return userIDs, nil
 }
 
-func NotifTableGetNotificationsByUserID(ctx context.Context, userID, bandID string) ([]models.Notification, error) {
+func NotifTableGetNotificationsByUserID(ctx context.Context, bandID, userID string) ([]models.Notification, error) {
 
 	query := `
 		SELECT
@@ -325,7 +325,7 @@ func NotifTableGetNotificationsByUserID(ctx context.Context, userID, bandID stri
 	return notifications, nil
 }
 
-func NotifTableGetNotificationIDsByUserID(ctx context.Context, userID, bandID string) (map[string]bool, error) {
+func NotifTableGetNotificationIDsByUserID(ctx context.Context, bandID, userID string) (map[string]bool, error) {
 	query := `
 		SELECT notification_id
 		FROM notifications
@@ -358,7 +358,7 @@ func NotifTableGetNotificationIDsByUserID(ctx context.Context, userID, bandID st
 	return notificationIDs, nil
 }
 
-func NotifTableMarkNotifAsRead(ctx context.Context, userID, bandID, notifID string) (models.Notification, error) {
+func NotifTableMarkNotifAsRead(ctx context.Context, bandID, userID, notifID string) (models.Notification, error) {
 
 	readTime := time.Now()
 
@@ -406,7 +406,7 @@ func NotifTableMarkNotifAsRead(ctx context.Context, userID, bandID, notifID stri
 	return notif, nil
 }
 
-func NotifTableMarkAllAsRead(ctx context.Context, userID, bandID string) error {
+func NotifTableMarkAllAsRead(ctx context.Context, bandID, userID string) error {
 
 	query := `
 		UPDATE notifications

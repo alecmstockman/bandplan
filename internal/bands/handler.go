@@ -55,7 +55,7 @@ func (h *Handler) BandsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), authCtx.User.UserID, authCtx.CurrentBand.BandID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",
@@ -118,7 +118,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), authCtx.User.UserID, authCtx.CurrentBand.BandID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",
@@ -129,7 +129,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	member, err := database.BandMembersTableGetMemberByID(authCtx.User.UserID, band.BandID)
+	member, err := database.BandMembersTableGetMemberByID(band.BandID, authCtx.User.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load band admin status",
@@ -185,7 +185,7 @@ func (h *Handler) Switch(w http.ResponseWriter, r *http.Request) {
 	}
 
 	tokenHash := tokens.HashSessionToken(cookie.Value)
-	updated, err := database.SessionsTableSetCurrentBand(tokenHash, authCtx.User.UserID, bandID)
+	updated, err := database.SessionsTableSetCurrentBand(tokenHash, bandID, authCtx.User.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to switch current band",
@@ -334,7 +334,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tokenHash := tokens.HashSessionToken(cookie.Value)
-	updated, err := database.SessionsTableSetCurrentBand(tokenHash, authCtx.User.UserID, band.BandID)
+	updated, err := database.SessionsTableSetCurrentBand(tokenHash, band.BandID, authCtx.User.UserID)
 	if err != nil || !updated {
 		slog.Error(
 			"unable to select newly created band",
@@ -383,7 +383,7 @@ func (h *Handler) Edit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	member, err := database.BandMembersTableGetMemberByID(authCtx.User.UserID, band.BandID)
+	member, err := database.BandMembersTableGetMemberByID(band.BandID, authCtx.User.UserID)
 	if err != nil {
 		http.Error(w, "Unable to verify band access", http.StatusInternalServerError)
 		return
@@ -393,7 +393,7 @@ func (h *Handler) Edit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), authCtx.User.UserID, authCtx.CurrentBand.BandID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		http.Error(w, "Unable to load notifications", http.StatusInternalServerError)
 		return
@@ -456,7 +456,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	member, err := database.BandMembersTableGetMemberByID(authCtx.User.UserID, band.BandID)
+	member, err := database.BandMembersTableGetMemberByID(band.BandID, authCtx.User.UserID)
 	if err != nil {
 		http.Error(w, "Unable to verify band access", http.StatusInternalServerError)
 		return
@@ -564,7 +564,7 @@ func (h *Handler) RemoveMember(w http.ResponseWriter, r *http.Request) {
 
 	memberID := r.FormValue("member-id")
 
-	member, err := database.BandMembersTableGetMemberByID(memberID, authCtx.CurrentBand.BandID)
+	member, err := database.BandMembersTableGetMemberByID(authCtx.CurrentBand.BandID, memberID)
 	if errors.Is(err, sql.ErrNoRows) {
 		http.NotFound(w, r)
 		return
@@ -607,7 +607,7 @@ func (h *Handler) AddBandPage(w http.ResponseWriter, r *http.Request) {
 	user := authCtx.User
 	band := authCtx.CurrentBand
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), user.UserID, band.BandID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",

@@ -18,13 +18,13 @@ func NewService(pushPresence PushPresenceChecker) *Service {
 	return &Service{pushPresence: pushPresence}
 }
 
-func (s *Service) Open(ctx context.Context, userID, bandID, notificationID string) (string, error) {
-	notif, err := database.NotifTableMarkNotifAsRead(ctx, userID, bandID, notificationID)
+func (s *Service) Open(ctx context.Context, bandID, userID, notificationID string) (string, error) {
+	notif, err := database.NotifTableMarkNotifAsRead(ctx, bandID, userID, notificationID)
 	if err != nil {
 		return "", fmt.Errorf("mark notification as read: %w", err)
 	}
 
-	destination, err := notificationDestination(notif, userID, bandID)
+	destination, err := notificationDestination(notif, bandID, userID)
 	if err != nil {
 		return "", fmt.Errorf("resolve notification destination: %w", err)
 	}

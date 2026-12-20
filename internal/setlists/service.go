@@ -4,11 +4,13 @@ import (
 	"bandplan/internal/database"
 	"bandplan/internal/helpers"
 	"bandplan/internal/images"
+	requestlog "bandplan/internal/logging"
 	"bandplan/internal/models"
 	"bandplan/internal/notifications"
 	"bandplan/internal/realtime"
 	"context"
 	"log"
+	"log/slog"
 	"strings"
 
 	"github.com/google/uuid"
@@ -68,6 +70,36 @@ func (s Service) SetlistCreate(ctx context.Context, user models.User, band model
 	if err := database.SetlistsTableCreateSetlist(setlist); err != nil {
 		log.Printf("   Unable to create setlist %v in setlists table: %v\n", title, err)
 		return models.Setlist{}, err
+	}
+
+	slog.Info("created setlist", "request_id", requestlog.GetRequestID(ctx), "setlist_id", setlist.SetlistID, "band_id", band.BandID, "user_id", user.UserID)
+
+	parentType := "setlist"
+	notification := models.Notification{
+		BandID:     &band.BandID,
+		UserID:     user.UserID,
+		Type:       models.NotificationSetlistCreated,
+		ItemID:     setlist.SetlistID,
+		Body:       models.NotifBodySetlistCreated,
+		ParentID:   &setlist.SetlistID,
+		ParentType: &parentType,
+		ParentName: setlist.Name,
+		CreatedBy:  user.UserID,
+	}
+
+	recipientIDs, err := s.notifications.CreateBandNotification(ctx, notification)
+	if err != nil {
+		slog.Error(
+			"unable to create notification",
+			"request_id", requestlog.GetRequestID(ctx),
+			"type", notification.Type,
+			"error", err,
+		)
+	}
+	if s.hub != nil {
+		for _, recipientID := range recipientIDs {
+			s.hub.PublishNotification(band.BandID, recipientID)
+		}
 	}
 
 	return setlist, nil

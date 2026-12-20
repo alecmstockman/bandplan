@@ -36,7 +36,7 @@ func (h *Handler) ListsPage(w http.ResponseWriter, r *http.Request) {
 	user := authCtx.User
 	band := authCtx.CurrentBand
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), user.UserID, band.BandID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",
@@ -71,7 +71,7 @@ func (h *Handler) ListsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	lists, err := database.TodoListsTableGetListsByUserID(user.UserID, band.BandID)
+	lists, err := database.TodoListsTableGetListsByUserID(band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load user todo lists",
@@ -119,7 +119,7 @@ func (h *Handler) CreatePage(w http.ResponseWriter, r *http.Request) {
 	user := authCtx.User
 	band := authCtx.CurrentBand
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), user.UserID, band.BandID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",
@@ -130,7 +130,7 @@ func (h *Handler) CreatePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	songs, err := database.SongsTableGetSongNameAndID(user.UserID, band.BandID)
+	songs, err := database.SongsTableGetSongNameAndID(band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get song names and IDs",
@@ -150,7 +150,7 @@ func (h *Handler) CreatePage(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	events, err := database.EventsTableGetEventNameAndID(user.UserID, band.BandID)
+	events, err := database.EventsTableGetEventNameAndID(band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get event names and IDs",
@@ -160,7 +160,7 @@ func (h *Handler) CreatePage(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	members, err := database.BandMembersGetMemberNameAndID(user.UserID, band.BandID)
+	members, err := database.BandMembersGetMemberNameAndID(band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get band member names and IDs",
@@ -304,8 +304,8 @@ func (h *Handler) ListAdd(w http.ResponseWriter, r *http.Request) {
 	err = database.TodoListsTableCreateTodoList(
 		r.Context(),
 		newToDoList,
-		authCtx.User.UserID,
 		authCtx.CurrentBand.BandID,
+		authCtx.User.UserID,
 		assigneeIDs,
 	)
 	if errors.Is(err, database.ErrInvalidTodoListReferences) {
@@ -363,7 +363,7 @@ func (h *Handler) ListAdd(w http.ResponseWriter, r *http.Request) {
 				defer cancel()
 
 				for _, userID := range userIDs {
-					if err := h.service.notifications.SendPushToUser(ctx, userID, models.PushTodoAssigned, newToDoList.ToDoListID, band.BandID); err != nil {
+					if err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushTodoAssigned, newToDoList.ToDoListID); err != nil {
 						slog.Warn(
 							"unable to send to-do assignment push",
 							"user_id", userID,
@@ -398,7 +398,7 @@ func (h *Handler) ListAdd(w http.ResponseWriter, r *http.Request) {
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.service.notifications.SendPushToUser(ctx, userID, models.PushTodoAssigned, newToDoList.ToDoListID, band.BandID); err != nil {
+				if err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushTodoAssigned, newToDoList.ToDoListID); err != nil {
 					slog.Warn(
 						"unable to send to-do assignment push",
 						"user_id", userID,
@@ -430,7 +430,7 @@ func (h *Handler) ListEdit(w http.ResponseWriter, r *http.Request) {
 
 	user := authCtx.User
 	band := authCtx.CurrentBand
-	list, err := database.TodoListsTableGetListByID(listID, user.UserID, band.BandID)
+	list, err := database.TodoListsTableGetListByID(listID, band.BandID, user.UserID)
 	if errors.Is(err, database.ErrTodoListNotFound) {
 		http.NotFound(w, r)
 		return
@@ -452,7 +452,7 @@ func (h *Handler) ListEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), user.UserID, band.BandID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications", "request_id",
@@ -463,7 +463,7 @@ func (h *Handler) ListEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	songs, err := database.SongsTableGetSongNameAndID(user.UserID, band.BandID)
+	songs, err := database.SongsTableGetSongNameAndID(band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get song names and IDs", "request_id",
@@ -479,7 +479,7 @@ func (h *Handler) ListEdit(w http.ResponseWriter, r *http.Request) {
 			"error", err,
 		)
 	}
-	events, err := database.EventsTableGetEventNameAndID(user.UserID, band.BandID)
+	events, err := database.EventsTableGetEventNameAndID(band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get event names and IDs", "request_id",
@@ -487,7 +487,7 @@ func (h *Handler) ListEdit(w http.ResponseWriter, r *http.Request) {
 			"error", err,
 		)
 	}
-	members, err := database.BandMembersGetMemberNameAndID(user.UserID, band.BandID)
+	members, err := database.BandMembersGetMemberNameAndID(band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get band member names and IDs", "request_id",
@@ -551,8 +551,8 @@ func (h *Handler) Info(w http.ResponseWriter, r *http.Request) {
 
 	list, err := database.TodoListsTableGetListByID(
 		listID,
-		authCtx.User.UserID,
 		authCtx.CurrentBand.BandID,
+		authCtx.User.UserID,
 	)
 	if errors.Is(err, database.ErrTodoListNotFound) {
 		http.NotFound(w, r)
@@ -567,7 +567,7 @@ func (h *Handler) Info(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	songs, err := database.SongsTableGetSongNameAndID(authCtx.User.UserID, authCtx.CurrentBand.BandID)
+	songs, err := database.SongsTableGetSongNameAndID(authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		http.Error(w, "Unable to load song information", http.StatusInternalServerError)
 		return
@@ -577,12 +577,12 @@ func (h *Handler) Info(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to load setlist information", http.StatusInternalServerError)
 		return
 	}
-	events, err := database.EventsTableGetEventNameAndID(authCtx.User.UserID, authCtx.CurrentBand.BandID)
+	events, err := database.EventsTableGetEventNameAndID(authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		http.Error(w, "Unable to load event information", http.StatusInternalServerError)
 		return
 	}
-	members, err := database.BandMembersGetMemberNameAndID(authCtx.User.UserID, authCtx.CurrentBand.BandID)
+	members, err := database.BandMembersGetMemberNameAndID(authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		http.Error(w, "Unable to load member information", http.StatusInternalServerError)
 		return
@@ -598,8 +598,8 @@ func (h *Handler) Info(w http.ResponseWriter, r *http.Request) {
 	}
 	notifications, err := database.NotifTableGetNotificationsByUserID(
 		r.Context(),
-		authCtx.User.UserID,
 		authCtx.CurrentBand.BandID,
+		authCtx.User.UserID,
 	)
 	if err != nil {
 		http.Error(w, "Unable to load notifications", http.StatusInternalServerError)
@@ -725,8 +725,8 @@ func (h *Handler) ListUpdate(w http.ResponseWriter, r *http.Request) {
 
 	existingList, err := database.TodoListsTableGetListByID(
 		listID,
-		authCtx.User.UserID,
 		authCtx.CurrentBand.BandID,
+		authCtx.User.UserID,
 	)
 	if errors.Is(err, database.ErrTodoListNotFound) {
 		http.NotFound(w, r)
@@ -770,15 +770,15 @@ func (h *Handler) ListUpdate(w http.ResponseWriter, r *http.Request) {
 		err = database.TodoListsTableUpdatePrimaryUserTodoList(
 			r.Context(),
 			updatedList,
-			authCtx.User.UserID,
 			authCtx.CurrentBand.BandID,
+			authCtx.User.UserID,
 		)
 	} else {
 		err = database.TodoListsTableUpdateTodoList(
 			r.Context(),
 			updatedList,
-			authCtx.User.UserID,
 			authCtx.CurrentBand.BandID,
+			authCtx.User.UserID,
 			assigneeIDs,
 		)
 	}
@@ -856,7 +856,7 @@ func (h *Handler) ListUpdate(w http.ResponseWriter, r *http.Request) {
 				defer cancel()
 
 				for _, userID := range userIDs {
-					if err := h.service.notifications.SendPushToUser(ctx, userID, models.PushTodoAssigned, updatedList.ToDoListID, band.BandID); err != nil {
+					if err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushTodoAssigned, updatedList.ToDoListID); err != nil {
 						slog.Warn(
 							"unable to send to-do assignment push",
 							"user_id", userID,
@@ -891,7 +891,7 @@ func (h *Handler) ListUpdate(w http.ResponseWriter, r *http.Request) {
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.service.notifications.SendPushToUser(ctx, userID, models.PushTodoListUpdated, updatedList.ToDoListID, band.BandID); err != nil {
+				if err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushTodoListUpdated, updatedList.ToDoListID); err != nil {
 					slog.Warn(
 						"unable to send to-do assignment push",
 						"user_id", userID,
@@ -934,7 +934,7 @@ func (h *Handler) ListDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	list, err := database.TodoListsTableGetListByID(listID, authCtx.User.UserID, authCtx.CurrentBand.BandID)
+	list, err := database.TodoListsTableGetListByID(listID, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if errors.Is(err, database.ErrTodoListNotFound) {
 		http.NotFound(w, r)
 		return
@@ -950,8 +950,8 @@ func (h *Handler) ListDelete(w http.ResponseWriter, r *http.Request) {
 
 	err = database.TodoListsTableDeleteList(
 		listID,
-		authCtx.User.UserID,
 		authCtx.CurrentBand.BandID,
+		authCtx.User.UserID,
 	)
 	if errors.Is(err, database.ErrPrimaryTodoList) {
 		http.Error(w, "Primary to do lists cannot be deleted", http.StatusForbidden)
@@ -994,7 +994,7 @@ func (h *Handler) All(w http.ResponseWriter, r *http.Request) {
 
 	todoListID := r.URL.Query().Get("todo-id")
 
-	list, err := database.TodoListsTableGetListByID(todoListID, user.UserID, band.BandID)
+	list, err := database.TodoListsTableGetListByID(todoListID, band.BandID, user.UserID)
 	if errors.Is(err, database.ErrTodoListNotFound) {
 		http.NotFound(w, r)
 		return
@@ -1024,7 +1024,7 @@ func (h *Handler) All(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	songs, err := database.SongsTableGetSongNameAndID(user.UserID, band.BandID)
+	songs, err := database.SongsTableGetSongNameAndID(band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get song names and IDs",
@@ -1044,7 +1044,7 @@ func (h *Handler) All(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	events, err := database.EventsTableGetEventNameAndID(user.UserID, band.BandID)
+	events, err := database.EventsTableGetEventNameAndID(band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get event names and IDs",
@@ -1054,7 +1054,7 @@ func (h *Handler) All(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	members, err := database.BandMembersGetMemberNameAndID(user.UserID, band.BandID)
+	members, err := database.BandMembersGetMemberNameAndID(band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get band member names and IDs",
@@ -1128,7 +1128,7 @@ func (h *Handler) Active(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	} else {
-		list, err = database.TodoListsTableGetListByID(todoListID, user.UserID, band.BandID)
+		list, err = database.TodoListsTableGetListByID(todoListID, band.BandID, user.UserID)
 	}
 	if errors.Is(err, database.ErrTodoListNotFound) {
 		http.NotFound(w, r)
@@ -1159,7 +1159,7 @@ func (h *Handler) Active(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	songs, err := database.SongsTableGetSongNameAndID(user.UserID, band.BandID)
+	songs, err := database.SongsTableGetSongNameAndID(band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get song names and IDs",
@@ -1179,7 +1179,7 @@ func (h *Handler) Active(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	events, err := database.EventsTableGetEventNameAndID(user.UserID, band.BandID)
+	events, err := database.EventsTableGetEventNameAndID(band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get event names and IDs",
@@ -1189,7 +1189,7 @@ func (h *Handler) Active(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	members, err := database.BandMembersGetMemberNameAndID(user.UserID, band.BandID)
+	members, err := database.BandMembersGetMemberNameAndID(band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get band member names and IDs",
@@ -1251,7 +1251,7 @@ func (h *Handler) Completed(w http.ResponseWriter, r *http.Request) {
 
 	todoListID := r.URL.Query().Get("todo-id")
 
-	list, err := database.TodoListsTableGetListByID(todoListID, user.UserID, band.BandID)
+	list, err := database.TodoListsTableGetListByID(todoListID, band.BandID, user.UserID)
 	if errors.Is(err, database.ErrTodoListNotFound) {
 		http.NotFound(w, r)
 		return
@@ -1281,7 +1281,7 @@ func (h *Handler) Completed(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	songs, err := database.SongsTableGetSongNameAndID(user.UserID, band.BandID)
+	songs, err := database.SongsTableGetSongNameAndID(band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get song names and IDs",
@@ -1301,7 +1301,7 @@ func (h *Handler) Completed(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	events, err := database.EventsTableGetEventNameAndID(user.UserID, band.BandID)
+	events, err := database.EventsTableGetEventNameAndID(band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get event names and IDs",
@@ -1311,7 +1311,7 @@ func (h *Handler) Completed(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	members, err := database.BandMembersGetMemberNameAndID(user.UserID, band.BandID)
+	members, err := database.BandMembersGetMemberNameAndID(band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get band member names and IDs",

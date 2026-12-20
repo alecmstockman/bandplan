@@ -222,7 +222,7 @@ func ChatMembersTableGetMembersByChatID(chatID string) ([]models.User, error) {
 	return members, nil
 }
 
-func ChatMembersTableGetChatIDsByUserID(userID, bandID string) (map[string]bool, error) {
+func ChatMembersTableGetChatIDsByUserID(bandID, userID string) (map[string]bool, error) {
 
 	query := `
 		SELECT cm.chat_id
@@ -261,7 +261,7 @@ func ChatMembersTableGetChatIDsByUserID(userID, bandID string) (map[string]bool,
 	return chatIDs, nil
 }
 
-func ChatsTableGetChatPreviewsByUserID(userID, bandID string) ([]models.ChatPreview, error) {
+func ChatsTableGetChatPreviewsByUserID(bandID, userID string) ([]models.ChatPreview, error) {
 
 	query := `
 		SELECT
@@ -498,7 +498,7 @@ func ChatMembersTableUserIsMember(chatID string, userID string) (bool, error) {
 	return exists, nil
 }
 
-func ChatMembersTableUserIsMemberOfBand(chatID, userID, bandID string) (bool, error) {
+func ChatMembersTableUserIsMemberOfBand(chatID, bandID, userID string) (bool, error) {
 	query := `
 		SELECT EXISTS (
 			SELECT 1
@@ -520,7 +520,7 @@ func ChatMembersTableUserIsMemberOfBand(chatID, userID, bandID string) (bool, er
 	return exists, nil
 }
 
-func ChatsTableGetThreeRecentChats(ctx context.Context, userID, bandID string) ([]models.Message, error) {
+func ChatsTableGetThreeRecentChats(ctx context.Context, bandID, userID string) ([]models.Message, error) {
 
 	query := `
 		SELECT *

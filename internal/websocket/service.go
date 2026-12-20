@@ -8,9 +8,9 @@ import (
 
 type pushSender func(
 	ctx context.Context,
-	userID string,
+	bandID, userID string,
 	pushType models.PushNotifType,
-	itemID, bandID, title, message string,
+	itemID, title, message string,
 ) error
 
 type Service struct {

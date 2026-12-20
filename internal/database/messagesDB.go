@@ -174,7 +174,7 @@ func MessagesTableGetAllMessagesByChatID(chatID, bandID, userID string) ([]model
 	return messages, nil
 }
 
-func MessageReactionsTableAddReaction(messageID, userID, bandID, reaction string) (string, error) {
+func MessageReactionsTableAddReaction(messageID, bandID, userID, reaction string) (string, error) {
 
 	reactionID := uuid.New().String()
 
@@ -250,7 +250,7 @@ func MessageReactionsTableAddReaction(messageID, userID, bandID, reaction string
 	return action, nil
 }
 
-func MessageReactionsTableGetReactionsByMessageID(messageID, userID, bandID string) ([]models.MessageReaction, error) {
+func MessageReactionsTableGetReactionsByMessageID(messageID, bandID, userID string) ([]models.MessageReaction, error) {
 
 	query := `
 		SELECT 

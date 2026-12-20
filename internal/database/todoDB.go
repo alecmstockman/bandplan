@@ -28,7 +28,7 @@ func nullableStringsEqual(left, right *string) bool {
 func TodoListsTableCreateTodoList(
 	ctx context.Context,
 	todoList models.ToDoList,
-	requesterUserID, currentBandID string,
+	currentBandID, requesterUserID string,
 	assigneeIDs []string,
 ) error {
 	tx, err := DB.BeginTx(ctx, nil)
@@ -179,7 +179,7 @@ func TodoListsTableCreateTodoList(
 func TodoListsTableUpdateTodoList(
 	ctx context.Context,
 	todoList models.ToDoList,
-	requesterUserID, currentBandID string,
+	currentBandID, requesterUserID string,
 	assigneeIDs []string,
 ) error {
 
@@ -352,7 +352,7 @@ func TodoListsTableUpdateTodoList(
 	return nil
 }
 
-func TodoListsTableUpdatePrimaryUserTodoList(ctx context.Context, todoList models.ToDoList, requesterUserID, currentBandID string) error {
+func TodoListsTableUpdatePrimaryUserTodoList(ctx context.Context, todoList models.ToDoList, currentBandID, requesterUserID string) error {
 	dueDate := ""
 	if todoList.DueDate != nil {
 		dueDate = todoList.DueDate.Format("2006-01-02")
@@ -446,7 +446,7 @@ func TodoListsTableUpdatePrimaryUserTodoList(ctx context.Context, todoList model
 	return nil
 }
 
-func TodoListsTableDeleteList(listID, requesterUserID, currentBandID string) error {
+func TodoListsTableDeleteList(listID, currentBandID, requesterUserID string) error {
 	tx, err := DB.Begin()
 	if err != nil {
 		return fmt.Errorf("TodoListsTableDeleteList - begin transaction:  %w", err)
@@ -508,7 +508,7 @@ func TodoListsTableDeleteList(listID, requesterUserID, currentBandID string) err
 	return nil
 }
 
-func TodoListsTableGetListsByUserID(userID, bandID string) ([]models.ToDoList, error) {
+func TodoListsTableGetListsByUserID(bandID, userID string) ([]models.ToDoList, error) {
 
 	query := `
 			SELECT
@@ -595,7 +595,7 @@ func TodoListsTableGetListsByUserID(userID, bandID string) ([]models.ToDoList, e
 	return lists, nil
 }
 
-func TodoListsTableGetListByID(listID, userID, bandID string) (models.ToDoList, error) {
+func TodoListsTableGetListByID(listID, bandID, userID string) (models.ToDoList, error) {
 
 	query := `
 			SELECT
@@ -1055,7 +1055,7 @@ func TodoItemsTableGetCompletedItemsByListID(listID string) ([]models.ToDoItem, 
 func TodoItemsTableCreateItem(
 	ctx context.Context,
 	item models.ToDoItem,
-	requesterUserID, currentBandID string,
+	currentBandID, requesterUserID string,
 	assigneeIDs []string,
 ) (string, error) {
 	tx, err := DB.BeginTx(ctx, nil)
@@ -1233,7 +1233,7 @@ func TodoItemsTableCreateItem(
 	return itemID, nil
 }
 
-func TodoItemsTableDeleteItem(itemID, listID, userID, bandID string) error {
+func TodoItemsTableDeleteItem(itemID, listID, bandID, userID string) error {
 	tx, err := DB.Begin()
 	if err != nil {
 		return fmt.Errorf("TodoItemsTableDeleteItem - begin transaction:  %w", err)
@@ -1277,7 +1277,7 @@ func TodoItemsTableDeleteItem(itemID, listID, userID, bandID string) error {
 	return nil
 }
 
-func TodoItemsTableSetItemCompletion(itemID, listID, userID, bandID string, complete bool) error {
+func TodoItemsTableSetItemCompletion(itemID, listID, bandID, userID string, complete bool) error {
 	query := `
 		UPDATE todo_items AS ti
 		SET is_complete = $5,
@@ -1319,7 +1319,7 @@ func TodoItemsTableSetItemCompletion(itemID, listID, userID, bandID string, comp
 	return nil
 }
 
-func TodoItemsTableGetNextItemsByUser(ctx context.Context, userID, bandID string) ([]models.ToDoItem, error) {
+func TodoItemsTableGetNextItemsByUser(ctx context.Context, bandID, userID string) ([]models.ToDoItem, error) {
 
 	query := `
 		SELECT
@@ -1402,7 +1402,7 @@ func TodoItemsTableGetNextItemsByUser(ctx context.Context, userID, bandID string
 	return list, nil
 }
 
-func TodoItemsTableGetItemByID(itemID, listID, userID, bandID string) (models.ToDoItem, error) {
+func TodoItemsTableGetItemByID(itemID, listID, bandID, userID string) (models.ToDoItem, error) {
 
 	query := `
 		SELECT
@@ -1483,7 +1483,7 @@ func TodoItemsTableGetItemByID(itemID, listID, userID, bandID string) (models.To
 func TodoItemsTableUpdateItem(
 	ctx context.Context,
 	item models.ToDoItem,
-	requesterUserID, currentBandID string,
+	currentBandID, requesterUserID string,
 	completion *bool,
 	assigneeIDs []string,
 ) (models.ToDoItem, error) {
@@ -1700,7 +1700,7 @@ func TodoItemsTableUpdateItem(
 	return updated, nil
 }
 
-func TodoItemsTableGetItemsByDueDate(userID, bandID string) ([]models.ToDoItem, error) {
+func TodoItemsTableGetItemsByDueDate(bandID, userID string) ([]models.ToDoItem, error) {
 
 	query := `
 		SELECT

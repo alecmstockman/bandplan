@@ -734,7 +734,7 @@ func SongsTableGetImageIDAndPathBySongID(songID, bandID, userID string) (string,
 	return artworkID, artworkPath, nil
 }
 
-func SongsTableGetSongNameAndID(userID, bandID string) ([]models.Song, error) {
+func SongsTableGetSongNameAndID(bandID, userID string) ([]models.Song, error) {
 	query := `
 		SELECT
 			song_id,

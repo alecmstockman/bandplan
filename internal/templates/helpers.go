@@ -7,6 +7,7 @@ import (
 	"html/template"
 	"log"
 	"net/url"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -538,9 +539,15 @@ var funcMap = template.FuncMap{
 func Parse() *template.Template {
 	tmpl := template.New("").Funcs(funcMap)
 
-	template.Must(tmpl.ParseGlob("templates/*.html"))
+	rootFiles, err := filepath.Glob("templates/*.html")
+	if err != nil {
+		panic(err)
+	}
+	if len(rootFiles) > 0 {
+		template.Must(tmpl.ParseFiles(rootFiles...))
+	}
 
-	_, err := tmpl.ParseGlob("templates/partials/*.html")
+	_, err = tmpl.ParseGlob("templates/partials/*.html")
 	if err != nil {
 		panic(err)
 	}
@@ -551,6 +558,9 @@ func Parse() *template.Template {
 	template.Must(tmpl.ParseGlob("templates/transitions/*.html"))
 	template.Must(tmpl.ParseGlob("templates/breaks/*.html"))
 	template.Must(tmpl.ParseGlob("templates/events/*.html"))
+	template.Must(tmpl.ParseGlob("templates/calendar/*.html"))
+	template.Must(tmpl.ParseGlob("templates/goals/*.html"))
+	template.Must(tmpl.ParseGlob("templates/files/*.html"))
 	template.Must(tmpl.ParseGlob("templates/todo/*.html"))
 	template.Must(tmpl.ParseGlob("templates/checklists/*.html"))
 	template.Must(tmpl.ParseGlob("templates/bands/*.html"))

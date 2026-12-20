@@ -48,7 +48,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 	user := authCtx.User
 	band := authCtx.CurrentBand
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), user.UserID, band.BandID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",
@@ -135,7 +135,7 @@ func (h *Handler) Events(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tasks, err := database.TodoItemsTableGetItemsByDueDate(user.UserID, band.BandID)
+	tasks, err := database.TodoItemsTableGetItemsByDueDate(band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load calendar tasks",
@@ -290,7 +290,7 @@ func (h *Handler) Feeds(w http.ResponseWriter, r *http.Request) {
 
 	calendarFeedID := uuid.New().String()
 
-	err = h.service.CalendarFeedsTableCreateFeed(r.Context(), calendarFeedID, user.UserID, band.BandID, tokenHash, filters)
+	err = h.service.CalendarFeedsTableCreateFeed(r.Context(), calendarFeedID, band.BandID, user.UserID, tokenHash, filters)
 	if err != nil {
 		slog.Error(
 			"unable to create google calendar feed",

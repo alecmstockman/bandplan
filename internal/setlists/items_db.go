@@ -48,7 +48,7 @@ func lockAuthorizedSetlist(tx *sql.Tx, setlistID, bandID, userID string) error {
 	return nil
 }
 
-func setlistItemsTableSaveItem(q queryRower, itemType models.SetlistItemType, itemID, userID, setlistID, bandID string) (models.SetlistItem, error) {
+func setlistItemsTableSaveItem(q queryRower, itemType models.SetlistItemType, itemID, bandID, userID, setlistID string) (models.SetlistItem, error) {
 	itemTable, itemColumn, err := setlistItemSource(itemType)
 	if err != nil {
 		return models.SetlistItem{}, err
@@ -116,7 +116,7 @@ func setlistItemsTableSaveItem(q queryRower, itemType models.SetlistItemType, it
 	return item, nil
 }
 
-func SetlistItemsTableSaveItem(itemType models.SetlistItemType, itemID, userID, setlistID, bandID string) (models.SetlistItem, error) {
+func SetlistItemsTableSaveItem(itemType models.SetlistItemType, itemID, bandID, userID, setlistID string) (models.SetlistItem, error) {
 	tx, err := database.DB.Begin()
 	if err != nil {
 		return models.SetlistItem{}, fmt.Errorf("SetlistItemsTableSaveItem - begin transaction:  %w", err)
@@ -127,7 +127,7 @@ func SetlistItemsTableSaveItem(itemType models.SetlistItemType, itemID, userID, 
 		return models.SetlistItem{}, err
 	}
 
-	item, err := setlistItemsTableSaveItem(tx, itemType, itemID, userID, setlistID, bandID)
+	item, err := setlistItemsTableSaveItem(tx, itemType, itemID, bandID, userID, setlistID)
 	if err != nil {
 		return models.SetlistItem{}, err
 	}
@@ -472,7 +472,7 @@ func SetlistItemsGetSetlistOrder(setlistID, bandID, userID string) ([]models.Reo
 	return order, nil
 }
 
-func SetlistItemsTableAddSongItems(ctx context.Context, setlistID string, songIDs []string, userID, bandID string) error {
+func SetlistItemsTableAddSongItems(ctx context.Context, setlistID string, songIDs []string, bandID, userID string) error {
 	if len(songIDs) == 0 {
 		return nil
 	}

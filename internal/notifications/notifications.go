@@ -35,7 +35,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		backURL = "/"
 	}
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), user.UserID, band.BandID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",
@@ -95,7 +95,7 @@ func (h *Handler) Open(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	destination, err := h.service.Open(r.Context(), user.UserID, band.BandID, notificationID)
+	destination, err := h.service.Open(r.Context(), band.BandID, user.UserID, notificationID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			slog.Error(
@@ -146,7 +146,7 @@ func (h *Handler) MarkAllRead(w http.ResponseWriter, r *http.Request) {
 	user := authCtx.User
 	band := authCtx.CurrentBand
 
-	err = database.NotifTableMarkAllAsRead(r.Context(), user.UserID, band.BandID)
+	err = database.NotifTableMarkAllAsRead(r.Context(), band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to mark notifications as read",

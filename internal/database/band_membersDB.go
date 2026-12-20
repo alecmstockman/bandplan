@@ -193,7 +193,7 @@ func BandMembersGetMembersByBandID(bandID string) ([]models.User, error) {
 	return users, nil
 }
 
-func BandMembersGetMemberNameAndID(userID, bandID string) ([]models.User, error) {
+func BandMembersGetMemberNameAndID(bandID, userID string) ([]models.User, error) {
 	query := `
 		SELECT
 			u.user_id,
@@ -233,7 +233,7 @@ func BandMembersGetMemberNameAndID(userID, bandID string) ([]models.User, error)
 	return members, nil
 }
 
-func BandMembersTableGetMemberByID(userID, bandID string) (models.UserPermissions, error) {
+func BandMembersTableGetMemberByID(bandID, userID string) (models.UserPermissions, error) {
 	query := `
 		SELECT
 			bm.id,

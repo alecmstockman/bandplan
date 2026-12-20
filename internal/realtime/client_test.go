@@ -86,7 +86,7 @@ func TestCreateChatNotificationsDispatchesPush(t *testing.T) {
 		bandID:   "band",
 		userID:   "sender",
 		userName: "Alec",
-		sendPush: func(_ context.Context, userID string, pushType models.PushNotifType, itemID, bandID, title, message string) error {
+		sendPush: func(_ context.Context, bandID, userID string, pushType models.PushNotifType, itemID, title, message string) error {
 			if bandID != "band" {
 				t.Errorf("push band ID = %q, want %q", bandID, "band")
 			}
@@ -159,7 +159,7 @@ func TestCreateChatNotificationsWithoutMentions(t *testing.T) {
 		hub:    hub,
 		bandID: "band",
 		userID: "sender",
-		sendPush: func(_ context.Context, userID string, pushType models.PushNotifType, itemID, bandID, title, message string) error {
+		sendPush: func(_ context.Context, bandID, userID string, pushType models.PushNotifType, itemID, title, message string) error {
 			if bandID != "band" {
 				t.Errorf("push band ID = %q, want %q", bandID, "band")
 			}

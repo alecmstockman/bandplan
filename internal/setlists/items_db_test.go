@@ -44,8 +44,8 @@ func TestSetlistItemsTableAddSongItemsAppendsSongs(t *testing.T) {
 		context.Background(),
 		"setlist-id",
 		songIDs,
-		"user-id",
 		"band-id",
+		"user-id",
 	)
 	if err != nil {
 		t.Fatalf("add songs: %v", err)
@@ -87,8 +87,8 @@ func TestSetlistItemsTableAddSongItemsRollsBackWhenSongIsInvalid(t *testing.T) {
 		context.Background(),
 		"setlist-id",
 		[]string{"song-one", "invalid-song"},
-		"user-id",
 		"band-id",
+		"user-id",
 	)
 	if err == nil {
 		t.Fatal("add songs returned nil; want an error")
@@ -103,8 +103,8 @@ func TestSetlistItemsTableAddSongItemsAllowsEmptySelection(t *testing.T) {
 		context.Background(),
 		"setlist-id",
 		nil,
-		"user-id",
 		"band-id",
+		"user-id",
 	); err != nil {
 		t.Fatalf("add empty song selection: %v", err)
 	}

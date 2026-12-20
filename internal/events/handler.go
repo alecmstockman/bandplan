@@ -52,7 +52,7 @@ func (h *Handler) EventsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data, err := h.service.EventsPage(r.Context(), authCtx.User.UserID, authCtx.CurrentBand.BandID)
+	data, err := h.service.EventsPage(r.Context(), authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		slog.Error(
 			"Unable to load events page",
@@ -138,8 +138,8 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func readEventInvitees(w http.ResponseWriter, r *http.Request, userID, bandID, excludedID string, inviteBand bool) ([]string, bool) {
-	members, err := database.BandMembersGetMemberNameAndID(userID, bandID)
+func readEventInvitees(w http.ResponseWriter, r *http.Request, bandID, userID, excludedID string, inviteBand bool) ([]string, bool) {
+	members, err := database.BandMembersGetMemberNameAndID(bandID, userID)
 	if err != nil {
 		slog.Error(
 			"unable to validate event invitees",
@@ -227,7 +227,7 @@ func (h *Handler) Save(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Adding checklists requires event-edit and checklist-create permission", http.StatusForbidden)
 		return
 	}
-	inviteeIDs, ok := readEventInvitees(w, r, user.UserID, band.BandID, user.UserID, r.PostFormValue("invite-band") == "true")
+	inviteeIDs, ok := readEventInvitees(w, r, band.BandID, user.UserID, user.UserID, r.PostFormValue("invite-band") == "true")
 	if !ok {
 		return
 	}
@@ -409,7 +409,7 @@ func (h *Handler) Save(w http.ResponseWriter, r *http.Request) {
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.service.notifications.SendPushToUser(ctx, userID, models.PushEventCreated, createdEvent.EventID, band.BandID); err != nil {
+				if err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushEventCreated, createdEvent.EventID); err != nil {
 					slog.Warn(
 						"unable to send event created push",
 						"request_id", requestlog.GetRequestID(r.Context()),
@@ -449,7 +449,7 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 
 	eventID := r.URL.Query().Get("event-id")
 
-	err = database.EventsTableDeleteEvent(eventID, user.UserID, band.BandID)
+	err = database.EventsTableDeleteEvent(eventID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to delete event",
@@ -492,8 +492,8 @@ func (h *Handler) DeleteSeriesFuture(w http.ResponseWriter, r *http.Request) {
 
 	err = database.EventsTableDeleteEventSeriesFuture(
 		eventID,
-		authCtx.User.UserID,
 		authCtx.CurrentBand.BandID,
+		authCtx.User.UserID,
 	)
 	if err != nil {
 		slog.Error(
@@ -539,8 +539,8 @@ func (h *Handler) DeleteSeriesAll(w http.ResponseWriter, r *http.Request) {
 
 	err = database.EventsTableDeleteEventSeriesAll(
 		eventID,
-		authCtx.User.UserID,
 		authCtx.CurrentBand.BandID,
+		authCtx.User.UserID,
 	)
 	if err != nil {
 		slog.Error(
@@ -724,8 +724,8 @@ func (h *Handler) EventAttendanceUpdate(w http.ResponseWriter, r *http.Request) 
 	updated, allConfirmed, err := database.EventAttendanceUpdateStatus(
 		r.Context(),
 		eventID,
-		authCtx.User.UserID,
 		authCtx.CurrentBand.BandID,
+		authCtx.User.UserID,
 		status,
 	)
 	if err != nil {
@@ -788,7 +788,7 @@ func (h *Handler) EventAttendanceUpdate(w http.ResponseWriter, r *http.Request) 
 				defer cancel()
 
 				for _, userID := range userIDs {
-					if err := h.service.notifications.SendPushToUser(ctx, userID, models.PushEventAllConfirmed, eventID, band.BandID); err != nil {
+					if err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushEventAllConfirmed, eventID); err != nil {
 						slog.Warn(
 							"unable to send event updated push",
 							"user_id", userID,
@@ -922,7 +922,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	var inviteeIDs []string
 	if editAttendance {
 		var ok bool
-		inviteeIDs, ok = readEventInvitees(w, r, user.UserID, band.BandID, "", false)
+		inviteeIDs, ok = readEventInvitees(w, r, band.BandID, user.UserID, "", false)
 		if !ok {
 			return
 		}
@@ -1124,7 +1124,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.service.notifications.SendPushToUser(ctx, userID, pushType, eventID, band.BandID); err != nil {
+				if err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, pushType, eventID); err != nil {
 					slog.Warn(
 						"unable to send event push",
 						"user_id", userID,
@@ -1331,8 +1331,8 @@ func (h *Handler) EmailShare(w http.ResponseWriter, r *http.Request) {
 	}
 
 	members, err := database.BandMembersGetMemberNameAndID(
-		authCtx.User.UserID,
 		authCtx.CurrentBand.BandID,
+		authCtx.User.UserID,
 	)
 	if err != nil {
 		slog.Error("unable to load band members for event email options",
@@ -1419,8 +1419,8 @@ func (h *Handler) Email(w http.ResponseWriter, r *http.Request) {
 		eventSetlist, err := database.SetlistsTableGetSetlistByIDAndUserID(
 			r.Context(),
 			event.SetlistID,
-			user.UserID,
 			bandDB.BandID,
+			user.UserID,
 		)
 		if err != nil {
 			slog.Error(

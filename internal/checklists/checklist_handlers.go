@@ -39,7 +39,7 @@ func (h *Handler) ChecklistsPage(w http.ResponseWriter, r *http.Request) {
 	user := auth.User
 	band := auth.CurrentBand
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), user.UserID, band.BandID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",
@@ -50,7 +50,7 @@ func (h *Handler) ChecklistsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	checklists, err := h.service.store.ChecklistListsTableGetChecklists(user.UserID, band.BandID)
+	checklists, err := h.service.store.ChecklistListsTableGetChecklists(band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load checklists",
@@ -101,7 +101,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	user := auth.User
 	band := auth.CurrentBand
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), user.UserID, band.BandID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",
@@ -112,7 +112,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	songs, err := database.SongsTableGetSongNameAndID(user.UserID, band.BandID)
+	songs, err := database.SongsTableGetSongNameAndID(band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get song names and IDs",
@@ -132,7 +132,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	events, err := database.EventsTableGetEventNameAndID(user.UserID, band.BandID)
+	events, err := database.EventsTableGetEventNameAndID(band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get event names and IDs",
@@ -142,7 +142,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	members, err := database.BandMembersGetMemberNameAndID(user.UserID, band.BandID)
+	members, err := database.BandMembersGetMemberNameAndID(band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get band member names and IDs",
@@ -155,7 +155,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	checklist := models.Checklist{IsTemplate: r.URL.Query().Get("template") == "true"}
 	sourceTemplateID := strings.TrimSpace(r.URL.Query().Get("source-template-id"))
 	if sourceTemplateID != "" {
-		source, err := h.service.store.ChecklistListsTableGetChecklistByID(sourceTemplateID, user.UserID, band.BandID)
+		source, err := h.service.store.ChecklistListsTableGetChecklistByID(sourceTemplateID, band.BandID, user.UserID)
 		if errors.Is(err, ErrChecklistNotFound) || (err == nil && !source.IsTemplate) {
 			http.NotFound(w, r)
 			return
@@ -295,8 +295,8 @@ func (h *Handler) Add(w http.ResponseWriter, r *http.Request) {
 
 	err = h.service.store.ChecklistListsTableCreateChecklist(
 		newChecklist,
-		auth.User.UserID,
 		auth.CurrentBand.BandID,
+		auth.User.UserID,
 		strings.TrimSpace(r.FormValue("source-template-id")),
 	)
 	if errors.Is(err, ErrChecklistNotFound) {
@@ -362,7 +362,7 @@ func (h *Handler) Add(w http.ResponseWriter, r *http.Request) {
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.service.notifications.SendPushToUser(ctx, userID, models.PushChecklistCreated, newChecklist.ChecklistID, band.BandID); err != nil {
+				if err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushChecklistCreated, newChecklist.ChecklistID); err != nil {
 					slog.Warn(
 						"unable to send event created push",
 						"user_id", userID,
@@ -391,8 +391,8 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 
 	checklist, err := h.service.store.ChecklistListsTableGetChecklistByID(
 		checklistID,
-		auth.User.UserID,
 		auth.CurrentBand.BandID,
+		auth.User.UserID,
 	)
 	if errors.Is(err, ErrChecklistNotFound) {
 		http.NotFound(w, r)
@@ -461,8 +461,8 @@ func (h *Handler) Edit(w http.ResponseWriter, r *http.Request) {
 	}
 	checklist, err := h.service.store.ChecklistListsTableGetChecklistByID(
 		checklistID,
-		auth.User.UserID,
 		auth.CurrentBand.BandID,
+		auth.User.UserID,
 	)
 	if errors.Is(err, ErrChecklistNotFound) {
 		http.NotFound(w, r)
@@ -489,8 +489,8 @@ func (h *Handler) Edit(w http.ResponseWriter, r *http.Request) {
 	}
 	notifications, err := database.NotifTableGetNotificationsByUserID(
 		r.Context(),
-		auth.User.UserID,
 		auth.CurrentBand.BandID,
+		auth.User.UserID,
 	)
 	if err != nil {
 		http.Error(w, "Unable to load notifications", http.StatusInternalServerError)
@@ -533,8 +533,8 @@ func (h *Handler) Info(w http.ResponseWriter, r *http.Request) {
 
 	checklist, err := h.service.store.ChecklistListsTableGetChecklistByID(
 		checklistID,
-		auth.User.UserID,
 		auth.CurrentBand.BandID,
+		auth.User.UserID,
 	)
 	if errors.Is(err, ErrChecklistNotFound) {
 		http.NotFound(w, r)
@@ -568,8 +568,8 @@ func (h *Handler) Info(w http.ResponseWriter, r *http.Request) {
 	}
 	notifications, err := database.NotifTableGetNotificationsByUserID(
 		r.Context(),
-		auth.User.UserID,
 		auth.CurrentBand.BandID,
+		auth.User.UserID,
 	)
 	if err != nil {
 		http.Error(w, "Unable to load notifications", http.StatusInternalServerError)
@@ -671,7 +671,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		checklist.AssignedTo = nil
 	}
 
-	existingChecklist, err := h.service.store.ChecklistListsTableGetChecklistByID(checklistID, auth.User.UserID, auth.CurrentBand.BandID)
+	existingChecklist, err := h.service.store.ChecklistListsTableGetChecklistByID(checklistID, auth.CurrentBand.BandID, auth.User.UserID)
 	if errors.Is(err, ErrChecklistNotFound) {
 		http.NotFound(w, r)
 		return
@@ -706,8 +706,8 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 
 	err = h.service.store.ChecklistListsTableUpdateChecklist(
 		checklist,
-		auth.User.UserID,
 		auth.CurrentBand.BandID,
+		auth.User.UserID,
 	)
 	if errors.Is(err, ErrChecklistNotFound) {
 		http.NotFound(w, r)
@@ -760,7 +760,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 				ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 				defer cancel()
 
-				if err := h.service.notifications.SendPushToUser(ctx, userID, models.PushChecklistUpdated, checklistID, band.BandID); err != nil {
+				if err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushChecklistUpdated, checklistID); err != nil {
 					slog.Warn(
 						"unable to send task assignment push",
 						"user_id", userID,
@@ -808,7 +808,7 @@ func (h *Handler) Duplicate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Checklist ID is required", http.StatusBadRequest)
 		return
 	}
-	checklist, err := h.service.store.ChecklistListsTableGetChecklistByID(checklistID, auth.User.UserID, auth.CurrentBand.BandID)
+	checklist, err := h.service.store.ChecklistListsTableGetChecklistByID(checklistID, auth.CurrentBand.BandID, auth.User.UserID)
 	if errors.Is(err, ErrChecklistNotFound) {
 		http.NotFound(w, r)
 		return
@@ -824,8 +824,8 @@ func (h *Handler) Duplicate(w http.ResponseWriter, r *http.Request) {
 
 	newChecklistID, err := h.service.store.ChecklistListsTableDuplicateChecklist(
 		checklistID,
-		auth.User.UserID,
 		auth.CurrentBand.BandID,
+		auth.User.UserID,
 		r.FormValue("save-as-template") == "true",
 	)
 	if errors.Is(err, ErrChecklistNotFound) {
@@ -867,7 +867,7 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Checklist ID is required", http.StatusBadRequest)
 		return
 	}
-	checklist, err := h.service.store.ChecklistListsTableGetChecklistByID(checklistID, auth.User.UserID, auth.CurrentBand.BandID)
+	checklist, err := h.service.store.ChecklistListsTableGetChecklistByID(checklistID, auth.CurrentBand.BandID, auth.User.UserID)
 	if errors.Is(err, ErrChecklistNotFound) {
 		http.NotFound(w, r)
 		return
@@ -887,8 +887,8 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 
 	err = h.service.store.ChecklistListsTableDeleteChecklist(
 		checklistID,
-		auth.User.UserID,
 		auth.CurrentBand.BandID,
+		auth.User.UserID,
 	)
 	if errors.Is(err, ErrChecklistNotFound) {
 		http.NotFound(w, r)
@@ -928,7 +928,7 @@ func (h *Handler) ChecklistReset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	checklist, err := h.service.store.ChecklistListsTableGetChecklistByID(checklistID, auth.User.UserID, auth.CurrentBand.BandID)
+	checklist, err := h.service.store.ChecklistListsTableGetChecklistByID(checklistID, auth.CurrentBand.BandID, auth.User.UserID)
 	if errors.Is(err, ErrChecklistNotFound) {
 		http.NotFound(w, r)
 		return
@@ -944,8 +944,8 @@ func (h *Handler) ChecklistReset(w http.ResponseWriter, r *http.Request) {
 
 	err = h.service.store.ChecklistItemsTableResetChecklist(
 		checklistID,
-		auth.User.UserID,
 		auth.CurrentBand.BandID,
+		auth.User.UserID,
 	)
 	if errors.Is(err, ErrChecklistNotFound) {
 		http.NotFound(w, r)
@@ -996,7 +996,7 @@ func loadChecklistOptions(
 	user models.User,
 	band models.Band,
 ) ([]models.Song, []models.Setlist, []models.Event, []models.User, error) {
-	songs, err := database.SongsTableGetSongNameAndID(user.UserID, band.BandID)
+	songs, err := database.SongsTableGetSongNameAndID(band.BandID, user.UserID)
 	if err != nil {
 		return nil, nil, nil, nil, fmt.Errorf("load songs: %w", err)
 	}
@@ -1004,11 +1004,11 @@ func loadChecklistOptions(
 	if err != nil {
 		return nil, nil, nil, nil, fmt.Errorf("load setlists: %w", err)
 	}
-	events, err := database.EventsTableGetEventNameAndID(user.UserID, band.BandID)
+	events, err := database.EventsTableGetEventNameAndID(band.BandID, user.UserID)
 	if err != nil {
 		return nil, nil, nil, nil, fmt.Errorf("load events: %w", err)
 	}
-	members, err := database.BandMembersGetMemberNameAndID(user.UserID, band.BandID)
+	members, err := database.BandMembersGetMemberNameAndID(band.BandID, user.UserID)
 	if err != nil {
 		return nil, nil, nil, nil, fmt.Errorf("load members: %w", err)
 	}

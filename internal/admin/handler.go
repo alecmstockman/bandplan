@@ -71,7 +71,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), user.UserID, band.BandID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",
@@ -121,7 +121,7 @@ func (h *Handler) UserPermissionsPage(w http.ResponseWriter, r *http.Request) {
 
 	memberID := r.URL.Query().Get("user-id")
 
-	member, err := database.BandMembersTableGetMemberByID(memberID, band.BandID)
+	member, err := database.BandMembersTableGetMemberByID(band.BandID, memberID)
 	if err != nil {
 		slog.Error(
 			"Unable to load band member",

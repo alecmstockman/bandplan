@@ -305,7 +305,7 @@ func SessionsTableGetUserAndBandByToken(ctx context.Context, token string) (mode
 	return user, band, nil
 }
 
-func SessionsTableSetCurrentBand(token, userID, bandID string) (bool, error) {
+func SessionsTableSetCurrentBand(token, bandID, userID string) (bool, error) {
 	query := `
 	UPDATE sessions
 	SET band_id = $1

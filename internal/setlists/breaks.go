@@ -249,9 +249,9 @@ func (h *Handler) BreakSave(w http.ResponseWriter, r *http.Request) {
 	_, err = SetlistItemsTableSaveItem(
 		itemType,
 		newBreak.BreakID,
+		band.BandID,
 		user.UserID,
 		setlistID,
-		band.BandID,
 	)
 	if err != nil {
 		slog.Error("unable to attach break to setlist",
@@ -447,6 +447,56 @@ func (h *Handler) BreakUpdate(w http.ResponseWriter, r *http.Request) {
 
 	redirectURL := "/break?break-id=" + url.QueryEscape(breakID)
 	http.Redirect(w, r, redirectURL, http.StatusSeeOther)
+}
+
+func (h *Handler) RemoveBreak(w http.ResponseWriter, r *http.Request) {
+	authCtx, err := auth.FromContext(r.Context())
+	if err != nil {
+		slog.Error(
+			"unable to load auth context",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
+		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	if !authCtx.User.Permissions.EditSetlists {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
+	setlistID := strings.TrimSpace(r.FormValue("setlist-id"))
+	setlistItemID := strings.TrimSpace(r.FormValue("setlist-item-id"))
+	if setlistID == "" || setlistItemID == "" {
+		http.Error(w, "Invalid setlist break", http.StatusBadRequest)
+		return
+	}
+
+	err = SetlistItemsTableDeleteBreak(
+		setlistItemID,
+		setlistID,
+		authCtx.CurrentBand.BandID,
+		authCtx.User.UserID,
+	)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			http.NotFound(w, r)
+			return
+		}
+		slog.Error(
+			"unable to delete break from setlist",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"setlist_id", setlistID,
+			"setlist_item_id", setlistItemID,
+			"error", err,
+		)
+		http.Error(w, "Unable to delete break from setlist", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("HX-Redirect", "/setlist?setlist-id="+url.QueryEscape(setlistID))
+	w.WriteHeader(http.StatusOK)
 }
 
 func (h *Handler) BreakDelete(w http.ResponseWriter, r *http.Request) {

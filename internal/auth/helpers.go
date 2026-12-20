@@ -81,7 +81,7 @@ func AuthenticatedUserAndBand(r *http.Request) (models.User, models.Band, error)
 		return models.User{}, models.Band{}, err
 	}
 
-	updated, err := database.SessionsTableSetCurrentBand(tokenHash, user.UserID, band.BandID)
+	updated, err := database.SessionsTableSetCurrentBand(tokenHash, band.BandID, user.UserID)
 	if err != nil {
 		return models.User{}, models.Band{}, err
 	}
