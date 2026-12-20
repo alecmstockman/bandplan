@@ -87,14 +87,22 @@
         <section id="event-stat-card" class="event-stat-info-card">
 
           <dl class="event-stat">
-            <dt>Doors</dt>
-            <dd>
-              {{ if .Event.DoorTime }}
+            {{ if .Event.LoadInTime}}
+              <dt>Load-in</dt>
+              <dd>
                 {{ formatTimeInput .Event.DoorTime .Event.Timezone }}
-              {{ else }}
-                <span>-</span>
-              {{ end }}
-            </dd>
+              </dd>
+
+            {{ else }}
+              <dt>Doors</dt>
+              <dd>
+                {{ if .Event.DoorTime }}
+                  {{ formatTimeInput .Event.DoorTime .Event.Timezone }}
+                {{ else }}
+                  <span>-</span>
+                {{ end }}
+              </dd>
+            {{ end }}
           </dl>
 
           <dl class="event-stat">
