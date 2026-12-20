@@ -15,28 +15,6 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 )
 
-func TestHandlerMissingAuthContext(t *testing.T) {
-	handler := NewHandler(nil, NewService())
-	for _, tt := range []struct {
-		name   string
-		method string
-		handle http.HandlerFunc
-	}{
-		{name: "page", method: http.MethodGet, handle: handler.Page},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			request := httptest.NewRequest(tt.method, "/settings/notifications", nil)
-			recorder := httptest.NewRecorder()
-
-			tt.handle(recorder, request)
-
-			if recorder.Code != http.StatusInternalServerError {
-				t.Errorf("status code = %d; want %d", recorder.Code, http.StatusInternalServerError)
-			}
-		})
-	}
-}
-
 func TestPageRendersNotifications(t *testing.T) {
 	db, mock, err := sqlmock.New()
 	if err != nil {

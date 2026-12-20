@@ -24,21 +24,6 @@ func TestImageAddRejectsOtherMethods(t *testing.T) {
 	}
 }
 
-func TestImageAddMissingAuthContext(t *testing.T) {
-	request := httptest.NewRequest(http.MethodPost, "/band/image/add", nil)
-	recorder := httptest.NewRecorder()
-
-	handler := Handler{}
-	handler.ImageAdd(recorder, request)
-
-	response := recorder.Result()
-	defer response.Body.Close()
-
-	if response.StatusCode != http.StatusInternalServerError {
-		t.Errorf("status code = %d; want %d", response.StatusCode, http.StatusInternalServerError)
-	}
-}
-
 func TestImageAddMissingBandID(t *testing.T) {
 	var body bytes.Buffer
 	writer := multipart.NewWriter(&body)

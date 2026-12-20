@@ -62,18 +62,44 @@ func TestPersonalTodoItemsInheritOwner(t *testing.T) {
 	}
 }
 
-func TestHandlerToDoListDeleteMissingAuthContext(t *testing.T) {
-	request := httptest.NewRequest(http.MethodPost, "/todo/delete", nil)
-	recorder := httptest.NewRecorder()
-
+func TestTodosHandlerMissingAuthContext(t *testing.T) {
 	handler := Handler{}
-	handler.ListDelete(recorder, request)
+	tests := []struct {
+		method string
+		path   string
+		handle http.HandlerFunc
+	}{
+		{http.MethodGet, "/todos", handler.ListsPage},
+		{http.MethodGet, "/todo", handler.Active},
+		{http.MethodGet, "/todo/all", handler.All},
+		{http.MethodGet, "/todo/active", handler.Active},
+		{http.MethodGet, "/todo/completed", handler.Completed},
+		{http.MethodGet, "/todo/create", handler.CreatePage},
+		{http.MethodPost, "/todo/add", handler.ListAdd},
+		{http.MethodGet, "/todo/info", handler.Info},
+		{http.MethodGet, "/todo/edit", handler.ListEdit},
+		{http.MethodPost, "/todo/update", handler.ListUpdate},
+		{http.MethodPost, "/todo/delete", handler.ListDelete},
+		{http.MethodPost, "/todo/item/add", handler.ItemAdd},
+		{http.MethodGet, "/todo/item/edit", handler.ItemEdit},
+		{http.MethodPost, "/todo/item/update", handler.ItemUpdate},
+		{http.MethodPost, "/todo/item/complete", handler.ItemComplete},
+		{http.MethodPost, "/todo/item/reopen", handler.ItemReopen},
+		{http.MethodGet, "/todo/item/page", handler.ItemPage},
+		{http.MethodPost, "/todo/item/delete", handler.ItemDelete},
+	}
 
-	response := recorder.Result()
-	defer response.Body.Close()
+	for _, test := range tests {
+		t.Run(test.method+" "+test.path, func(t *testing.T) {
+			request := httptest.NewRequest(test.method, test.path, nil)
+			recorder := httptest.NewRecorder()
 
-	if response.StatusCode != http.StatusInternalServerError {
-		t.Errorf("status code = %d; want %d", response.StatusCode, http.StatusInternalServerError)
+			test.handle(recorder, request)
+
+			if recorder.Code != http.StatusInternalServerError {
+				t.Errorf("status code = %d; want %d", recorder.Code, http.StatusInternalServerError)
+			}
+		})
 	}
 }
 

@@ -8,29 +8,45 @@ import (
 	"testing"
 )
 
-func TestOpenValidatesRequestBeforeCallingService(t *testing.T) {
-	for _, tt := range []struct {
-		name     string
-		withAuth bool
-		wantCode int
+func TestNotificationsHandlerMissingAuthContext(t *testing.T) {
+	handler := Handler{}
+	tests := []struct {
+		method string
+		path   string
+		handle http.HandlerFunc
 	}{
-		{name: "missing auth", wantCode: http.StatusInternalServerError},
-		{name: "missing notification ID", withAuth: true, wantCode: http.StatusBadRequest},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			handler := NewHandler(nil, nil)
-			request := httptest.NewRequest(http.MethodPost, "/notification", nil)
-			if tt.withAuth {
-				request = request.WithContext(auth.WithContext(request.Context(), auth.Context{}))
-			}
+		{http.MethodPost, "/push/subscription", handler.PushSubscription},
+		{http.MethodGet, "/notifications", handler.Page},
+		{http.MethodPost, "/notification", handler.Open},
+		{http.MethodPost, "/notifications/mark-read", handler.MarkAllRead},
+		{http.MethodGet, "/settings/notifications", handler.SettingsPage},
+		{http.MethodPost, "/settings/notifications", handler.Update},
+	}
+
+	for _, test := range tests {
+		t.Run(test.method+" "+test.path, func(t *testing.T) {
+			request := httptest.NewRequest(test.method, test.path, nil)
 			recorder := httptest.NewRecorder()
 
-			handler.Open(recorder, request)
+			test.handle(recorder, request)
 
-			if recorder.Code != tt.wantCode {
-				t.Errorf("status = %d; want %d", recorder.Code, tt.wantCode)
+			if recorder.Code != http.StatusInternalServerError {
+				t.Errorf("status code = %d; want %d", recorder.Code, http.StatusInternalServerError)
 			}
 		})
+	}
+}
+
+func TestOpenRejectsMissingNotificationID(t *testing.T) {
+	handler := NewHandler(nil, nil)
+	request := httptest.NewRequest(http.MethodPost, "/notification", nil)
+	request = request.WithContext(auth.WithContext(request.Context(), auth.Context{}))
+	recorder := httptest.NewRecorder()
+
+	handler.Open(recorder, request)
+
+	if recorder.Code != http.StatusBadRequest {
+		t.Errorf("status code = %d; want %d", recorder.Code, http.StatusBadRequest)
 	}
 }
 

@@ -15,6 +15,30 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 )
 
+func TestRegistrationHandlerMissingAuthContext(t *testing.T) {
+	handler := Handler{}
+	tests := []struct {
+		method string
+		path   string
+		handle http.HandlerFunc
+	}{
+		{http.MethodPost, "/admin/access-code", handler.CreateAccessCode},
+	}
+
+	for _, test := range tests {
+		t.Run(test.method+" "+test.path, func(t *testing.T) {
+			request := httptest.NewRequest(test.method, test.path, nil)
+			recorder := httptest.NewRecorder()
+
+			test.handle(recorder, request)
+
+			if recorder.Code != http.StatusInternalServerError {
+				t.Errorf("status code = %d; want %d", recorder.Code, http.StatusInternalServerError)
+			}
+		})
+	}
+}
+
 func registrationRows(tokenHash, bandID string, expiresAt time.Time) *sqlmock.Rows {
 	return sqlmock.NewRows([]string{
 		"id", "user_registration_id", "access_code_hash", "first_name",

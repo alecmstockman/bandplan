@@ -9,15 +9,33 @@ import (
 	"testing"
 )
 
-func TestFeedbackMissingAuthContext(t *testing.T) {
-	request := httptest.NewRequest(http.MethodPost, "/profile/feedback", nil)
-	recorder := httptest.NewRecorder()
-
+func TestProfileHandlerMissingAuthContext(t *testing.T) {
 	handler := Handler{}
-	handler.Feedback(recorder, request)
+	tests := []struct {
+		method string
+		path   string
+		handle http.HandlerFunc
+	}{
+		{http.MethodGet, "/profile", handler.Page},
+		{http.MethodGet, "/profile/edit", handler.Edit},
+		{http.MethodPost, "/profile/update", handler.Update},
+		{http.MethodGet, "/profile/email-verification-sent", handler.VerificationEmailSent},
+		{http.MethodPost, "/profile/add", handler.AddPicture},
+		{http.MethodGet, "/profile/user", handler.MemberPage},
+		{http.MethodPost, "/profile/feedback", handler.Feedback},
+	}
 
-	if recorder.Code != http.StatusInternalServerError {
-		t.Errorf("status code = %d; want %d", recorder.Code, http.StatusInternalServerError)
+	for _, test := range tests {
+		t.Run(test.method+" "+test.path, func(t *testing.T) {
+			request := httptest.NewRequest(test.method, test.path, nil)
+			recorder := httptest.NewRecorder()
+
+			test.handle(recorder, request)
+
+			if recorder.Code != http.StatusInternalServerError {
+				t.Errorf("status code = %d; want %d", recorder.Code, http.StatusInternalServerError)
+			}
+		})
 	}
 }
 

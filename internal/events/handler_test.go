@@ -8,6 +8,49 @@ import (
 	"testing"
 )
 
+func TestEventsHandlerMissingAuthContext(t *testing.T) {
+	handler := Handler{}
+	tests := []struct {
+		method string
+		path   string
+		handle http.HandlerFunc
+	}{
+		{http.MethodGet, "/events", handler.EventsPage},
+		{http.MethodGet, "/events/create", handler.Create},
+		{http.MethodPost, "/events/save", handler.Save},
+		{http.MethodGet, "/event", handler.Page},
+		{http.MethodGet, "/event/notes", handler.Notes},
+		{http.MethodGet, "/event/notes/edit", handler.NotesEdit},
+		{http.MethodPost, "/event/notes/update", handler.NotesUpdate},
+		{http.MethodGet, "/event/edit", handler.Edit},
+		{http.MethodPost, "/event/update", handler.Update},
+		{http.MethodPost, "/event/checklists/add", handler.ChecklistAdd},
+		{http.MethodPost, "/event/checklists/delete", handler.ChecklistDelete},
+		{http.MethodPost, "/event/checklists/template/remove", handler.ChecklistTemplateRemove},
+		{http.MethodPost, "/event/attendance", handler.EventAttendanceUpdate},
+		{http.MethodPost, "/event/delete", handler.Delete},
+		{http.MethodPost, "/event/delete/series/future", handler.DeleteSeriesFuture},
+		{http.MethodPost, "/event/delete/series/all", handler.DeleteSeriesAll},
+		{http.MethodPost, "/event/temp-art/add", handler.EventTempArt},
+		{http.MethodDelete, "/event/temp-art/delete", handler.EventTempArtDelete},
+		{http.MethodGet, "/event/share/email", handler.EmailShare},
+		{http.MethodPost, "/event/share/email", handler.Email},
+	}
+
+	for _, test := range tests {
+		t.Run(test.method+" "+test.path, func(t *testing.T) {
+			request := httptest.NewRequest(test.method, test.path, nil)
+			recorder := httptest.NewRecorder()
+
+			test.handle(recorder, request)
+
+			if recorder.Code != http.StatusInternalServerError {
+				t.Errorf("status code = %d; want %d", recorder.Code, http.StatusInternalServerError)
+			}
+		})
+	}
+}
+
 func TestEventHandlersRequirePermission(t *testing.T) {
 	h := Handler{}
 	tests := []struct {

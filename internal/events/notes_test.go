@@ -34,19 +34,6 @@ func TestEventNotesRequireEventID(t *testing.T) {
 	}
 }
 
-func TestEventNotesRequireAuth(t *testing.T) {
-	h := Handler{}
-	for _, handler := range []http.HandlerFunc{
-		h.Notes, h.NotesEdit, h.NotesUpdate,
-	} {
-		w := httptest.NewRecorder()
-		handler(w, httptest.NewRequest(http.MethodGet, "/event/notes?event-id=event-id", nil))
-		if w.Code != http.StatusInternalServerError {
-			t.Fatalf("status = %d; want 500", w.Code)
-		}
-	}
-}
-
 func TestEventNotesDoNotExposeEventsOutsideCurrentBand(t *testing.T) {
 	db, mock, err := sqlmock.New()
 	if err != nil {

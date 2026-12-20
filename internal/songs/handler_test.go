@@ -46,27 +46,48 @@ func TestSongTextPageData(t *testing.T) {
 	}
 }
 
-func TestHandlerSongsAdd_MissingAuthContext(t *testing.T) {
-	request := httptest.NewRequest(
-		http.MethodPost,
-		"/song/save",
-		nil,
-	)
-	recorder := httptest.NewRecorder()
-
+func TestSongsHandlerMissingAuthContext(t *testing.T) {
 	handler := Handler{}
+	tests := []struct {
+		method string
+		path   string
+		handle http.HandlerFunc
+	}{
+		{http.MethodGet, "/songs", handler.SongsPage},
+		{http.MethodGet, "/song/create", handler.Create},
+		{http.MethodPost, "/songs/temp-art/add", handler.SongTempArt},
+		{http.MethodDelete, "/songs/temp-art/delete", handler.SongTempArtDelete},
+		{http.MethodPost, "/song/save", handler.Save},
+		{http.MethodGet, "/songs/search", handler.Search},
+		{http.MethodGet, "/songs/itunes/query", handler.ITunesQueryPage},
+		{http.MethodGet, "/songs/itunes/download", handler.ITunesQuery},
+		{http.MethodGet, "/songs/itunes/results", handler.ITunesResults},
+		{http.MethodPost, "/songs/itunes/create", handler.ITunesAddSong},
+		{http.MethodGet, "/song", handler.Page},
+		{http.MethodGet, "/song/edit", handler.Edit},
+		{http.MethodPost, "/song/update", handler.Update},
+		{http.MethodPost, "/songs/song/delete", handler.Delete},
+		{http.MethodGet, "/song/lyrics?song-id=song-id", handler.Lyrics},
+		{http.MethodGet, "/song/description?song-id=song-id", handler.Description},
+		{http.MethodGet, "/song/notes?song-id=song-id", handler.Notes},
+		{http.MethodGet, "/song/text/edit?song-id=song-id&field=lyrics", handler.TextEdit},
+		{http.MethodPost, "/song/text/update", handler.TextUpdate},
+		{http.MethodGet, "/song/chart", handler.ChartPage},
+		{http.MethodPost, "/song/chart/upload", handler.ChartUpload},
+		{http.MethodPost, "/song/chart/delete", handler.ChartDelete},
+	}
 
-	handler.Save(recorder, request)
+	for _, test := range tests {
+		t.Run(test.method+" "+test.path, func(t *testing.T) {
+			request := httptest.NewRequest(test.method, test.path, nil)
+			recorder := httptest.NewRecorder()
 
-	response := recorder.Result()
-	defer response.Body.Close()
+			test.handle(recorder, request)
 
-	if response.StatusCode != http.StatusInternalServerError {
-		t.Errorf(
-			"status code = %d; want %d",
-			response.StatusCode,
-			http.StatusInternalServerError,
-		)
+			if recorder.Code != http.StatusInternalServerError {
+				t.Errorf("status code = %d; want %d", recorder.Code, http.StatusInternalServerError)
+			}
+		})
 	}
 }
 

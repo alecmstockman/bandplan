@@ -8,6 +8,88 @@ import (
 	"testing"
 )
 
+func TestSetlistsHandlerMissingAuthContext(t *testing.T) {
+	handler := Handler{}
+	tests := []struct {
+		method     string
+		path       string
+		handle     http.HandlerFunc
+		wantStatus int
+	}{
+		{http.MethodGet, "/setlists", handler.SetlistsPage, http.StatusInternalServerError},
+		{http.MethodGet, "/setlists/add", handler.SetlistsAdd, http.StatusInternalServerError},
+		{http.MethodPost, "/setlists/temp-art/add", handler.SetlistTempArt, http.StatusInternalServerError},
+		{http.MethodDelete, "/setlists/temp-art/delete", handler.SetlistTempArtDelete, http.StatusInternalServerError},
+		{http.MethodPost, "/setlists/create", handler.Create, http.StatusInternalServerError},
+		{http.MethodPost, "/setlists/delete", handler.Delete, http.StatusInternalServerError},
+		{http.MethodGet, "/setlist", handler.Page, http.StatusInternalServerError},
+		{http.MethodGet, "/setlist/info", handler.Info, http.StatusInternalServerError},
+		{http.MethodGet, "/setlist/info/notes/edit", handler.InfoNotesEdit, http.StatusInternalServerError},
+		{http.MethodPost, "/setlist/info/notes/save", handler.InfoNotesSave, http.StatusInternalServerError},
+		{http.MethodPost, "/setlist/add", handler.SongAdd, http.StatusInternalServerError},
+		{http.MethodGet, "/setlist/edit", handler.Edit, http.StatusInternalServerError},
+		{http.MethodPost, "/setlist/update", handler.Update, http.StatusInternalServerError},
+		{http.MethodPost, "/setlist/delete", handler.RemoveSong, http.StatusInternalServerError},
+		{http.MethodPost, "/setlist/transition/delete", handler.RemoveTransition, http.StatusSeeOther},
+		{http.MethodGet, "/setlist/add/songs", handler.SongsAddPage, http.StatusInternalServerError},
+		{http.MethodPost, "/setlist/add/songs/save", handler.SongsAdd, http.StatusInternalServerError},
+		{http.MethodGet, "/setlist/songs", handler.SetlistSongs, http.StatusInternalServerError},
+		{http.MethodGet, "/setlist/transitions", handler.SetlistTransition, http.StatusInternalServerError},
+		{http.MethodGet, "/setlist/breaks", handler.SetlistBreaks, http.StatusInternalServerError},
+		{http.MethodGet, "/setlist/items", handler.SetlistItems, http.StatusInternalServerError},
+		{http.MethodPost, "/setlist/delete/song", handler.RemoveSong, http.StatusInternalServerError},
+		{http.MethodPost, "/setlist/delete/transition", handler.RemoveTransition, http.StatusSeeOther},
+		{http.MethodPost, "/setlist/delete/break", handler.RemoveBreak, http.StatusInternalServerError},
+		{http.MethodGet, "/setlist/reorder", handler.Reorder, http.StatusInternalServerError},
+		{http.MethodPost, "/setlist/reorder/save", handler.ReorderSave, http.StatusInternalServerError},
+		{http.MethodGet, "/setlist/time/songs", handler.SongsTime, http.StatusInternalServerError},
+		{http.MethodGet, "/setlist/time/transitions", handler.TransitionsTime, http.StatusInternalServerError},
+		{http.MethodGet, "/setlist/time/breaks", handler.BreaksTime, http.StatusInternalServerError},
+		{http.MethodGet, "/setlist/time/items", handler.ItemsTime, http.StatusSeeOther},
+		{http.MethodGet, "/setlist/share/email", handler.ShareEmailOptions, http.StatusInternalServerError},
+		{http.MethodPost, "/setlist/share/email", handler.ShareEmail, http.StatusInternalServerError},
+		{http.MethodGet, "/setlist/notes", handler.Notes, http.StatusInternalServerError},
+		{http.MethodGet, "/setlist/notes/edit", handler.NotesEdit, http.StatusInternalServerError},
+		{http.MethodPost, "/setlist/notes/save", handler.NotesSave, http.StatusInternalServerError},
+		{http.MethodGet, "/setlist/item/edit", handler.ItemEdit, http.StatusInternalServerError},
+		{http.MethodPost, "/setlist/item/save", handler.ItemSave, http.StatusInternalServerError},
+		{http.MethodGet, "/setlist/item/cancel", handler.ItemPopup, http.StatusInternalServerError},
+		{http.MethodGet, "/setlist/setlist-id/export/pdf", handler.ExportPDF, http.StatusInternalServerError},
+		{http.MethodGet, "/transition", handler.TransitionPage, http.StatusInternalServerError},
+		{http.MethodGet, "/transition/lyrics", handler.TransitionLyrics, http.StatusInternalServerError},
+		{http.MethodGet, "/transition/notes", handler.TransitionNotes, http.StatusInternalServerError},
+		{http.MethodGet, "/transition/text/edit", handler.TransitionTextEdit, http.StatusInternalServerError},
+		{http.MethodPost, "/transition/text/edit", handler.TransitionTextEdit, http.StatusInternalServerError},
+		{http.MethodGet, "/transition/create", handler.TransitionCreate, http.StatusInternalServerError},
+		{http.MethodPost, "/transition/save", handler.TransitionSave, http.StatusInternalServerError},
+		{http.MethodGet, "/transition/edit", handler.TransitionEdit, http.StatusInternalServerError},
+		{http.MethodPost, "/transition/update", handler.TransitionUpdate, http.StatusInternalServerError},
+		{http.MethodPost, "/transition/delete", handler.TransitionDelete, http.StatusInternalServerError},
+		{http.MethodGet, "/break", handler.BreakPage, http.StatusInternalServerError},
+		{http.MethodGet, "/break/notes", handler.BreakNotes, http.StatusInternalServerError},
+		{http.MethodGet, "/break/notes/edit", handler.BreakNotesEdit, http.StatusInternalServerError},
+		{http.MethodPost, "/break/notes/edit", handler.BreakNotesEdit, http.StatusInternalServerError},
+		{http.MethodGet, "/break/create", handler.BreakCreate, http.StatusInternalServerError},
+		{http.MethodPost, "/break/save", handler.BreakSave, http.StatusInternalServerError},
+		{http.MethodGet, "/break/edit", handler.BreakEdit, http.StatusInternalServerError},
+		{http.MethodPost, "/break/update", handler.BreakUpdate, http.StatusInternalServerError},
+		{http.MethodPost, "/break/delete", handler.BreakDelete, http.StatusInternalServerError},
+	}
+
+	for _, test := range tests {
+		t.Run(test.method+" "+test.path, func(t *testing.T) {
+			request := httptest.NewRequest(test.method, test.path, nil)
+			recorder := httptest.NewRecorder()
+
+			test.handle(recorder, request)
+
+			if recorder.Code != test.wantStatus {
+				t.Errorf("status code = %d; want %d", recorder.Code, test.wantStatus)
+			}
+		})
+	}
+}
+
 func TestSetlistHandlersRequirePermission(t *testing.T) {
 	h := Handler{}
 	tests := []struct {
