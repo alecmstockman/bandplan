@@ -20,21 +20,26 @@ func buildFeed(feed CalendarFeed, events []models.Event, tasks []models.ToDoItem
 
 	for _, event := range events {
 		include := feed.IncludeOther
+
 		switch event.EventType {
 		case models.EventTypeShow, models.EventTypeGig, models.EventTypeFestival:
 			include = feed.IncludeShows
 		case models.EventTypeRehearsal, models.EventTypePractice:
 			include = feed.IncludeRehearsals
 		}
+
 		if !include {
 			continue
 		}
+
 		entry := calendar.AddEvent("event-" + event.EventID + "@bandplan")
 		setCalendarFeedMetadata(entry, event.Name, event.CreatedAt, event.UpdatedAt)
 		location := strings.Trim(strings.Join([]string{event.Location, event.Address}, ", "), ", ")
+
 		if location != "" {
 			entry.SetLocation(location)
 		}
+
 		if event.EventStatus == models.EventStatusCancelled {
 			entry.SetStatus(ics.ObjectStatusCancelled)
 		} else {
@@ -60,7 +65,9 @@ func buildFeed(feed CalendarFeed, events []models.Event, tasks []models.ToDoItem
 			midnight := time.Date(event.EventDate.Year(), event.EventDate.Month(), event.EventDate.Day(), 0, 0, 0, 0, location)
 			start = &midnight
 		}
+
 		entry.SetStartAt(start.UTC())
+
 		if event.EndTime != nil && event.EndTime.After(*start) {
 			entry.SetEndAt(event.EndTime.UTC())
 		} else if event.EndTime == nil && event.EndDate != nil {

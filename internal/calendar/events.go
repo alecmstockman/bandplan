@@ -13,12 +13,13 @@ func datePart(value string) string {
 }
 
 func calendarEventFromTodoItem(task models.ToDoItem) CalendarEvent {
+
 	ce := CalendarEvent{
 		ID:              task.ItemID,
-		Title:           task.Name,
+		Title:           "Task: " + task.Name,
 		BackgroundColor: "#1D4ED8",
-		BorderColor:     "#1D4ED8",
-		TextColor:       "#fcfcfc",
+		BorderColor:     "#93C5FD",
+		TextColor:       "#FCFCFC",
 		ExtendedProps: CalendarExtendedProps{
 			MultidayPriority: "1",
 			EventType:        "task",
@@ -61,8 +62,59 @@ func calendarEventFromTodoItem(task models.ToDoItem) CalendarEvent {
 	return ce
 }
 
+func calendarEventFromTodoList(list models.ToDoList) CalendarEvent {
+
+	ce := CalendarEvent{
+		ID:              list.ToDoListID,
+		Title:           "List: " + list.Name,
+		BackgroundColor: "#1D4ED8",
+		BorderColor:     "#93C5FD",
+		TextColor:       "#FCFCFC",
+		ExtendedProps: CalendarExtendedProps{
+			MultidayPriority: "1",
+			EventType:        "todo-list",
+			EventStatus:      "active",
+		},
+	}
+
+	location := time.UTC
+	if list.DueTimezone != nil {
+		if taskLocation, err := time.LoadLocation(*list.DueTimezone); err == nil {
+			location = taskLocation
+		}
+	}
+
+	if list.DueDate != nil {
+		if list.DueTime != nil {
+			dueAt := time.Date(
+				list.DueDate.Year(),
+				list.DueDate.Month(),
+				list.DueDate.Day(),
+				list.DueTime.Hour(),
+				list.DueTime.Minute(),
+				list.DueTime.Second(),
+				list.DueTime.Nanosecond(),
+				location,
+			)
+			ce.Start = dueAt.Format(time.RFC3339)
+		} else {
+			ce.Start = list.DueDate.Format("2006-01-02")
+			ce.AllDay = true
+		}
+	}
+
+	query := url.Values{}
+	query.Set("item-id", list.ToDoListID)
+	query.Set("list-id", list.ToDoListID)
+	query.Set("return", "calendar")
+	ce.URL = "/todo/item/page?" + query.Encode()
+
+	return ce
+}
+
 func calendarHolidays(start, end time.Time) []CalendarEvent {
 	var events []CalendarEvent
+
 	for year := start.Year() - 1; year <= end.Year()+1; year++ {
 		fixed := func(month time.Month, day int) time.Time {
 			return time.Date(year, month, day, 0, 0, 0, 0, time.UTC)

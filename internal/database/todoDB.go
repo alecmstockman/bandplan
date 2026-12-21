@@ -595,6 +595,43 @@ func TodoListsTableGetListsByUserID(bandID, userID string) ([]models.ToDoList, e
 	return lists, nil
 }
 
+func TodoListsTableGetListSummariesByDueDate(ctx context.Context, bandID, userID string) ([]models.ToDoList, error) {
+	query := `
+		SELECT todo_list_id, name, due_date, due_time, due_timezone, is_complete
+		FROM todo_lists
+		WHERE (band_id = $1 OR user_id = $2)
+			AND due_date IS NOT NULL
+		ORDER BY due_date, due_time NULLS LAST, id
+	`
+
+	rows, err := DB.QueryContext(ctx, query, bandID, userID)
+	if err != nil {
+		return nil, fmt.Errorf("TodoListsTableGetListSummariesByDueDate - query: %w", err)
+	}
+	defer rows.Close()
+
+	var lists []models.ToDoList
+	for rows.Next() {
+		var list models.ToDoList
+		if err := rows.Scan(
+			&list.ToDoListID,
+			&list.Name,
+			&list.DueDate,
+			&list.DueTime,
+			&list.DueTimezone,
+			&list.IsComplete,
+		); err != nil {
+			return nil, fmt.Errorf("TodoListsTableGetListSummariesByDueDate - scan: %w", err)
+		}
+		lists = append(lists, list)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("TodoListsTableGetListSummariesByDueDate - rows: %w", err)
+	}
+
+	return lists, nil
+}
+
 func TodoListsTableGetListByID(listID, bandID, userID string) (models.ToDoList, error) {
 
 	query := `

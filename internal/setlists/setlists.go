@@ -857,7 +857,6 @@ func (h *Handler) RemoveSong(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) Duplicate(w http.ResponseWriter, r *http.Request) {
 	slog.Debug("HandlerSetlistDuplicate", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
-
 }
 
 func (h *Handler) Share(w http.ResponseWriter, r *http.Request) {

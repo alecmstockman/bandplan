@@ -296,8 +296,6 @@
                 "start", "-duration", "allDay", "title",
               ],
               eventOrderStrict: true,
-              eventClassNames: ({ event }) =>
-                event.extendedProps.eventType === "holiday" ? ["calendar-holiday"] : [],
               titleFormat: { month: "long", year: "numeric" },
             },
             listMonth: {
@@ -330,11 +328,19 @@
           },
           height: "100%",
           events: "/calendar/events",
+          eventClassNames({ event, view }) {
+            const { eventType } = event.extendedProps;
+            if (eventType === "task") return ["calendar-task"];
+            if (eventType === "holiday" && view.type === "dayGridMonth") {
+              return ["calendar-holiday"];
+            }
+            return [];
+          },
           eventDataTransform(event) {
             if (calendarEventDisplay(event.extendedProps) === "none") {
               event.display = "none";
             }
-            if (event.backgroundColor && event.backgroundColor !== "transparent") {
+            if (event.backgroundColor && event.backgroundColor !== "transparent" && event.extendedProps.eventType !== "task") {
               const fill = `color-mix(in srgb, ${event.backgroundColor} 80%, transparent)`;
               event.backgroundColor = fill;
               event.borderColor = fill;
