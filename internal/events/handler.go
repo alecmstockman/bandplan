@@ -153,6 +153,7 @@ func readEventInvitees(w http.ResponseWriter, r *http.Request, bandID, userID, e
 
 	inviteeIDs := make([]string, 0, len(members))
 	eligibleIDs := make(map[string]bool, len(members))
+
 	for _, member := range members {
 		if member.UserID != excludedID {
 			eligibleIDs[member.UserID] = true
@@ -435,6 +436,30 @@ func (h *Handler) Save(w http.ResponseWriter, r *http.Request) {
 			}
 		}(recipientIDs)
 	}
+
+	// 	reminder := reminders.ReminderInput{
+	// 		BandID:       &band.BandID,
+	// 		UserID:       user.UserID,
+	// 		ResourceType: reminders.ReminderEvent,
+	// 		Recipients:   recipientIDs,
+	// 		RemindAt: reminders.RemindAtInput{
+	// 			TimeOf:     true,
+	// 			HourBefore: true,
+	// 			DayBefore:  true,
+	// 		},
+	// 	}
+	//
+	// 	err = h.service.reminders.CreateBandReminders(band.BandID, user.UserID, reminder)
+	// 	if err != nil {
+	// 		slog.Error(
+	// 			"unable to create reminders",
+	// 			"request_id", requestlog.GetRequestID(r.Context()),
+	// 			"type", notification.Type,
+	// 			"user_id", user.UserID,
+	// 			"band_id", band.BandID,
+	// 			"error", err,
+	// 		)
+	// 	}
 
 	http.Redirect(w, r, "/events", http.StatusSeeOther)
 }

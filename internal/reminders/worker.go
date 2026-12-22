@@ -6,13 +6,7 @@ import (
 	"time"
 )
 
-type Service struct{}
-
-func NewService() *Service {
-	return &Service{}
-}
-
-func Run(ctx context.Context) {
+func (s *Service) Run(ctx context.Context) {
 	ticker := time.NewTicker(30 * time.Second)
 	defer ticker.Stop()
 
