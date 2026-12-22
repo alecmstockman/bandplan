@@ -8,6 +8,7 @@ import (
 	"bandplan/internal/models"
 	"bandplan/internal/notifications"
 	"bandplan/internal/realtime"
+	"bandplan/internal/reminders"
 	"bandplan/internal/storage"
 	"context"
 	"errors"
@@ -26,10 +27,25 @@ type Service struct {
 	notifications *notifications.Service
 	hub           *realtime.Hub
 	checklists    *checklists.Store
+	reminders     *reminders.Service
 }
 
-func NewService(r2 *storage.R2Storage, imageService *images.Service, notifications *notifications.Service, hub *realtime.Hub, checklistStore *checklists.Store) *Service {
-	return &Service{storage: r2, images: imageService, notifications: notifications, hub: hub, checklists: checklistStore}
+func NewService(
+	r2 *storage.R2Storage,
+	imageService *images.Service,
+	notifications *notifications.Service,
+	hub *realtime.Hub,
+	checklistStore *checklists.Store,
+	reminders *reminders.Service,
+) *Service {
+	return &Service{
+		storage:       r2,
+		images:        imageService,
+		notifications: notifications,
+		hub:           hub,
+		checklists:    checklistStore,
+		reminders:     reminders,
+	}
 }
 
 type CreateEventInput struct {

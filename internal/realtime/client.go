@@ -311,6 +311,14 @@ func (c *Client) logReadError(ctx context.Context, err error) {
 		return
 	}
 
+	var netErr net.Error
+	if errors.As(err, &netErr) && netErr.Timeout() {
+		slog.DebugContext(ctx, "WebSocket read timeout",
+			"socket_type", c.clientType,
+		)
+		return
+	}
+
 	if !errors.Is(err, net.ErrClosed) {
 		slog.ErrorContext(ctx, "WebSocket read error", "socket_type", c.clientType, "error", err)
 	}
