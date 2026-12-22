@@ -1,6 +1,7 @@
 package todos
 
 import (
+	"bandplan/internal/analytics"
 	"bandplan/internal/auth"
 	"bandplan/internal/database"
 	"bandplan/internal/helpers"
@@ -803,6 +804,15 @@ func (h *Handler) setToDoItemCompletion(w http.ResponseWriter, r *http.Request, 
 		)
 		http.Error(w, "Unable to update task status", http.StatusInternalServerError)
 		return
+	}
+
+	if complete {
+		analytics.Capture(r.Context(), "todo_item_completed", map[string]any{
+			"band_id":      band.BandID,
+			"todo_list_id": todoListID,
+			"todo_item_id": todoItemID,
+			"is_personal":  list.UserID != nil,
+		})
 	}
 
 	redirectURL := "/todo?todo-id=" + url.QueryEscape(todoListID)

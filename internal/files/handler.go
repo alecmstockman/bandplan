@@ -1,6 +1,7 @@
 package files
 
 import (
+	"bandplan/internal/analytics"
 	"bandplan/internal/auth"
 	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
@@ -221,6 +222,14 @@ func (h *Handler) Upload(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to save file", http.StatusInternalServerError)
 		return
 	}
+	analytics.Capture(r.Context(), "band_file_uploaded", map[string]any{
+		"band_id":      authCtx.CurrentBand.BandID,
+		"file_id":      fileID,
+		"file_type":    fileType,
+		"content_type": contentType,
+		"size_bytes":   header.Size,
+		"replaced":     oldURL != "",
+	})
 	if oldURL != "" && oldURL != fileURL {
 		if err := h.service.DeleteBandFile(r.Context(), oldURL); err != nil {
 			slog.Error(

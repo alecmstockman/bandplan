@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"bandplan/internal/analytics"
 	"bandplan/internal/auth"
 	requestlog "bandplan/internal/logging"
 	"context"
@@ -41,6 +42,9 @@ func LimitChecklistForms(next http.Handler) http.Handler {
 }
 
 func RequireAuth(next http.Handler) http.Handler {
+	// Recover handler panics with the authenticated request context. The outer
+	// route recovery still handles panics raised while authenticating.
+	next = MiddlewareRecover(next)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		user, band, err := auth.AuthenticatedUserAndBand(r)
 		if err != nil {
@@ -74,11 +78,15 @@ func RequireAuth(next http.Handler) http.Handler {
 		}
 
 		ctx := auth.WithContext(r.Context(), authContext)
+		// Carry the stable user id so PostHog captures made during this request
+		// can be attributed to the signed-in user.
+		ctx = analytics.WithDistinctID(ctx, user.UserID)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 
 func RequireUser(next http.Handler) http.Handler {
+	next = MiddlewareRecover(next)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		user, err := auth.AuthenticatedUser(r)
 		if err != nil {
@@ -98,6 +106,7 @@ func RequireUser(next http.Handler) http.Handler {
 		}
 
 		ctx := auth.WithContext(r.Context(), auth.Context{User: user})
+		ctx = analytics.WithDistinctID(ctx, user.UserID)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

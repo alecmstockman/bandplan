@@ -1,6 +1,7 @@
 package setlists
 
 import (
+	"bandplan/internal/analytics"
 	"bandplan/internal/auth"
 	"bandplan/internal/database"
 	"bandplan/internal/helpers"
@@ -270,7 +271,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		TempArtID: r.FormValue("temporary-artwork-id"),
 	}
 
-	_, err = h.service.SetlistCreate(r.Context(), user, band, input)
+	createdSetlist, err := h.service.SetlistCreate(r.Context(), user, band, input)
 	if err != nil {
 		slog.Error(
 			"unable to create setlist", "request_id",
@@ -281,6 +282,12 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to create setlist", http.StatusInternalServerError)
 		return
 	}
+
+	analytics.Capture(r.Context(), "setlist_created", map[string]any{
+		"band_id":     band.BandID,
+		"setlist_id":  createdSetlist.SetlistID,
+		"has_artwork": input.TempArtID != "",
+	})
 
 	w.Header().Set("HX-Redirect", "/setlists")
 	w.WriteHeader(http.StatusSeeOther)

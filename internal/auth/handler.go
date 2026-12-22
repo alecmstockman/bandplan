@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"bandplan/internal/analytics"
 	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
 	"bandplan/internal/models"
@@ -108,6 +109,14 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to log in", http.StatusInternalServerError)
 		return
 	}
+
+	// Identify the user by their stable user_id; email is PII so it goes on the
+	// person, not on events.
+	analytics.IdentifyUser(session.UsersID, map[string]any{
+		"email": strings.ToLower(email),
+	})
+	analytics.CaptureFor(session.UsersID, "user_logged_in", nil)
+	analytics.Logger().InfoContext(r.Context(), "user logged in", "posthogDistinctId", session.UsersID)
 
 	http.SetCookie(w, &http.Cookie{
 		Name:     "session_token",

@@ -1,6 +1,7 @@
 package realtime
 
 import (
+	"bandplan/internal/analytics"
 	"bandplan/internal/database"
 	"bandplan/internal/models"
 	"bandplan/internal/pushdiagnostics"
@@ -246,6 +247,12 @@ func (c *Client) ReadPump(ctx context.Context) {
 			"chat_id", incoming.ChatID,
 			"message_id", savedMessage.MessageID,
 		)
+		analytics.CaptureFor(c.userID, "chat_message_sent", map[string]any{
+			"band_id":  c.bandID,
+			"chat_id":  incoming.ChatID,
+			"is_reply": savedMessage.ReplyToMessageID != nil,
+			"mentions": len(incoming.MentionedUserIDs),
+		})
 		c.createChatNotifications(ctx, incoming)
 
 		outgoing := OutgoingMessage{

@@ -1,6 +1,7 @@
 package songs
 
 import (
+	"bandplan/internal/analytics"
 	"bandplan/internal/auth"
 	"bandplan/internal/clients"
 	"bandplan/internal/database"
@@ -547,6 +548,16 @@ func (h *Handler) Save(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to create song", http.StatusInternalServerError)
 		return
 	}
+
+	analytics.Capture(r.Context(), "song_created", map[string]any{
+		"band_id":        band.BandID,
+		"song_id":        song.SongID,
+		"is_cover":       isCover,
+		"has_artwork":    artworkPath != "",
+		"from_itunes":    itunesTrackID != nil,
+		"has_lyrics":     lyrics != "",
+		"length_seconds": songLength,
+	})
 
 	notif := models.Notification{
 		BandID:     &band.BandID,

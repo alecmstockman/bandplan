@@ -1,6 +1,7 @@
 package chats
 
 import (
+	"bandplan/internal/analytics"
 	"bandplan/internal/auth"
 	"bandplan/internal/database"
 	"bandplan/internal/helpers"
@@ -588,6 +589,11 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to create chat", http.StatusInternalServerError)
 		return
 	}
+
+	analytics.Capture(r.Context(), "chat_created", map[string]any{
+		"band_id":      band.BandID,
+		"member_count": len(memberIDs),
+	})
 
 	w.Header().Set("HX-Redirect", "/chats")
 	w.WriteHeader(http.StatusOK)

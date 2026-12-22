@@ -1,6 +1,7 @@
 package todos
 
 import (
+	"bandplan/internal/analytics"
 	"bandplan/internal/auth"
 	"bandplan/internal/database"
 	"bandplan/internal/helpers"
@@ -327,6 +328,14 @@ func (h *Handler) ListAdd(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to create to do list", http.StatusInternalServerError)
 		return
 	}
+
+	analytics.Capture(r.Context(), "todo_list_created", map[string]any{
+		"band_id":        band.BandID,
+		"todo_list_id":   newToDoList.ToDoListID,
+		"is_personal":    newToDoList.UserID != nil,
+		"assignee_count": len(assigneeIDs),
+		"has_due_date":   newToDoList.DueDate != nil,
+	})
 
 	parentType := "todo_list"
 	notification := models.Notification{

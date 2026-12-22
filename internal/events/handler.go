@@ -1,6 +1,7 @@
 package events
 
 import (
+	"bandplan/internal/analytics"
 	"bandplan/internal/auth"
 	"bandplan/internal/calendar"
 	"bandplan/internal/clients"
@@ -374,6 +375,18 @@ func (h *Handler) Save(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to create event", http.StatusInternalServerError)
 		return
 	}
+
+	analytics.Capture(r.Context(), "event_created", map[string]any{
+		"band_id":         band.BandID,
+		"event_id":        createdEvent.EventID,
+		"event_type":      string(eventInput.EventType),
+		"recurrence":      string(eventInput.Recurrence),
+		"invitee_count":   len(inviteeIDs),
+		"has_setlist":     eventInput.SetlistID != "",
+		"has_todo_list":   eventInput.TodoListID != "",
+		"has_image":       imageID != "",
+		"checklist_count": len(checklistTemplates),
+	})
 
 	message := fmt.Sprintf("%s invited you to %s", user.DisplayName, createdEvent.Name)
 

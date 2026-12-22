@@ -1,6 +1,7 @@
 package bands
 
 import (
+	"bandplan/internal/analytics"
 	"bandplan/internal/auth"
 	"bandplan/internal/database"
 	"bandplan/internal/helpers"
@@ -259,6 +260,10 @@ func (h *Handler) Join(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	analytics.Capture(r.Context(), "band_joined", map[string]any{
+		"join_method": "access_code",
+	})
+
 	http.Redirect(w, r, "/chats", http.StatusSeeOther)
 }
 
@@ -327,6 +332,11 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to create band", http.StatusInternalServerError)
 		return
 	}
+
+	analytics.Capture(r.Context(), "band_created", map[string]any{
+		"band_id": band.BandID,
+		"source":  "existing_user",
+	})
 
 	cookie, err := r.Cookie("session_token")
 	if err != nil {
