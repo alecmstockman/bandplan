@@ -3,6 +3,7 @@ package main
 import (
 	"bandplan/internal/accountverification"
 	"bandplan/internal/admin"
+	"bandplan/internal/analytics"
 	"bandplan/internal/auth"
 	"bandplan/internal/bands"
 	"bandplan/internal/calendar"
@@ -108,6 +109,23 @@ func main() {
 	})))
 
 	slog.Info("server starting")
+
+	if err := analytics.Init(); err != nil {
+		slog.Warn("unable to initialize PostHog client", "error", err)
+	}
+	// Report warning-and-above log records, including recovered panics, to
+	// PostHog error tracking from this one place.
+	slog.SetDefault(slog.New(analytics.WrapSlogHandler(slog.Default().Handler(), func(ctx context.Context) string {
+		if authContext, err := auth.FromContext(ctx); err == nil && authContext.User.UserID != "" {
+			return authContext.User.UserID
+		}
+		return "bandplan-server"
+	})))
+	defer func() {
+		if err := analytics.Close(); err != nil {
+			slog.Warn("error closing PostHog client", "error", err)
+		}
+	}()
 
 	db := database.ConnectDB()
 	defer db.Close()
@@ -537,6 +555,7 @@ func main() {
 	}
 
 	slog.Info("server listening", "address", address)
+	analytics.Logger().Info("bandplan server listening", "environment", appEnv)
 
 	go func() {
 		<-ctx.Done()

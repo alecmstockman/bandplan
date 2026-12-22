@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"bandplan/internal/analytics"
 	"bandplan/internal/auth"
 	requestlog "bandplan/internal/logging"
 	"context"
@@ -74,6 +75,9 @@ func RequireAuth(next http.Handler) http.Handler {
 		}
 
 		ctx := auth.WithContext(r.Context(), authContext)
+		// Carry the stable user id so PostHog captures made during this request
+		// can be attributed to the signed-in user.
+		ctx = analytics.WithDistinctID(ctx, user.UserID)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
@@ -98,6 +102,7 @@ func RequireUser(next http.Handler) http.Handler {
 		}
 
 		ctx := auth.WithContext(r.Context(), auth.Context{User: user})
+		ctx = analytics.WithDistinctID(ctx, user.UserID)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

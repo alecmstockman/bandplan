@@ -2,6 +2,7 @@ package registration
 
 import (
 	"bandplan/internal/accountverification"
+	"bandplan/internal/analytics"
 	"bandplan/internal/auth"
 	"bandplan/internal/clients"
 	"bandplan/internal/database"
@@ -623,6 +624,21 @@ func (h *Handler) PasswordSubmit(w http.ResponseWriter, r *http.Request) {
 			)
 		}
 
+		analytics.IdentifyUser(newUser.UserID, map[string]any{
+			"email": newUser.Email,
+			"name":  newUser.Name,
+		})
+		analytics.CaptureFor(newUser.UserID, "user_signed_up", map[string]any{
+			"band_id":   band.BandID,
+			"signup_as": "band_member",
+			"is_admin":  newUser.IsAdmin,
+		})
+		analytics.Logger().InfoContext(r.Context(), "user registered", "posthogDistinctId", newUser.UserID, "signup_as", "band_member")
+		analytics.CaptureFor(newUser.UserID, "band_joined", map[string]any{
+			"band_id":     band.BandID,
+			"join_method": "registration_access_code",
+		})
+
 		h.clearRegistrationCookie(w)
 
 		err = h.verification.SendAccountVerificationEmail(r.Context(), newUser.UserID, newUser.Email)
@@ -694,6 +710,21 @@ func (h *Handler) PasswordSubmit(w http.ResponseWriter, r *http.Request) {
 				"error", err,
 			)
 		}
+
+		analytics.IdentifyUser(newUser.UserID, map[string]any{
+			"email": newUser.Email,
+			"name":  newUser.Name,
+		})
+		analytics.CaptureFor(newUser.UserID, "user_signed_up", map[string]any{
+			"band_id":   newBand.BandID,
+			"signup_as": "band_founder",
+			"is_admin":  newUser.IsAdmin,
+		})
+		analytics.Logger().InfoContext(r.Context(), "user registered", "posthogDistinctId", newUser.UserID, "signup_as", "band_founder")
+		analytics.CaptureFor(newUser.UserID, "band_created", map[string]any{
+			"band_id": newBand.BandID,
+			"source":  "registration",
+		})
 
 		h.clearRegistrationCookie(w)
 
@@ -798,6 +829,10 @@ func (h *Handler) CreateAccessCode(w http.ResponseWriter, r *http.Request) {
 		writeRegistrationError(w, err)
 		return
 	}
+
+	analytics.Capture(r.Context(), "band_invite_code_created", map[string]any{
+		"band_id": band.BandID,
+	})
 
 	w.Write([]byte(html))
 	return
