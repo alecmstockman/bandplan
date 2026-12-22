@@ -42,6 +42,9 @@ func LimitChecklistForms(next http.Handler) http.Handler {
 }
 
 func RequireAuth(next http.Handler) http.Handler {
+	// Recover handler panics with the authenticated request context. The outer
+	// route recovery still handles panics raised while authenticating.
+	next = MiddlewareRecover(next)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		user, band, err := auth.AuthenticatedUserAndBand(r)
 		if err != nil {
@@ -83,6 +86,7 @@ func RequireAuth(next http.Handler) http.Handler {
 }
 
 func RequireUser(next http.Handler) http.Handler {
+	next = MiddlewareRecover(next)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		user, err := auth.AuthenticatedUser(r)
 		if err != nil {

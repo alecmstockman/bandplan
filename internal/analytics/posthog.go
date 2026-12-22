@@ -1,11 +1,14 @@
 package analytics
 
 import (
+	requestlog "bandplan/internal/logging"
 	"context"
+	"fmt"
 	"log/slog"
 	"os"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/posthog/posthog-go/v2"
 )
@@ -33,7 +36,9 @@ func Init() error {
 	}
 
 	c, err := posthog.NewWithConfig(projectToken, posthog.Config{
-		Endpoint: host,
+		Endpoint:           host,
+		ShutdownTimeout:    5 * time.Second,
+		BatchSubmitTimeout: -1, // A full analytics queue must not delay app requests.
 	})
 	if err != nil {
 		return err
@@ -70,10 +75,34 @@ func WrapSlogHandler(next slog.Handler, distinctID func(ctx context.Context) str
 		return next
 	}
 	return posthog.NewSlogCaptureHandler(next, c,
+		// Error strings can contain chat content, SQL values or credentials.
+		// Keep full details in the existing server logs; send only the error
+		// type and the app's static log message to PostHog.
+		posthog.WithDescriptionExtractor(privateErrorDescription{}),
+		posthog.WithPropertiesFn(func(ctx context.Context, _ slog.Record) posthog.Properties {
+			// Correlate with the original server log without exporting its attrs.
+			return posthog.NewProperties().Set("request_id", requestlog.GetRequestID(ctx))
+		}),
 		posthog.WithDistinctIDFn(func(ctx context.Context, _ slog.Record) string {
 			return distinctID(ctx)
 		}),
 	)
+}
+
+type privateErrorDescription struct{}
+
+func (privateErrorDescription) ExtractDescription(r slog.Record) string {
+	description := r.Message
+	r.Attrs(func(a slog.Attr) bool {
+		if a.Key == "error" || a.Key == "err" {
+			if err, ok := a.Value.Any().(error); ok {
+				description = fmt.Sprintf("%s (%T)", r.Message, err)
+				return false
+			}
+		}
+		return true
+	})
+	return description
 }
 
 type distinctIDKey struct{}
@@ -132,6 +161,26 @@ func CaptureFor(distinctID, event string, props map[string]any) {
 	}
 	properties := posthog.NewProperties()
 	for k, v := range props {
+		// Chat analytics records activity only. Do not allow message bodies,
+		// previews, reply contents, or mentioned users into this event.
+		if event == "chat_message_sent" {
+			switch k {
+			case "band_id", "chat_id":
+				if _, ok := v.(string); !ok {
+					continue
+				}
+			case "is_reply":
+				if _, ok := v.(bool); !ok {
+					continue
+				}
+			case "mentions":
+				if _, ok := v.(int); !ok {
+					continue
+				}
+			default:
+				continue
+			}
+		}
 		properties.Set(k, v)
 	}
 	if err := c.Enqueue(posthog.Capture{
