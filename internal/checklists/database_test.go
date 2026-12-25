@@ -57,10 +57,10 @@ func TestCreateTemplateItemsTransaction(t *testing.T) {
 					WillReturnResult(sqlmock.NewResult(2, 1))
 				mock.ExpectCommit()
 			}
-			err = store.ChecklistListsTableCreateChecklist(models.Checklist{
+			err = store.CreateChecklist(models.Checklist{
 				ChecklistID: "template-id", IsTemplate: true,
 				Items: []models.ChecklistItem{{Name: "Zebra", Body: "First"}, {Name: "Apple"}},
-			}, "band-id", "user-id")
+			}, "band-id", "user-id", "")
 			if (err != nil) != failItem {
 				t.Fatalf("create error = %v, want failure %v", err, failItem)
 			}

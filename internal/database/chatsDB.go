@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 )
 
-func ChatsTableGetPrimaryChatIDByBandID(bandID string) (string, error) {
+func ChatsTableGetPrimaryChatIDByBandID(ctx context.Context, bandID string) (string, error) {
 
 	query := `
 		SELECT chat_id
@@ -19,7 +19,7 @@ func ChatsTableGetPrimaryChatIDByBandID(bandID string) (string, error) {
 
 	var chatID string
 
-	err := DB.QueryRow(query, bandID).Scan(
+	err := DB.QueryRowContext(ctx, query, bandID).Scan(
 		&chatID,
 	)
 	if err != nil {
@@ -29,7 +29,7 @@ func ChatsTableGetPrimaryChatIDByBandID(bandID string) (string, error) {
 	return chatID, nil
 }
 
-func ChatsTableGetPrimaryChatPreviewByBandID(bandID, userID string) (models.ChatPreview, error) {
+func ChatsTableGetPrimaryChatPreviewByBandID(ctx context.Context, bandID, userID string) (models.ChatPreview, error) {
 
 	query := `
 		SELECT
@@ -76,7 +76,7 @@ func ChatsTableGetPrimaryChatPreviewByBandID(bandID, userID string) (models.Chat
 
 	var chat models.ChatPreview
 
-	err := DB.QueryRow(query, bandID, userID).Scan(
+	err := DB.QueryRowContext(ctx, query, bandID, userID).Scan(
 		&chat.ChatID,
 		&chat.Name,
 		&chat.IsPrimary,
@@ -100,7 +100,7 @@ func ChatsTableGetPrimaryChatPreviewByBandID(bandID, userID string) (models.Chat
 	return chat, nil
 }
 
-func ChatsTableGetChatByChatIDForMember(chatID, bandID, userID string) (models.Chat, error) {
+func ChatsTableGetChatByChatIDForMember(ctx context.Context, chatID, bandID, userID string) (models.Chat, error) {
 	query := `
 		SELECT
 			c.id,
@@ -124,7 +124,7 @@ func ChatsTableGetChatByChatIDForMember(chatID, bandID, userID string) (models.C
 	`
 
 	var chat models.Chat
-	err := DB.QueryRow(query, chatID, bandID, userID).Scan(
+	err := DB.QueryRowContext(ctx, query, chatID, bandID, userID).Scan(
 		&chat.ID,
 		&chat.ChatID,
 		&chat.BandID,
@@ -145,7 +145,7 @@ func ChatsTableGetChatByChatIDForMember(chatID, bandID, userID string) (models.C
 	return chat, nil
 }
 
-func ChatMembersTableAddMember(chatID string, userID string) error {
+func ChatMembersTableAddMember(ctx context.Context, chatID string, userID string) error {
 
 	query := `
 		INSERT INTO chat_members(
@@ -156,7 +156,7 @@ func ChatMembersTableAddMember(chatID string, userID string) error {
 		)
 	`
 
-	_, err := DB.Exec(query, chatID, userID)
+	_, err := DB.ExecContext(ctx, query, chatID, userID)
 	if err != nil {
 		return fmt.Errorf("ChatMembersTableAddMember - add member:  %w", err)
 	}
@@ -164,9 +164,9 @@ func ChatMembersTableAddMember(chatID string, userID string) error {
 	return nil
 }
 
-func ChatMembersTableRemoveMember(chatID string, userID string) (bool, error) {
+func ChatMembersTableRemoveMember(ctx context.Context, chatID string, userID string) (bool, error) {
 
-	result, err := DB.Exec(`
+	result, err := DB.ExecContext(ctx, `
 		DELETE FROM chat_members
 		WHERE chat_id = $1 AND user_id = $2
 	`, chatID, userID)
@@ -182,7 +182,7 @@ func ChatMembersTableRemoveMember(chatID string, userID string) (bool, error) {
 	return rowsAffected == 1, nil
 }
 
-func ChatMembersTableGetMembersByChatID(chatID string) ([]models.User, error) {
+func ChatMembersTableGetMembersByChatID(ctx context.Context, chatID string) ([]models.User, error) {
 
 	query := `
 		SELECT
@@ -196,7 +196,7 @@ func ChatMembersTableGetMembersByChatID(chatID string) ([]models.User, error) {
 		ORDER BY LOWER(u.display_name), u.user_id
 	`
 
-	rows, err := DB.Query(query, chatID)
+	rows, err := DB.QueryContext(ctx, query, chatID)
 	if err != nil {
 		return nil, fmt.Errorf("ChatMembersTableGetMembersByChatID - get members:  %w", err)
 	}
@@ -222,7 +222,7 @@ func ChatMembersTableGetMembersByChatID(chatID string) ([]models.User, error) {
 	return members, nil
 }
 
-func ChatMembersTableGetChatIDsByUserID(bandID, userID string) (map[string]bool, error) {
+func ChatMembersTableGetChatIDsByUserID(ctx context.Context, bandID, userID string) (map[string]bool, error) {
 
 	query := `
 		SELECT cm.chat_id
@@ -233,7 +233,7 @@ func ChatMembersTableGetChatIDsByUserID(bandID, userID string) (map[string]bool,
 			AND c.band_id = $2
 	`
 
-	rows, err := DB.Query(query, userID, bandID)
+	rows, err := DB.QueryContext(ctx, query, userID, bandID)
 	if err != nil {
 		return nil, fmt.Errorf("ChatMembersTableGetChatIDsByUserID - get chat ids:  %w", err)
 	}
@@ -261,7 +261,7 @@ func ChatMembersTableGetChatIDsByUserID(bandID, userID string) (map[string]bool,
 	return chatIDs, nil
 }
 
-func ChatsTableGetChatPreviewsByUserID(bandID, userID string) ([]models.ChatPreview, error) {
+func ChatsTableGetChatPreviewsByUserID(ctx context.Context, bandID, userID string) ([]models.ChatPreview, error) {
 
 	query := `
 		SELECT
@@ -308,7 +308,7 @@ func ChatsTableGetChatPreviewsByUserID(bandID, userID string) ([]models.ChatPrev
 			COALESCE(lm.created_at, c.updated_at) DESC
 	`
 
-	rows, err := DB.Query(query, userID, bandID)
+	rows, err := DB.QueryContext(ctx, query, userID, bandID)
 	if err != nil {
 		return nil, fmt.Errorf("ChatsTableGetChatPreviewsByUserID - get chat previews:  %w", err)
 	}
@@ -350,11 +350,11 @@ func ChatsTableGetChatPreviewsByUserID(bandID, userID string) ([]models.ChatPrev
 	return chats, nil
 }
 
-func ChatsTableCreateChat(chat models.Chat, memberIDs []string) (string, error) {
+func ChatsTableCreateChat(ctx context.Context, chat models.Chat, memberIDs []string) (string, error) {
 
 	chatID := uuid.New().String()
 
-	tx, err := DB.Begin()
+	tx, err := DB.BeginTx(ctx, nil)
 	if err != nil {
 		return "", fmt.Errorf("ChatsTableCreateChat - begin transaction:  %w", err)
 	}
@@ -374,7 +374,8 @@ func ChatsTableCreateChat(chat models.Chat, memberIDs []string) (string, error) 
 		)
 	`
 
-	_, err = tx.Exec(
+	_, err = tx.ExecContext(
+		ctx,
 		query,
 		chatID,
 		chat.BandID,
@@ -395,7 +396,7 @@ func ChatsTableCreateChat(chat models.Chat, memberIDs []string) (string, error) 
 	}
 
 	for memberID := range uniqueMemberIDs {
-		result, err := tx.Exec(`
+		result, err := tx.ExecContext(ctx, `
 			INSERT INTO chat_members (chat_id, user_id)
 			SELECT $1, user_id
 			FROM band_members
@@ -421,14 +422,14 @@ func ChatsTableCreateChat(chat models.Chat, memberIDs []string) (string, error) 
 	return chatID, nil
 }
 
-func ChatsTableDeleteChatByChatID(chatID string) (bool, error) {
+func ChatsTableDeleteChatByChatID(ctx context.Context, chatID string) (bool, error) {
 
 	query := `
 		DELETE FROM chats
 		WHERE chat_id = $1
 	`
 
-	result, err := DB.Exec(query, chatID)
+	result, err := DB.ExecContext(ctx, query, chatID)
 
 	if err != nil {
 		return false, fmt.Errorf("ChatsTableDeleteChatByChatID - delete chat:  %w", err)
@@ -442,7 +443,7 @@ func ChatsTableDeleteChatByChatID(chatID string) (bool, error) {
 	return rowsAffected == 1, nil
 }
 
-func ChatsTableUpdateChat(chat models.Chat) (bool, error) {
+func ChatsTableUpdateChat(ctx context.Context, chat models.Chat) (bool, error) {
 
 	query := `
 		UPDATE chats
@@ -453,7 +454,8 @@ func ChatsTableUpdateChat(chat models.Chat) (bool, error) {
 			chat_id = $3
 	`
 
-	result, err := DB.Exec(
+	result, err := DB.ExecContext(
+		ctx,
 		query,
 		chat.ImageID,
 		chat.ImagePath,
@@ -472,7 +474,7 @@ func ChatsTableUpdateChat(chat models.Chat) (bool, error) {
 	return rowsAffected == 1, nil
 }
 
-func ChatMembersTableUserIsMember(chatID string, userID string) (bool, error) {
+func ChatMembersTableUserIsMember(ctx context.Context, chatID string, userID string) (bool, error) {
 
 	query := `
 		SELECT EXISTS (
@@ -485,7 +487,8 @@ func ChatMembersTableUserIsMember(chatID string, userID string) (bool, error) {
 
 	var exists bool
 
-	err := DB.QueryRow(
+	err := DB.QueryRowContext(
+		ctx,
 		query,
 		chatID,
 		userID,
@@ -498,7 +501,7 @@ func ChatMembersTableUserIsMember(chatID string, userID string) (bool, error) {
 	return exists, nil
 }
 
-func ChatMembersTableUserIsMemberOfBand(chatID, bandID, userID string) (bool, error) {
+func ChatMembersTableUserIsMemberOfBand(ctx context.Context, chatID, bandID, userID string) (bool, error) {
 	query := `
 		SELECT EXISTS (
 			SELECT 1
@@ -512,7 +515,7 @@ func ChatMembersTableUserIsMemberOfBand(chatID, bandID, userID string) (bool, er
 	`
 
 	var exists bool
-	err := DB.QueryRow(query, chatID, userID, bandID).Scan(&exists)
+	err := DB.QueryRowContext(ctx, query, chatID, userID, bandID).Scan(&exists)
 	if err != nil {
 		return false, fmt.Errorf("ChatMembersTableUserIsMemberOfBand - check user band membership:  %w", err)
 	}

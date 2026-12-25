@@ -19,18 +19,25 @@ import (
 	"github.com/SherClockHolmes/webpush-go"
 )
 
-func (s *Service) SendPushToUser(ctx context.Context, bandID, userID string, pushType models.PushNotifType, itemID string) error {
+func (s *Service) SendPushToUser(ctx context.Context, bandID, userID string, pushType models.PushNotifType, itemID string) (time.Time, error) {
 	return s.SendPushToUserWithBody(ctx, bandID, userID, pushType, itemID, "")
 }
 
-func (s *Service) SendPushToUserWithBody(ctx context.Context, bandID, userID string, pushType models.PushNotifType, itemID, message string) error {
-	return s.SendPushToUserWithContent(ctx, bandID, userID, pushType, itemID, "", message)
+func (s *Service) SendPushToUserWithBody(ctx context.Context, bandID, userID string, pushType models.PushNotifType, itemID, message string) (time.Time, error) {
+	return s.sendPushToUserWithContent(ctx, bandID, userID, pushType, itemID, "", message)
 }
 
 func (s *Service) SendPushToUserWithContent(ctx context.Context, bandID, userID string, pushType models.PushNotifType, itemID, title, message string) error {
+	_, err := s.sendPushToUserWithContent(ctx, bandID, userID, pushType, itemID, title, message)
+	return err
+}
+
+func (s *Service) sendPushToUserWithContent(ctx context.Context, bandID, userID string, pushType models.PushNotifType, itemID, title, message string) (time.Time, error) {
+	var sentAt = time.Time{}
+
 	if !database.UserNotificationsAllow(ctx, userID, "push") {
 		slog.Info("push skipped", "user_id", userID, "reason", "preferences_disabled_or_unavailable")
-		return nil
+		return sentAt, nil
 	}
 	title = strings.TrimSpace(title)
 	if title == "" {
@@ -46,13 +53,13 @@ func (s *Service) SendPushToUserWithContent(ctx context.Context, bandID, userID 
 			"count", len(subscriptions),
 			"error", err,
 		)
-		return fmt.Errorf("list push subscriptions: %w", err)
+		return sentAt, fmt.Errorf("list push subscriptions: %w", err)
 	}
 
 	logger.Info("push subscriptions loaded", "subscription_count", len(subscriptions))
 	if len(subscriptions) == 0 {
 		logger.Info("push skipped", "reason", "no_subscriptions")
-		return nil
+		return sentAt, nil
 	}
 
 	body, notificationURL := PushBodyAndURL(pushType, itemID, bandID)
@@ -70,11 +77,15 @@ func (s *Service) SendPushToUserWithContent(ctx context.Context, bandID, userID 
 			"failed_count", failed,
 		)
 	}()
+
 	for i, sub := range subscriptions {
 		subLogger := logger.With("subscription_index", i+1)
 		if err := ctx.Err(); err != nil {
-			logger.Warn("push dispatch canceled", "reason", err.Error())
-			return errors.Join(sendErr, err)
+			logger.Warn(
+				"push dispatch canceled",
+				"reason", err.Error(),
+			)
+			return sentAt, errors.Join(sendErr, err)
 		}
 
 		if s.pushPresence != nil && s.pushPresence.IsActive(userID, sub.Endpoint) {
@@ -87,7 +98,11 @@ func (s *Service) SendPushToUserWithContent(ctx context.Context, bandID, userID 
 			"user_id", userID, "endpoint_id", pushdiagnostics.EndpointID(sub.Endpoint),
 			"presence_checker_available", s.pushPresence != nil, "decision", "send")
 		subLogger.Info("push delivery attempted")
-		if err := sendPush(ctx, sub.Endpoint, sub.P256DH, sub.Auth, title, body, notificationURL); err != nil {
+		acceptedAt, err := sendPush(ctx, sub.Endpoint, sub.P256DH, sub.Auth, title, body, notificationURL)
+		if sentAt.IsZero() && !acceptedAt.IsZero() {
+			sentAt = acceptedAt
+		}
+		if err != nil {
 			failed++
 			subLogger.Warn("push delivery failed")
 			sendErr = errors.Join(
@@ -100,14 +115,14 @@ func (s *Service) SendPushToUserWithContent(ctx context.Context, bandID, userID 
 		}
 	}
 
-	return sendErr
+	return sentAt, sendErr
 }
 
-func sendPush(ctx context.Context, endpoint, p256dh, auth, title string, body models.PushNotifBody, urlPath string) error {
+func sendPush(ctx context.Context, endpoint, p256dh, auth, title string, body models.PushNotifBody, urlPath string) (time.Time, error) {
 
 	u, err := url.Parse(endpoint)
 	if err != nil {
-		return errors.New("unsupported push endpoint")
+		return time.Time{}, errors.New("unsupported push endpoint")
 	}
 	host := strings.ToLower(u.Hostname())
 
@@ -117,7 +132,7 @@ func sendPush(ctx context.Context, endpoint, p256dh, auth, title string, body mo
 	if u.Scheme != "https" ||
 		u.User != nil ||
 		(!isFCM && !isApplePush) {
-		return fmt.Errorf("unsupported push endpoint")
+		return time.Time{}, fmt.Errorf("unsupported push endpoint")
 	}
 
 	client := &http.Client{
@@ -139,7 +154,7 @@ func sendPush(ctx context.Context, endpoint, p256dh, auth, title string, body mo
 		URL:   notificationURL,
 	})
 	if err != nil {
-		return fmt.Errorf("marshal push payload: %w", err)
+		return time.Time{}, fmt.Errorf("marshal push payload: %w", err)
 	}
 
 	resp, err := webpush.SendNotificationWithContext(
@@ -157,16 +172,16 @@ func sendPush(ctx context.Context, endpoint, p256dh, auth, title string, body mo
 			TTL:             60,
 		},
 	)
+	now := time.Now().UTC()
 	if err != nil {
-		// HTTP client errors can include the full subscription URL.
 		if ctx.Err() != nil {
-			return ctx.Err()
+			return time.Time{}, ctx.Err()
 		}
 		var requestErr *url.Error
 		if errors.As(err, &requestErr) && requestErr.Timeout() {
-			return errors.New("push provider request timed out")
+			return time.Time{}, errors.New("push provider request timed out")
 		}
-		return errors.New("unable to send push notification")
+		return time.Time{}, errors.New("unable to send push notification")
 	}
 	defer resp.Body.Close()
 	slog.Info("push provider response", "provider_host", host, "status_code", resp.StatusCode)
@@ -174,14 +189,14 @@ func sendPush(ctx context.Context, endpoint, p256dh, auth, title string, body mo
 	// Drain small responses for connection reuse without retaining provider data.
 	_, readErr := io.Copy(io.Discard, io.LimitReader(resp.Body, 4<<10))
 	if resp.StatusCode == http.StatusGone {
-		return fmt.Errorf("push provider returned HTTP %d: subscription no longer registered", resp.StatusCode)
+		return time.Time{}, fmt.Errorf("push provider returned HTTP %d: subscription no longer registered", resp.StatusCode)
 	}
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("push provider returned HTTP %d", resp.StatusCode)
+		return time.Time{}, fmt.Errorf("push provider returned HTTP %d", resp.StatusCode)
 	}
 	if readErr != nil {
-		return errors.New("unable to read push provider response")
+		return now, errors.New("unable to read push provider response")
 	}
-	return nil
+	return now, nil
 }

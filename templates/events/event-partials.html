@@ -14,6 +14,19 @@
   </head>
 {{ end }}
 
+{{ define "event-form-tabs" }}
+  <div class="event-form-tabs" role="tablist" aria-label="Event details">
+    <button type="button" role="tab" id="event-info-tab"
+      aria-controls="event-info-panel" aria-selected="true">Info</button>
+    <button type="button" role="tab" id="event-items-tab"
+      aria-controls="event-items-panel" aria-selected="false" tabindex="-1">Items</button>
+    <button type="button" role="tab" id="event-attendance-tab"
+      aria-controls="event-attendance-panel" aria-selected="false" aria-label="Attendance" tabindex="-1">Att.</button>
+    <button type="button" role="tab" id="event-schedule-tab"
+      aria-controls="event-create-schedule-section" aria-selected="false" aria-label="Schedule" tabindex="-1">Sched.</button>
+  </div>
+{{ end }}
+
 {{ define "event_share_email_options" }}
   <header
     id="event-share-title"

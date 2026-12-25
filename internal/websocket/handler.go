@@ -36,6 +36,7 @@ func (h *Handler) Chat(w http.ResponseWriter, r *http.Request) {
 	}
 
 	userChatIDs, err := database.ChatMembersTableGetChatIDsByUserID(
+		r.Context(),
 		authCtx.CurrentBand.BandID,
 		authCtx.User.UserID,
 	)

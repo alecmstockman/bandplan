@@ -10,6 +10,7 @@ import (
 	"bandplan/internal/models"
 	"bandplan/internal/pages"
 	"bytes"
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -647,6 +648,9 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 
 	data, err := loadSetlistPage(r.Context(), setlistID, band.BandID, user.UserID)
 	if err != nil {
+		if errors.Is(err, context.Canceled) {
+			return
+		}
 		slog.Error(
 			"unable to load setlist page",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -656,7 +660,9 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		)
 		if errors.Is(err, errLoadSetlistMembers) {
 			http.Error(w, "Unable to get band members", http.StatusInternalServerError)
+			return
 		}
+		http.Error(w, "Unable to load setlist page", http.StatusInternalServerError)
 		return
 	}
 

@@ -3,6 +3,7 @@ package database
 import (
 	"bandplan/internal/models"
 	"context"
+	"database/sql"
 	"fmt"
 	"time"
 
@@ -40,7 +41,7 @@ func NotifTableCreateUserNotification(ctx context.Context, notif models.Notifica
             parent_name,
             due_date
 		) SELECT
-			$1, $2, $3, $4, 
+			$1, $2, $3, $4,
 			$5, $6, $7, $8, $9, $10, $11, $12
 		WHERE COALESCE((SELECT enabled FROM user_app_notifications WHERE user_id = $3), TRUE)
     `
@@ -154,8 +155,6 @@ func NotifTableCreateBandNotification(ctx context.Context, notif models.Notifica
 	return userIDs, nil
 }
 
-// NotifTableCreateMemberNotifications has the same independent-channel recipient
-// semantics as NotifTableCreateBandNotification, restricted to selected members.
 func NotifTableCreateMemberNotifications(ctx context.Context, notif models.Notification, recipientIDs []string) ([]string, error) {
 	if notif.BandID == nil || *notif.BandID == "" {
 		return nil, fmt.Errorf("band ID is required")
@@ -242,6 +241,135 @@ func NotifTableCreateMemberNotifications(ctx context.Context, notif models.Notif
 	return userIDs, nil
 }
 
+func NotifTableCreateReminderNotifications(ctx context.Context, notif models.Notification, recipientIDs []string) ([]models.ReminderNotificationResult, error) {
+	if notif.BandID == nil || *notif.BandID == "" {
+		return nil, fmt.Errorf("band ID is required")
+	}
+	if notif.CreatedBy == "" {
+		return nil, fmt.Errorf("created by ID is required")
+	}
+	if len(recipientIDs) == 0 {
+		return []models.ReminderNotificationResult{}, nil
+	}
+
+	query := `
+		WITH recipients AS (
+			SELECT band_id, user_id FROM band_members
+			WHERE band_id = $1 AND user_id = ANY($6::text[])
+		), inserted AS (
+		INSERT INTO notifications (
+			notification_id,
+			band_id,
+			user_id,
+			type,
+			item_id,
+			body,
+			created_by,
+			message,
+			parent_id,
+			parent_type,
+			parent_name,
+			due_date,
+			reminder_id
+		)
+		SELECT
+			gen_random_uuid()::text,
+			bm.band_id,
+			bm.user_id,
+			$2,
+			$3,
+			$4,
+			$5,
+			$7,
+			$8,
+			$9,
+			$10,
+			$11,
+			$12
+		FROM recipients bm
+		LEFT JOIN user_app_notifications prefs ON prefs.user_id = bm.user_id
+		WHERE COALESCE(prefs.enabled, TRUE)
+		ON CONFLICT (reminder_id) DO NOTHING
+		RETURNING user_id, notification_id, created_at
+		)
+		SELECT r.user_id, i.notification_id, i.created_at
+		FROM recipients r
+		LEFT JOIN inserted i ON i.user_id = r.user_id
+	`
+
+	rows, err := DB.QueryContext(
+		ctx,
+		query,
+		*notif.BandID,
+		notif.Type,
+		notif.ItemID,
+		notif.Body,
+		notif.CreatedBy,
+		pq.Array(recipientIDs),
+		notif.Message,
+		notif.ParentID,
+		notif.ParentType,
+		notif.ParentName,
+		notif.DueDate,
+		notif.ReminderID,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("NotifTableCreateReminderNotifications - create: %w", err)
+	}
+	defer rows.Close()
+
+	results := []models.ReminderNotificationResult{}
+	for rows.Next() {
+		var result models.ReminderNotificationResult
+		err := rows.Scan(
+			&result.UserID,
+			&result.NotificationID,
+			&result.CreatedAt,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("NotifTableCreateReminderNotifications - scan: %w", err)
+		}
+
+		result.Created = result.NotificationID != nil
+
+		results = append(results, result)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("NotifTableCreateReminderNotifications - rows: %w", err)
+	}
+
+	const findExistingNotification = `
+	    SELECT
+			notification_id,
+			created_at
+	    FROM notifications
+	    WHERE reminder_id = $1
+			AND band_id = $2
+			AND user_id = $3
+	`
+
+	for i := range results {
+		result := &results[i]
+		if result.NotificationID != nil {
+			continue
+		}
+
+		err := DB.QueryRowContext(
+			ctx,
+			findExistingNotification,
+			notif.ReminderID,
+			*notif.BandID,
+			result.UserID,
+		).Scan(&result.NotificationID, &result.CreatedAt)
+
+		if err != nil && err != sql.ErrNoRows {
+			return nil, fmt.Errorf("look up existing reminder notification: %w", err)
+		}
+	}
+
+	return results, nil
+}
+
 func NotifTableGetNotificationsByUserID(ctx context.Context, bandID, userID string) ([]models.Notification, error) {
 
 	query := `
@@ -273,7 +401,7 @@ func NotifTableGetNotificationsByUserID(ctx context.Context, bandID, userID stri
 			AND n.type IN ('event_created', 'event_updated', 'event_cancelled', 'event_invite', 'event_all_confirmed')
 		WHERE n.user_id = $1
 			AND n.band_id = $2
-		ORDER BY 
+		ORDER BY
 			(n.read_at IS NULL) DESC,
 			n.created_at DESC
 		LIMIT 50
@@ -323,39 +451,6 @@ func NotifTableGetNotificationsByUserID(ctx context.Context, bandID, userID stri
 	}
 
 	return notifications, nil
-}
-
-func NotifTableGetNotificationIDsByUserID(ctx context.Context, bandID, userID string) (map[string]bool, error) {
-	query := `
-		SELECT notification_id
-		FROM notifications
-		WHERE user_id = $1
-			AND band_id = $2
-	`
-
-	rows, err := DB.QueryContext(ctx, query, userID, bandID)
-	if err != nil {
-		return nil, fmt.Errorf("NotifTableGetNotificationIDsByUserID - query:  %w", err)
-	}
-	defer rows.Close()
-
-	notificationIDs := make(map[string]bool)
-
-	for rows.Next() {
-		var notificationID string
-
-		if err := rows.Scan(&notificationID); err != nil {
-			return nil, fmt.Errorf("NotifTableGetNotificationIDsByUserID - scan:  %w", err)
-		}
-
-		notificationIDs[notificationID] = true
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("NotifTableGetNotificationIDsByUserID - rows:  %w", err)
-	}
-
-	return notificationIDs, nil
 }
 
 func NotifTableMarkNotifAsRead(ctx context.Context, bandID, userID, notifID string) (models.Notification, error) {

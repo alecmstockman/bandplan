@@ -215,10 +215,6 @@ func main() {
 		protectedHandler = middleware.CSRFPlaintext(protectedHandler)
 	}
 
-	remindersStore := reminders.NewStore(db)
-	remindersService := reminders.NewService(remindersStore)
-	go remindersService.Run(ctx)
-
 	mux.HandleFunc("GET /service-worker.js", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-cache")
 		http.ServeFile(w, r, "./static/service-worker.js")
@@ -226,6 +222,10 @@ func main() {
 	notificationService := notifications.NewService(hub.PushPresence)
 	notificationHandler := notifications.NewHandler(tmpl, notificationService)
 	handleAuth(mux, "POST /push/subscription", notificationHandler.PushSubscription)
+
+	remindersStore := reminders.NewStore(db)
+	remindersService := reminders.NewService(remindersStore, hub, notificationService)
+	go remindersService.Run(ctx)
 
 	publicPages := pages.NewHandler(tmpl)
 	mux.HandleFunc("GET  /terms", publicPages.Terms)
@@ -396,7 +396,7 @@ func main() {
 	handleAuth(mux, "POST /break/delete", setlistsHandler.BreakDelete)
 
 	checklistStore := checklists.NewStore(db)
-	eventsService := events.NewService(r2Storage, imageService, notificationService, hub, checklistStore, remindersService)
+	eventsService := events.NewService(r2Storage, imageService, notificationService, hub, checklistStore)
 	eventsHandler := events.NewHandler(tmpl, imageService, filesService, eventsService)
 	handleAuth(mux, "GET  /events", eventsHandler.EventsPage)
 	handleAuth(mux, "GET  /events/create", eventsHandler.Create)

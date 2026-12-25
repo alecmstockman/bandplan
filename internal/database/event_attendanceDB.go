@@ -62,6 +62,17 @@ func EventsTableCreateEventWithAttendance(ctx context.Context, event models.Even
 		}
 	}
 
+	if event.ReminderTimeOf || event.ReminderFiveMinBefore || event.ReminderThirtyMinBefore ||
+		event.ReminderHourBefore || event.ReminderDayBefore {
+		eventIDs := make([]string, 0, len(events))
+		for _, occurrence := range events {
+			eventIDs = append(eventIDs, occurrence.EventID)
+		}
+		if err := syncEventReminders(ctx, tx, event.BandID, event.CreatedBy, eventIDs); err != nil {
+			return models.Event{}, err
+		}
+	}
+
 	if err := tx.Commit(); err != nil {
 		return models.Event{}, fmt.Errorf("EventsTableCreateEventWithAttendance - commit: %w", err)
 	}
@@ -103,6 +114,10 @@ func EventsTableUpdateEventWithAttendance(ctx context.Context, event models.Even
 	`, event.EventID, event.BandID, pq.Array(inviteeIDs), models.EventAttendanceUnseen)
 	if err != nil {
 		return models.Event{}, fmt.Errorf("EventsTableUpdateEventWithAttendance - add invitees: %w", err)
+	}
+
+	if err := syncEventReminders(ctx, tx, event.BandID, event.UpdatedBy, []string{event.EventID}); err != nil {
+		return models.Event{}, err
 	}
 
 	if err := tx.Commit(); err != nil {

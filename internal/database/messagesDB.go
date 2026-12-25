@@ -2,6 +2,7 @@ package database
 
 import (
 	"bandplan/internal/models"
+	"context"
 	"encoding/json"
 	"fmt"
 
@@ -9,7 +10,7 @@ import (
 	_ "github.com/lib/pq"
 )
 
-func MessagesTableCreateMessage(bandID, userID, userName, chatID, messageID, body, replyToMessageID, timeZone string) (models.Message, error) {
+func MessagesTableCreateMessage(ctx context.Context, bandID, userID, userName, chatID, messageID, body, replyToMessageID, timeZone string) (models.Message, error) {
 
 	var message models.Message
 
@@ -53,7 +54,8 @@ func MessagesTableCreateMessage(bandID, userID, userName, chatID, messageID, bod
 		LEFT JOIN users reply_user
 			ON reply_user.user_id = reply_message.user_id
 	`
-	err := DB.QueryRow(
+	err := DB.QueryRowContext(
+		ctx,
 		query,
 		bandID,
 		userID,
@@ -81,7 +83,7 @@ func MessagesTableCreateMessage(bandID, userID, userName, chatID, messageID, bod
 	return message, nil
 }
 
-func MessagesTableGetAllMessagesByChatID(chatID, bandID, userID string) ([]models.Message, error) {
+func MessagesTableGetAllMessagesByChatID(ctx context.Context, chatID, bandID, userID string) ([]models.Message, error) {
 
 	query := `
 		WITH latest_messages AS (
@@ -136,7 +138,7 @@ func MessagesTableGetAllMessagesByChatID(chatID, bandID, userID string) ([]model
 		ORDER BY m.created_at ASC, m.id ASC
 	`
 
-	rows, err := DB.Query(query, chatID, bandID, userID)
+	rows, err := DB.QueryContext(ctx, query, chatID, bandID, userID)
 	if err != nil {
 		return nil, fmt.Errorf("MessagesTableGetAllMessagesByChatID - query:  %w", err)
 	}
@@ -170,11 +172,14 @@ func MessagesTableGetAllMessagesByChatID(chatID, bandID, userID string) ([]model
 		}
 		messages = append(messages, message)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("MessagesTableGetAllMessagesByChatID - rows:  %w", err)
+	}
 
 	return messages, nil
 }
 
-func MessageReactionsTableAddReaction(messageID, bandID, userID, reaction string) (string, error) {
+func MessageReactionsTableAddReaction(ctx context.Context, messageID, bandID, userID, reaction string) (string, error) {
 
 	reactionID := uuid.New().String()
 
@@ -234,7 +239,8 @@ func MessageReactionsTableAddReaction(messageID, bandID, userID, reaction string
 	`
 
 	var action string
-	err := DB.QueryRow(
+	err := DB.QueryRowContext(
+		ctx,
 		query,
 		messageID,
 		userID,
@@ -250,11 +256,11 @@ func MessageReactionsTableAddReaction(messageID, bandID, userID, reaction string
 	return action, nil
 }
 
-func MessageReactionsTableGetReactionsByMessageID(messageID, bandID, userID string) ([]models.MessageReaction, error) {
+func MessageReactionsTableGetReactionsByMessageID(ctx context.Context, messageID, bandID, userID string) ([]models.MessageReaction, error) {
 
 	query := `
-		SELECT 
-			m.id, 
+		SELECT
+			m.id,
 			m.reaction_id,
 			m.message_id,
 			u.display_name,
@@ -273,13 +279,13 @@ func MessageReactionsTableGetReactionsByMessageID(messageID, bandID, userID stri
 			AND cm.user_id = $2
 		LEFT JOIN users u
 			ON m.user_id = u.user_id
-		WHERE 
+		WHERE
 			m.message_id = $1
 			AND msg.band_id = $3
 			AND c.band_id = $3
 	`
 
-	rows, err := DB.Query(query, messageID, userID, bandID)
+	rows, err := DB.QueryContext(ctx, query, messageID, userID, bandID)
 	if err != nil {
 		return []models.MessageReaction{}, fmt.Errorf("MessageReactionsTableGetReactionsByMessageID - query:  %w", err)
 	}
@@ -314,7 +320,7 @@ func MessageReactionsTableGetReactionsByMessageID(messageID, bandID, userID stri
 	return reactions, nil
 }
 
-func MessagesTablePinMessage(messageID, chatID, bandID, userID string) (bool, error) {
+func MessagesTablePinMessage(ctx context.Context, messageID, chatID, bandID, userID string) (bool, error) {
 
 	query := `
 		UPDATE messages AS m
@@ -334,7 +340,7 @@ func MessagesTablePinMessage(messageID, chatID, bandID, userID string) (bool, er
 			AND m.band_id = c.band_id
 	`
 
-	result, err := DB.Exec(query, messageID, chatID, bandID, userID)
+	result, err := DB.ExecContext(ctx, query, messageID, chatID, bandID, userID)
 	if err != nil {
 		return false, fmt.Errorf("MessagesTablePinMessage - update:  %w", err)
 	}
@@ -345,7 +351,7 @@ func MessagesTablePinMessage(messageID, chatID, bandID, userID string) (bool, er
 	return rowsAffected == 1, nil
 }
 
-func MessagesTableUnPinMessage(messageID, chatID, bandID, userID string) (bool, error) {
+func MessagesTableUnPinMessage(ctx context.Context, messageID, chatID, bandID, userID string) (bool, error) {
 
 	query := `
 		UPDATE messages AS m
@@ -364,7 +370,7 @@ func MessagesTableUnPinMessage(messageID, chatID, bandID, userID string) (bool, 
 			AND c.band_id = $3
 			AND m.band_id = c.band_id
 	`
-	result, err := DB.Exec(query, messageID, chatID, bandID, userID)
+	result, err := DB.ExecContext(ctx, query, messageID, chatID, bandID, userID)
 	if err != nil {
 		return false, fmt.Errorf("MessagesTableUnPinMessage - update:  %w", err)
 	}
@@ -375,7 +381,7 @@ func MessagesTableUnPinMessage(messageID, chatID, bandID, userID string) (bool, 
 	return rowsAffected == 1, nil
 }
 
-func MessagesTableGetPinnedMessagesByChatID(chatID, bandID, userID string) ([]models.Message, error) {
+func MessagesTableGetPinnedMessagesByChatID(ctx context.Context, chatID, bandID, userID string) ([]models.Message, error) {
 
 	query := `
         SELECT
@@ -406,7 +412,7 @@ func MessagesTableGetPinnedMessagesByChatID(chatID, bandID, userID string) ([]mo
 		ORDER BY m.pinned_at DESC
 	`
 
-	rows, err := DB.Query(query, chatID, bandID, userID)
+	rows, err := DB.QueryContext(ctx, query, chatID, bandID, userID)
 	if err != nil {
 		return nil, fmt.Errorf("MessagesTableGetPinnedMessagesByChatID - query:  %w", err)
 	}

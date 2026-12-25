@@ -671,6 +671,8 @@ func formatNotificationType(notifType models.NotificationType) string {
 		return string(models.NotifBodyEventMemberInvite)
 	case models.NotificationEventAllConfirmed:
 		return string(models.NotifBodyEventAllConfirmed)
+	case models.NotificationEventReminder:
+		return string(models.NotifBodyEventReminder)
 
 	case models.NotificationNewMember:
 		return string(models.NotifBodyNewMember)

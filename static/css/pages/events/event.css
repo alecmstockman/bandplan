@@ -220,6 +220,10 @@
     color: var(--color-primary);
 }
 
+.event-checklist-picker {
+    padding-left: 16px;
+}
+
 .event-checklist-form,
 .event-checklist-picker-row {
     display: flex;

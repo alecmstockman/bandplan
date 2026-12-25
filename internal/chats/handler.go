@@ -45,7 +45,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	chat, err := database.ChatsTableGetChatByChatIDForMember(chatID, band.BandID, user.UserID)
+	chat, err := database.ChatsTableGetChatByChatIDForMember(r.Context(), chatID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load chat", "request_id",
@@ -63,7 +63,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	messages, err := database.MessagesTableGetAllMessagesByChatID(chatID, band.BandID, user.UserID)
+	messages, err := database.MessagesTableGetAllMessagesByChatID(r.Context(), chatID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load chat messages", "request_id",
@@ -80,7 +80,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	members, err := database.ChatMembersTableGetMembersByChatID(chatID)
+	members, err := database.ChatMembersTableGetMembersByChatID(r.Context(), chatID)
 	if err != nil {
 		slog.Error(
 			"unable to load chat members", "request_id",
@@ -148,7 +148,7 @@ func (h *Handler) MessageReaction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err = database.MessageReactionsTableAddReaction(messageID, band.BandID, user.UserID, reaction)
+	_, err = database.MessageReactionsTableAddReaction(r.Context(), messageID, band.BandID, user.UserID, reaction)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			http.NotFound(w, r)
@@ -164,7 +164,7 @@ func (h *Handler) MessageReaction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	reactions, err := database.MessageReactionsTableGetReactionsByMessageID(messageID, band.BandID, user.UserID)
+	reactions, err := database.MessageReactionsTableGetReactionsByMessageID(r.Context(), messageID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load message reactions", "request_id",
@@ -247,7 +247,7 @@ func (h *Handler) MessagePin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	updated, err := database.MessagesTablePinMessage(messageID, chatID, band.BandID, user.UserID)
+	updated, err := database.MessagesTablePinMessage(r.Context(), messageID, chatID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to pin message", "request_id",
@@ -287,6 +287,7 @@ func (h *Handler) MessageUnpin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	updated, err := database.MessagesTableUnPinMessage(
+		r.Context(),
 		messageID,
 		chatID,
 		authCtx.CurrentBand.BandID,
@@ -309,6 +310,7 @@ func (h *Handler) MessageUnpin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	messages, err := database.MessagesTableGetPinnedMessagesByChatID(
+		r.Context(),
 		chatID,
 		authCtx.CurrentBand.BandID,
 		authCtx.User.UserID,
@@ -367,7 +369,7 @@ func (h *Handler) PinnedMessages(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if _, err := database.ChatsTableGetChatByChatIDForMember(chatID, band.BandID, user.UserID); err != nil {
+	if _, err := database.ChatsTableGetChatByChatIDForMember(r.Context(), chatID, band.BandID, user.UserID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			http.NotFound(w, r)
 			return
@@ -384,7 +386,7 @@ func (h *Handler) PinnedMessages(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	messages, err := database.MessagesTableGetPinnedMessagesByChatID(chatID, band.BandID, user.UserID)
+	messages, err := database.MessagesTableGetPinnedMessagesByChatID(r.Context(), chatID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load pinned messages", "request_id",

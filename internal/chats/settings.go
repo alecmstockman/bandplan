@@ -33,6 +33,7 @@ func (h *Handler) Settings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	chat, err := database.ChatsTableGetChatByChatIDForMember(
+		r.Context(),
 		chatID,
 		auth.CurrentBand.BandID,
 		auth.User.UserID,
@@ -97,6 +98,7 @@ func (h *Handler) MemberSettings(w http.ResponseWriter, r *http.Request) {
 	}
 
 	chat, err := database.ChatsTableGetChatByChatIDForMember(
+		r.Context(),
 		chatID,
 		auth.CurrentBand.BandID,
 		auth.User.UserID,
@@ -117,7 +119,7 @@ func (h *Handler) MemberSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	members, err := database.ChatMembersTableGetMembersByChatID(chatID)
+	members, err := database.ChatMembersTableGetMembersByChatID(r.Context(), chatID)
 	if err != nil {
 		slog.Error("unable to load chat members",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -177,6 +179,7 @@ func (h *Handler) ImageAddPage(w http.ResponseWriter, r *http.Request) {
 	chatID := r.URL.Query().Get("chat-id")
 
 	chat, err := database.ChatsTableGetChatByChatIDForMember(
+		r.Context(),
 		chatID,
 		auth.CurrentBand.BandID,
 		auth.User.UserID,
@@ -247,6 +250,7 @@ func (h *Handler) ImageSave(w http.ResponseWriter, r *http.Request) {
 	}
 
 	existingChat, err := database.ChatsTableGetChatByChatIDForMember(
+		r.Context(),
 		chatID,
 		auth.CurrentBand.BandID,
 		auth.User.UserID,
@@ -296,7 +300,7 @@ func (h *Handler) ImageSave(w http.ResponseWriter, r *http.Request) {
 		ImagePath: imagePath,
 	}
 
-	updated, err := database.ChatsTableUpdateChat(chat)
+	updated, err := database.ChatsTableUpdateChat(r.Context(), chat)
 	if err != nil {
 		slog.Error("unable to update chat image",
 			"request_id", requestlog.GetRequestID(r.Context()),

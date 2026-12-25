@@ -193,6 +193,7 @@ func (c *Client) ReadPump(ctx context.Context) {
 		}
 
 		isMember, err := database.ChatMembersTableUserIsMemberOfBand(
+			ctx,
 			incoming.ChatID,
 			c.bandID,
 			c.userID,
@@ -221,6 +222,7 @@ func (c *Client) ReadPump(ctx context.Context) {
 		messageID := uuid.New().String()
 
 		savedMessage, err := database.MessagesTableCreateMessage(
+			ctx,
 			c.bandID,
 			c.userID,
 			c.userName,
@@ -333,7 +335,7 @@ func (c *Client) createChatNotifications(ctx context.Context, incoming IncomingM
 		return
 	}
 
-	members, err := database.ChatMembersTableGetMembersByChatID(incoming.ChatID)
+	members, err := database.ChatMembersTableGetMembersByChatID(ctx, incoming.ChatID)
 	if err != nil {
 		slog.Error(
 			"unable to load chat members for notifications",
@@ -394,7 +396,7 @@ func (c *Client) createChatNotifications(ctx context.Context, incoming IncomingM
 		return
 	}
 
-	chat, err := database.ChatsTableGetChatByChatIDForMember(incoming.ChatID, c.bandID, c.userID)
+	chat, err := database.ChatsTableGetChatByChatIDForMember(ctx, incoming.ChatID, c.bandID, c.userID)
 	if err != nil {
 		logger.Error("unable to load chat for mention notifications", "error", err)
 		return

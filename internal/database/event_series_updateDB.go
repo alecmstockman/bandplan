@@ -288,6 +288,13 @@ func EventsTableUpdateEventSeries(
 		}
 	}
 
+	if desiredCount < len(affected) {
+		updatedIDs = append(updatedIDs, occurrenceIDs(affected[desiredCount:])...)
+	}
+	if err := syncEventReminders(ctx, tx, target.BandID, target.UpdatedBy, updatedIDs); err != nil {
+		return models.Event{}, err
+	}
+
 	if err := tx.Commit(); err != nil {
 		return models.Event{}, fmt.Errorf("EventsTableUpdateEventSeries - commit: %w", err)
 	}

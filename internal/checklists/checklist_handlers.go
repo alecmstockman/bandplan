@@ -293,7 +293,7 @@ func (h *Handler) Add(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = h.service.store.ChecklistListsTableCreateChecklist(
+	err = h.service.store.CreateChecklist(
 		newChecklist,
 		auth.CurrentBand.BandID,
 		auth.User.UserID,
@@ -362,7 +362,8 @@ func (h *Handler) Add(w http.ResponseWriter, r *http.Request) {
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushChecklistCreated, newChecklist.ChecklistID); err != nil {
+				_, err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushChecklistCreated, newChecklist.ChecklistID)
+				if err != nil {
 					slog.Warn(
 						"unable to send event created push",
 						"user_id", userID,
@@ -760,7 +761,8 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 				ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 				defer cancel()
 
-				if err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushChecklistUpdated, checklistID); err != nil {
+				_, err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushChecklistUpdated, checklistID)
+				if err != nil {
 					slog.Warn(
 						"unable to send task assignment push",
 						"user_id", userID,

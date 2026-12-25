@@ -211,6 +211,12 @@ type Event struct {
 	EndTime   *time.Time `json:"end"`
 	Timezone  string     `json:"timezone"`
 
+	ReminderTimeOf          bool `json:"-"`
+	ReminderFiveMinBefore   bool `json:"-"`
+	ReminderThirtyMinBefore bool `json:"-"`
+	ReminderHourBefore      bool `json:"-"`
+	ReminderDayBefore       bool `json:"-"`
+
 	SetLocation        string     `json:"set_location"`
 	LoadUpTime         *time.Time `json:"load_up_time"`
 	CallTime           *time.Time `json:"call_time"`

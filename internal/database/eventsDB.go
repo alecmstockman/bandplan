@@ -65,16 +65,22 @@ func eventsTableCreateEvent(db eventQueryRower, event models.Event) (models.Even
 			load_up_time,
 			door_time,
 			load_out_time,
-			call_time
+			call_time,
+			reminder_time_of,
+			reminder_five_min_before,
+			reminder_thirty_min_before,
+			reminder_hour_before,
+			reminder_day_before
 		) VALUES (
 			$1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
 			$11, $12, $13, $14, $15, $16, $17, $18, $19, $20,
 			$21, $22, $23, $24, $25, $26, $27, $28, NULLIF($29, '')::NUMERIC,
 			NULLIF($30, '')::NUMERIC, $31, NULLIF($32, ''), NULLIF($33, ''),
 			$34, $35, $36, $37, $38, $39, $40, $41,
-			$42, $43, $44, $45
+			$42, $43, $44, $45, $46, $47, $48, $49, $50
 		)
-		RETURNING id, created_at, updated_at
+		RETURNING id, created_at, updated_at, reminder_time_of, reminder_five_min_before,
+			reminder_thirty_min_before, reminder_hour_before, reminder_day_before
 	`
 
 	nullableTime := func(value *time.Time) any {
@@ -131,10 +137,20 @@ func eventsTableCreateEvent(db eventQueryRower, event models.Event) (models.Even
 		nullableTime(event.DoorTime),
 		nullableTime(event.LoadOutTime),
 		nullableTime(event.CallTime),
+		event.ReminderTimeOf,
+		event.ReminderFiveMinBefore,
+		event.ReminderThirtyMinBefore,
+		event.ReminderHourBefore,
+		event.ReminderDayBefore,
 	).Scan(
 		&event.ID,
 		&event.CreatedAt,
 		&event.UpdatedAt,
+		&event.ReminderTimeOf,
+		&event.ReminderFiveMinBefore,
+		&event.ReminderThirtyMinBefore,
+		&event.ReminderHourBefore,
+		&event.ReminderDayBefore,
 	)
 	if err != nil {
 		return models.Event{}, fmt.Errorf("EventsTableCreateEvent - create:  %w", err)
@@ -233,7 +249,12 @@ func eventsTableCreateRecurringEvent(db eventQueryer, event models.Event) ([]mod
 				load_up_time,
 				door_time,
 				load_out_time,
-				call_time
+				call_time,
+				reminder_time_of,
+				reminder_five_min_before,
+				reminder_thirty_min_before,
+				reminder_hour_before,
+				reminder_day_before
 			)
 			SELECT
 				o.event_id,
@@ -310,7 +331,12 @@ func eventsTableCreateRecurringEvent(db eventQueryer, event models.Event) ([]mod
 				CASE
 					WHEN $48::timestamptz IS NULL THEN NULL
 					ELSE (($48::timestamptz AT TIME ZONE $16) + o.recurrence_offset) AT TIME ZONE $16
-				END
+				END,
+				$49,
+				$50,
+				$51,
+				$52,
+				$53
 			FROM occurrences o
 			RETURNING
 				id,
@@ -328,7 +354,12 @@ func eventsTableCreateRecurringEvent(db eventQueryer, event models.Event) ([]mod
 				sound_check_time,
 				set_time,
 				created_at,
-				updated_at
+				updated_at,
+				reminder_time_of,
+				reminder_five_min_before,
+				reminder_thirty_min_before,
+				reminder_hour_before,
+				reminder_day_before
 		),
 		inserted_recurrence AS (
 			INSERT INTO event_recurrence (
@@ -371,7 +402,12 @@ func eventsTableCreateRecurringEvent(db eventQueryer, event models.Event) ([]mod
 			ie.sound_check_time,
 			ie.set_time,
 			ie.created_at,
-			ie.updated_at
+			ie.updated_at,
+			ie.reminder_time_of,
+			ie.reminder_five_min_before,
+			ie.reminder_thirty_min_before,
+			ie.reminder_hour_before,
+			ie.reminder_day_before
 		FROM inserted_events ie
 		JOIN inserted_recurrence ir ON ir.event_id = ie.event_id
 		JOIN occurrences o ON o.event_id = ie.event_id
@@ -435,6 +471,11 @@ func eventsTableCreateRecurringEvent(db eventQueryer, event models.Event) ([]mod
 		nullableTime(event.DoorTime),
 		nullableTime(event.LoadOutTime),
 		nullableTime(event.CallTime),
+		event.ReminderTimeOf,
+		event.ReminderFiveMinBefore,
+		event.ReminderThirtyMinBefore,
+		event.ReminderHourBefore,
+		event.ReminderDayBefore,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("eventsTableCreateRecurringEvent - insert series: %w", err)
@@ -462,6 +503,11 @@ func eventsTableCreateRecurringEvent(db eventQueryer, event models.Event) ([]mod
 			&occurrence.SetTime,
 			&occurrence.CreatedAt,
 			&occurrence.UpdatedAt,
+			&occurrence.ReminderTimeOf,
+			&occurrence.ReminderFiveMinBefore,
+			&occurrence.ReminderThirtyMinBefore,
+			&occurrence.ReminderHourBefore,
+			&occurrence.ReminderDayBefore,
 		); err != nil {
 			return nil, fmt.Errorf("eventsTableCreateRecurringEvent - scan: %w", err)
 		}
@@ -537,10 +583,15 @@ func syncEventRecurrence(db eventQueryRower, event models.Event) error {
 	return nil
 }
 
-func EventsTableDeleteEvent(eventID, bandID, userID string) error {
+func EventsTableDeleteEvent(ctx context.Context, eventID, bandID, userID string) error {
+	tx, err := DB.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("EventsTableDeleteEvent - begin: %w", err)
+	}
+	defer tx.Rollback()
 
 	query := `
-		DELETE 
+		DELETE
 		FROM events e
 		WHERE event_id = $1
 			AND band_id = $2
@@ -550,16 +601,27 @@ func EventsTableDeleteEvent(eventID, bandID, userID string) error {
 				WHERE bm.band_id = e.band_id
 					AND bm.user_id = $3
 			)
+		RETURNING e.event_id
 	`
-	_, err := DB.Exec(query, eventID, bandID, userID)
+	var deletedEventID string
+	err = tx.QueryRowContext(ctx, query, eventID, bandID, userID).Scan(&deletedEventID)
+	if err == sql.ErrNoRows {
+		return nil
+	}
 	if err != nil {
 		return fmt.Errorf("EventsTableDeleteEvent - delete:  %w", err)
 	}
 
+	if err := RemindersTableCancelReminders(ctx, tx, "event", bandID, userID, []string{deletedEventID}); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("EventsTableDeleteEvent - commit: %w", err)
+	}
 	return nil
 }
 
-func EventsTableDeleteEventSeriesFuture(eventID, bandID, userID string) error {
+func EventsTableDeleteEventSeriesFuture(ctx context.Context, eventID, bandID, userID string) error {
 
 	query := `
 		WITH target_event AS (
@@ -584,16 +646,16 @@ func EventsTableDeleteEventSeriesFuture(eventID, bandID, userID string) error {
 			AND er.band_id = $2
 			AND er.series_id = target.series_id
 			AND e.event_date >= target.event_date
+		RETURNING e.event_id
 	`
-	_, err := DB.Exec(query, eventID, bandID, userID)
-	if err != nil {
+	if err := deleteEventSeriesOccurrences(ctx, query, eventID, bandID, userID); err != nil {
 		return fmt.Errorf("EventsTableDeleteEventSeriesFuture - delete: %w", err)
 	}
 
 	return nil
 }
 
-func EventsTableDeleteEventSeriesAll(eventID, bandID, userID string) error {
+func EventsTableDeleteEventSeriesAll(ctx context.Context, eventID, bandID, userID string) error {
 
 	query := `
 		WITH target_series AS (
@@ -617,19 +679,55 @@ func EventsTableDeleteEventSeriesAll(eventID, bandID, userID string) error {
 			AND e.band_id = $2
 			AND er.band_id = $2
 			AND er.series_id = target.series_id
+		RETURNING e.event_id
 	`
-	_, err := DB.Exec(query, eventID, bandID, userID)
-	if err != nil {
+	if err := deleteEventSeriesOccurrences(ctx, query, eventID, bandID, userID); err != nil {
 		return fmt.Errorf("EventsTableDeleteEventSeriesAll - delete: %w", err)
 	}
 
 	return nil
 }
 
+func deleteEventSeriesOccurrences(ctx context.Context, query, eventID, bandID, userID string) error {
+	tx, err := DB.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin transaction: %w", err)
+	}
+	defer tx.Rollback()
+
+	rows, err := tx.QueryContext(ctx, query, eventID, bandID, userID)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	var deletedEventIDs []string
+	for rows.Next() {
+		var deletedEventID string
+		if err := rows.Scan(&deletedEventID); err != nil {
+			return fmt.Errorf("scan deleted event ID: %w", err)
+		}
+		deletedEventIDs = append(deletedEventIDs, deletedEventID)
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("read deleted event IDs: %w", err)
+	}
+
+	if len(deletedEventIDs) > 0 {
+		if err := RemindersTableCancelReminders(ctx, tx, "event", bandID, userID, deletedEventIDs); err != nil {
+			return err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit transaction: %w", err)
+	}
+	return nil
+}
+
 func EventsTableGetAllEventsByBandIDAndUserID(bandID, userID string) ([]models.Event, error) {
 
 	query := `
-		SELECT 
+		SELECT
 			e.id,
 			e.event_id,
 			e.band_id,
@@ -677,7 +775,7 @@ func EventsTableGetAllEventsByBandIDAndUserID(bandID, userID string) ([]models.E
 			COALESCE(e.notes, ''),
 			COALESCE(e.link_one_name, ''),
 			COALESCE(e.link_one, ''),
-			COALESCE(e.link_two_name, ''), 
+			COALESCE(e.link_two_name, ''),
 			COALESCE(e.link_two, ''),
 			e.created_at,
 			e.created_by,
@@ -699,7 +797,7 @@ func EventsTableGetAllEventsByBandIDAndUserID(bandID, userID string) ([]models.E
 		) attendance
 		WHERE e.band_id = $1
 		AND EXISTS (
-			SELECT 1 
+			SELECT 1
 			FROM band_members bm
 			WHERE bm.band_id = e.band_id
 			AND bm.user_id = $2
@@ -824,7 +922,7 @@ func EventsTableGetEventNameAndID(bandID, userID string) ([]models.Event, error)
 func EventsTableGetEventByEventIDAndBandID(eventID, bandID string) (models.Event, error) {
 
 	query := `
-		SELECT 
+		SELECT
 			e.id,
 			e.event_id,
 			e.band_id,
@@ -871,13 +969,18 @@ func EventsTableGetEventByEventIDAndBandID(eventID, bandID string) (models.Event
 			COALESCE(e.notes, ''),
 			COALESCE(e.link_one_name, ''),
 			COALESCE(e.link_one, ''),
-			COALESCE(e.link_two_name, ''), 
+			COALESCE(e.link_two_name, ''),
 			COALESCE(e.link_two, ''),
 			e.created_at,
 			e.created_by,
 			e.updated_at,
 			COALESCE(e.updated_by, ''),
-			COALESCE(s.name, '')
+			COALESCE(s.name, ''),
+			e.reminder_time_of,
+			e.reminder_five_min_before,
+			e.reminder_thirty_min_before,
+			e.reminder_hour_before,
+			e.reminder_day_before
 		FROM events e
 		LEFT JOIN event_recurrence er
 			ON er.event_id = e.event_id
@@ -950,6 +1053,11 @@ func EventsTableGetEventByEventIDAndBandID(eventID, bandID string) (models.Event
 		&event.UpdatedAt,
 		&event.UpdatedBy,
 		&event.SetlistName,
+		&event.ReminderTimeOf,
+		&event.ReminderFiveMinBefore,
+		&event.ReminderThirtyMinBefore,
+		&event.ReminderHourBefore,
+		&event.ReminderDayBefore,
 	)
 
 	if err != nil {
@@ -987,6 +1095,10 @@ func EventsTableUpdateEvent(ctx context.Context, event models.Event) (models.Eve
 
 	event, err = eventsTableUpdateEvent(tx, event)
 	if err != nil {
+		return models.Event{}, err
+	}
+
+	if err := syncEventReminders(ctx, tx, event.BandID, event.UpdatedBy, []string{event.EventID}); err != nil {
 		return models.Event{}, err
 	}
 
@@ -1044,7 +1156,12 @@ func eventsTableUpdateEvent(db eventQueryRower, event models.Event) (models.Even
 			load_up_time = $41,
 			door_time = $42,
 			load_out_time = $43,
-			call_time = $44
+			call_time = $44,
+			reminder_time_of = $45,
+			reminder_five_min_before = $46,
+			reminder_thirty_min_before = $47,
+			reminder_hour_before = $48,
+			reminder_day_before = $49
 		WHERE event_id = $39
 			AND band_id = $40
 		RETURNING id, created_at, updated_at
@@ -1103,6 +1220,11 @@ func eventsTableUpdateEvent(db eventQueryRower, event models.Event) (models.Even
 		nullableTime(event.DoorTime),
 		nullableTime(event.LoadOutTime),
 		nullableTime(event.CallTime),
+		event.ReminderTimeOf,
+		event.ReminderFiveMinBefore,
+		event.ReminderThirtyMinBefore,
+		event.ReminderHourBefore,
+		event.ReminderDayBefore,
 	).Scan(
 		&event.ID,
 		&event.CreatedAt,
@@ -1122,7 +1244,7 @@ func eventsTableUpdateEvent(db eventQueryRower, event models.Event) (models.Even
 func EventsTableGetNextEvent(ctx context.Context, bandID, userID string) (models.Event, error) {
 
 	query := `
-		SELECT 
+		SELECT
 			e.id,
 			e.event_id,
 			e.band_id,
@@ -1168,7 +1290,7 @@ func EventsTableGetNextEvent(ctx context.Context, bandID, userID string) (models
 			COALESCE(e.notes, ''),
 			COALESCE(e.link_one_name, ''),
 			COALESCE(e.link_one, ''),
-			COALESCE(e.link_two_name, ''), 
+			COALESCE(e.link_two_name, ''),
 			COALESCE(e.link_two, ''),
 			e.created_at,
 			e.created_by,
@@ -1184,7 +1306,7 @@ func EventsTableGetNextEvent(ctx context.Context, bandID, userID string) (models
 		WHERE e.band_id = $1
 			AND (e.event_date >= CURRENT_DATE OR e.end_date >= CURRENT_DATE)
 			AND EXISTS (
-				SELECT 1 
+				SELECT 1
 				FROM band_members bm
 				WHERE bm.band_id = e.band_id
 				AND bm.user_id = $2

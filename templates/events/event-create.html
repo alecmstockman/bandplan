@@ -5,7 +5,7 @@
 
   <body>
     <div class="content-box">
-      
+
       <!-- {{ template "bandplan_header" . }} -->
 
       <div class="event-create-content-box">
@@ -21,7 +21,7 @@
 
           <div class="setlist-add-header">
 
-            <a 
+            <a
               class="setlist-add-header-left"
               href="{{ .BackURL }}">
               <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-left-icon lucide-chevron-left"><path d="m15 18-6-6 6-6"/></svg>
@@ -38,7 +38,7 @@
           </div>
 
           <div class="setlist-add-card-box">
-            <div class="setlist-add-card">
+            <div class="setlist-add-card event-image-card">
 
               <div
                 id="event-image-section"
@@ -65,18 +65,22 @@
                   Event Image
                 </span>
 
-                <span 
+                <span
                   class="setlist-add-file">
                   JPG, PNG, or WebP - Max 5MB
                 </span>
 
-                <label 
-                  for="artwork-path" 
+                <label
+                  for="artwork-path"
                   class="artwork-upload-button">
                   Choose Image
                 </label>
               </div>
+            </div>
 
+            <div class="setlist-add-card">
+              {{ template "event-form-tabs" }}
+              <div class="event-form-panel" id="event-info-panel" role="tabpanel" aria-labelledby="event-info-tab">
               <div class="event-add-field-row-label">
                 {{ template "svg_write" . }}
 
@@ -249,50 +253,9 @@
 
               <div class="card-divider-horizontal"></div>
 
-              <div class="event-create-time-row">
-                <label class="event-create-time-label" for="event-setlist">Setlist: </label>
-                <select
-                  id="event-setlist"
-                  class="event-field-row-input event-create-timezone-select"
-                  name="event-setlist">
-
-                  {{ if .Setlists }}
-                    <option value="">None</option>
-                    {{ range .Setlists }}
-                      <option value="{{ .SetlistID }}">{{ .Name }}</option>
-                    {{ end }}
-                  {{ else }}
-                    <option value="">None</option>
-                  {{ end }}
-                </select>
-              </div>
-
-              <div class="event-create-time-row">
-                <label class="event-create-time-label" for="event-todo-list">Todo List: </label>
-                <select
-                  id="event-todo-list"
-                  class="event-field-row-input event-create-timezone-select"
-                  name="event-todo-list">
-                  <option value="">None</option>
-                  {{ range .TodoLists }}
-                    <option value="{{ .ToDoListID }}">{{ .Name }}</option>
-                  {{ end }}
-                </select>
-              </div>
-
-              {{ template "event-checklist-create-picker" . }}
-
-              <div class="card-divider-horizontal"></div>
-
-              {{ template "event-invite-fields" .Invitees }}
-
-              <div class="card-divider-horizontal"></div>
-
               <div class="event-add-field-row-label">
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-pin-pen preview-icon"><path d="M17.97 9.304A8 8 0 0 0 2 10c0 4.69 4.887 9.562 7.022 11.468"/><path d="M21.378 16.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/><circle cx="10" cy="10" r="3"/></svg>
-                <span class="setlist-add-card-label">
-                  Location:
-                </span>
+                <span class="setlist-add-card-label">Location:</span>
               </div>
 
               <input
@@ -369,54 +332,168 @@
               </div>
 
               <div class="card-divider-horizontal"></div>
-              
-              <div id="event-create-tickets-section">
+
+              <div class="event-add-field-row-label">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-alarm-clock-check preview-icon"><circle cx="12" cy="13" r="8"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/><path d="m9 13 2 2 4-4"/></svg>
+                <span class="setlist-add-card-label" id="event-reminders-label">Reminders:</span>
+              </div>
+
+              <fieldset class="event-reminder-list" aria-labelledby="event-reminders-label">
+                <label class="event-reminder-option" data-reminder-minutes="0">
+                  <input type="checkbox" name="reminder-time-of" value="true">
+                  <span>At event start</span>
+                </label>
+                <label class="event-reminder-option" data-reminder-minutes="5" data-requires-start-time>
+                  <input type="checkbox" name="reminder-five-min-before" value="true">
+                  <span>5 minutes before</span>
+                </label>
+                <label class="event-reminder-option" data-reminder-minutes="30" data-requires-start-time>
+                  <input type="checkbox" name="reminder-thirty-min-before" value="true">
+                  <span>30 minutes before</span>
+                </label>
+                <label class="event-reminder-option" data-reminder-minutes="60" data-requires-start-time>
+                  <input type="checkbox" name="reminder-hour-before" value="true">
+                  <span>1 hour before</span>
+                </label>
+                <label class="event-reminder-option" data-reminder-minutes="1440">
+                  <input type="checkbox" name="reminder-day-before" value="true">
+                  <span>1 day before</span>
+                </label>
+              </fieldset>
+
+              <div class="card-divider-horizontal"></div>
 
                 <div class="event-add-field-row-label">
                   {{ template "svg_write" . }}
-                  <span class="setlist-add-card-label">
-                    Tickets:
-                  </span>
+                  <span class="setlist-add-card-label">Notes:</span>
                 </div>
 
-                <input
-                  id="event-ticket-link"
-                  class="setlist-field-row-input"
-                  type="text"
-                  name="event-ticket-link"
-                  placeholder="Ticket Link"
-                  maxlength="250"
-                >
+                <textarea
+                  id="event-notes"
+                  class="event-create-notes-input"
+                  name="event-notes"
+                  maxlength="5000"
+                  placeholder="Event Notes"></textarea>
+              </div>
 
-                <div class="event-create-time-row">
-                  <span class="event-create-time-label">Presale Ticket Price: </span>
-                  <input
-                    id="event-presale-ticket-price"
-                    class="setlist-field-row-input"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    name="event-presale-ticket-price"
-                  >
+              <div class="event-form-panel" id="event-items-panel" role="tabpanel" aria-labelledby="event-items-tab" hidden>
+                <div class="event-add-field-row-label">
+                  {{ template "svg_write" . }}
+                  <span class="setlist-add-card-label">Items</span>
                 </div>
 
                 <div class="event-create-time-row">
-                  <span class="event-create-time-label">Ticket Price: </span>
-                  <input
-                    id="event-ticket-price"
-                    class="setlist-field-row-input"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    name="event-ticket-price"
-                  >
+                  <label class="event-create-time-label" for="event-setlist">Setlist: </label>
+                  <select
+                    id="event-setlist"
+                    class="event-field-row-input event-create-timezone-select"
+                    name="event-setlist">
+                    <option value="">None</option>
+                    {{ range .Setlists }}
+                      <option value="{{ .SetlistID }}">{{ .Name }}</option>
+                    {{ end }}
+                  </select>
                 </div>
+
+                <div class="event-create-time-row">
+                  <label class="event-create-time-label" for="event-todo-list">Todo List: </label>
+                  <select
+                    id="event-todo-list"
+                    class="event-field-row-input event-create-timezone-select"
+                    name="event-todo-list">
+                    <option value="">None</option>
+                    {{ range .TodoLists }}
+                      <option value="{{ .ToDoListID }}">{{ .Name }}</option>
+                    {{ end }}
+                  </select>
+                </div>
+
+                {{ template "event-checklist-create-picker" . }}
 
                 <div class="card-divider-horizontal"></div>
 
-              </div> 
+                <div id="event-create-tickets-section">
+                  <div class="event-add-field-row-label">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-tickets preview-icon"><path d="m3.173 8.18 11-5a2 2 0 0 1 2.647.993L18.56 8"/><path d="M6 10V8"/><path d="M6 14v1"/><path d="M6 19v2"/><rect x="2" y="8" width="20" height="13" rx="2"/></svg>
+                    <span class="setlist-add-card-label">Tickets:</span>
+                  </div>
 
-              <div id="event-create-schedule-section">
+                  <input
+                    id="event-ticket-link"
+                    class="setlist-field-row-input"
+                    type="text"
+                    name="event-ticket-link"
+                    placeholder="Ticket Link"
+                    maxlength="250">
+
+                  <div class="event-create-time-row">
+                    <span class="event-create-time-label">Presale Price: </span>
+                    <input
+                      id="event-presale-ticket-price"
+                      class="setlist-field-row-input"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      name="event-presale-ticket-price">
+                  </div>
+
+                  <div class="event-create-time-row">
+                    <span class="event-create-time-label">Ticket Price: </span>
+                    <input
+                      id="event-ticket-price"
+                      class="setlist-field-row-input"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      name="event-ticket-price">
+                  </div>
+
+                  <div class="card-divider-horizontal"></div>
+                </div>
+
+                <div class="event-add-field-row-label">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-link-horizontal preview-icon"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><line x1="8" x2="16" y1="12" y2="12"/></svg>
+                  <span class="setlist-add-card-label">Links:</span>
+                </div>
+
+                <input
+                  id="link-one-name"
+                  class="setlist-field-row-input"
+                  type="text"
+                  name="link-one-name"
+                  placeholder="Link One Name"
+                  maxlength="120">
+
+                <input
+                  id="link-one"
+                  class="setlist-field-row-input"
+                  type="text"
+                  name="link-one"
+                  placeholder="Link One"
+                  maxlength="120">
+
+                <input
+                  id="link-two-name"
+                  class="setlist-field-row-input"
+                  type="text"
+                  name="link-two-name"
+                  placeholder="Link Two Name"
+                  maxlength="120">
+
+                <input
+                  id="link-two"
+                  class="setlist-field-row-input"
+                  type="text"
+                  name="link-two"
+                  placeholder="Link Two"
+                  maxlength="120">
+              </div>
+
+              <div class="event-form-panel" id="event-attendance-panel" role="tabpanel" aria-labelledby="event-attendance-tab" hidden>
+                {{ template "event-invite-fields" .Invitees }}
+              </div>
+
+              <div class="event-form-panel" id="event-create-schedule-section" role="tabpanel" aria-labelledby="event-schedule-tab" hidden>
 
                 <div class="event-add-field-row-label">
                   {{ template "svg_write" . }}
@@ -541,65 +618,12 @@
                   placeholder="Load In Instructions"
                   maxlength="500"
                   oninput="this.style.height='0px'; this.style.height=this.scrollHeight+'px';"></textarea>
-
-                <div class="card-divider-horizontal"></div>
-
               </div>
-
-              <div class="event-add-field-row-label">
-                {{ template "svg_write" . }}
-                <span class="setlist-add-card-label">
-                  Links:
-                </span>
-              </div>
-
-              <input
-                id="link-one-name"
-                class="setlist-field-row-input"
-                type="text"
-                name="link-one-name"
-                placeholder="Link One Name"
-                maxlength="120"
-              >
-
-              <input
-                id="link-one"
-                class="setlist-field-row-input"
-                type="text"
-                name="link-one"
-                placeholder="Link One"
-                maxlength="120"
-              >
-              
-              <input
-                id="link-two-name"
-                class="setlist-field-row-input"
-                type="text"
-                name="link-two-name"
-                placeholder="Link Two Name"
-                maxlength="120"
-              >
-
-              <input
-                id="link-one"
-                class="setlist-field-row-input"
-                type="text"
-                name="link-two"
-                placeholder="Link Two"
-                maxlength="120"
-              >
-
-              <textarea
-                id="event-notes"
-                class="event-create-notes-input"
-                name="event-notes"
-                maxlength="5000"
-                placeholder="Event Notes"></textarea>
             </div>
-            
+
             <div class="add-setlist-card"></div>
           </div>
-            
+
         </form>
       </div>
     </div>
@@ -610,6 +634,8 @@
     {{ template "sidebar_scripts" . }}
     {{ template "event-invite-script" }}
     {{ template "event-schedule-script" }}
+    <script src="/static/js/event-form-tabs.js"></script>
+    <script src="/static/js/event-reminder-options.js"></script>
 
     <script>
       document.addEventListener("input", function (event) {
@@ -622,25 +648,5 @@
       });
     </script>
 
-    <script>
-      const eventType = document.getElementById("event-type-entry")
-      const ticketsBox = document.getElementById("event-create-tickets-section")
-      const scheduleBox = document.getElementById("event-create-schedule-section")
-      
-      const closeSchedule = ["photos", "writing", "recording", "meeting", "press", "unavailable"]
-      const closeTickets = ["photos", "writing", "recording", "meeting", "press", "unavailable"]
-
-      function updateScheduleVisibility() {
-        if (eventType && scheduleBox) {
-          scheduleBox.hidden = closeSchedule.includes(eventType.value);
-          ticketsBox.hidden = closeTickets.includes(eventType.value);
-        }
-      }
-      
-      eventType?.addEventListener("change", updateScheduleVisibility);
-      updateScheduleVisibility();
-
-    </script>
-    
   </body>
 </html>

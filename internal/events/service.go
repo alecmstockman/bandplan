@@ -27,7 +27,6 @@ type Service struct {
 	notifications *notifications.Service
 	hub           *realtime.Hub
 	checklists    *checklists.Store
-	reminders     *reminders.Service
 }
 
 func NewService(
@@ -36,7 +35,6 @@ func NewService(
 	notifications *notifications.Service,
 	hub *realtime.Hub,
 	checklistStore *checklists.Store,
-	reminders *reminders.Service,
 ) *Service {
 	return &Service{
 		storage:       r2,
@@ -44,7 +42,6 @@ func NewService(
 		notifications: notifications,
 		hub:           hub,
 		checklists:    checklistStore,
-		reminders:     reminders,
 	}
 }
 
@@ -59,6 +56,8 @@ type CreateEventInput struct {
 	StartTime string
 	EndTime   string
 	Timezone  string
+
+	RemindAt reminders.RemindAtInput
 
 	EventType models.EventType
 	Ages      models.EventAges
@@ -624,6 +623,12 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 		EndTime:   parsedEndTime,
 		Timezone:  event.Timezone,
 
+		ReminderTimeOf:          event.RemindAt.TimeOf,
+		ReminderFiveMinBefore:   parsedStartTime != nil && event.RemindAt.FiveMinBefore,
+		ReminderThirtyMinBefore: parsedStartTime != nil && event.RemindAt.ThirtyMinBefore,
+		ReminderHourBefore:      parsedStartTime != nil && event.RemindAt.HourBefore,
+		ReminderDayBefore:       event.RemindAt.DayBefore,
+
 		Recurrence:      validatedRecurrence,
 		RecurrenceCount: recurrenceCount,
 
@@ -1182,6 +1187,12 @@ func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput,
 	updatedEvent.EndDate = parsedEndDate
 	updatedEvent.EndTime = parsedEndTime
 	updatedEvent.Timezone = event.Timezone
+
+	updatedEvent.ReminderTimeOf = event.RemindAt.TimeOf
+	updatedEvent.ReminderFiveMinBefore = parsedStartTime != nil && event.RemindAt.FiveMinBefore
+	updatedEvent.ReminderThirtyMinBefore = parsedStartTime != nil && event.RemindAt.ThirtyMinBefore
+	updatedEvent.ReminderHourBefore = parsedStartTime != nil && event.RemindAt.HourBefore
+	updatedEvent.ReminderDayBefore = event.RemindAt.DayBefore
 
 	updatedEvent.Recurrence = validatedRecurrence
 	updatedEvent.RecurrenceCount = recurrenceCount

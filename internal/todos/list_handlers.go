@@ -372,7 +372,8 @@ func (h *Handler) ListAdd(w http.ResponseWriter, r *http.Request) {
 				defer cancel()
 
 				for _, userID := range userIDs {
-					if err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushTodoAssigned, newToDoList.ToDoListID); err != nil {
+					_, err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushTodoAssigned, newToDoList.ToDoListID)
+					if err != nil {
 						slog.Warn(
 							"unable to send to-do assignment push",
 							"user_id", userID,
@@ -407,7 +408,8 @@ func (h *Handler) ListAdd(w http.ResponseWriter, r *http.Request) {
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushTodoAssigned, newToDoList.ToDoListID); err != nil {
+				_, err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushTodoAssigned, newToDoList.ToDoListID)
+				if err != nil {
 					slog.Warn(
 						"unable to send to-do assignment push",
 						"user_id", userID,
@@ -865,7 +867,8 @@ func (h *Handler) ListUpdate(w http.ResponseWriter, r *http.Request) {
 				defer cancel()
 
 				for _, userID := range userIDs {
-					if err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushTodoAssigned, updatedList.ToDoListID); err != nil {
+					_, err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushTodoAssigned, updatedList.ToDoListID)
+					if err != nil {
 						slog.Warn(
 							"unable to send to-do assignment push",
 							"user_id", userID,
@@ -900,7 +903,8 @@ func (h *Handler) ListUpdate(w http.ResponseWriter, r *http.Request) {
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushTodoListUpdated, updatedList.ToDoListID); err != nil {
+				_, err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushTodoListUpdated, updatedList.ToDoListID)
+				if err != nil {
 					slog.Warn(
 						"unable to send to-do assignment push",
 						"user_id", userID,

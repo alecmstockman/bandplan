@@ -26,6 +26,10 @@ func (s *Service) CreateMemberNotifications(ctx context.Context, notification mo
 	return database.NotifTableCreateMemberNotifications(ctx, notification, recipientIDs)
 }
 
+func (s *Service) CreateReminderNotifications(ctx context.Context, notification models.Notification, recipientIDs []string) ([]models.ReminderNotificationResult, error) {
+	return database.NotifTableCreateReminderNotifications(ctx, notification, recipientIDs)
+}
+
 func (s *Service) CreateUserNotification(ctx context.Context, notification models.Notification) (string, error) {
 
 	notID := uuid.New().String()

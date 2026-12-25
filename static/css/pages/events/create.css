@@ -2,9 +2,8 @@
 .setlist-add-form {
     display: flex;
     flex-direction: column;
-    flex: 1;
+    flex: 1 0 auto;
 
-    min-height: 0;
     padding-bottom: 32px;
 
     align-items: center;
@@ -88,7 +87,6 @@
 
     padding: 4px 16px 32px;
     width: 100%;
-    height: 100%;
 }
 
 .setlist-add-card {
@@ -108,8 +106,6 @@
     background-color: var(--bg-card);
     border: 1px solid #333333;
     color: var(--text-primary);
-
-    overflow-y: auto;
 }
 
 .setlist-field-row-input {
@@ -149,6 +145,14 @@
 
     gap: 16px;
     outline: 2px dashed var(--border-light);
+}
+
+.event-image-card > .setlists-artwork-upload {
+    margin-bottom: 0;
+}
+
+.event-image-card > .setlists-artwork-upload:has(.event-artwork-preview-image) {
+    aspect-ratio: auto;
 }
 
 #artwork-path.field-row-input-artwork {
@@ -386,7 +390,8 @@
     outline: none;
 }
 
-.event-invite-list {
+.event-invite-list,
+.event-reminder-list {
     display: flex;
     flex-direction: column;
     width: 100%;
@@ -409,7 +414,8 @@
     border: 0;
 }
 
-.event-invite-option {
+.event-invite-option,
+.event-reminder-option {
     display: flex;
     align-items: center;
     min-height: 56px;
@@ -424,11 +430,17 @@
     cursor: pointer;
 }
 
-.event-invite-option:has(input:checked) {
+.event-invite-option:has(input:checked),
+.event-reminder-option:has(input:checked) {
     background: rgba(186, 35, 34, 0.12);
 }
 
-.event-invite-option input {
+.event-reminder-option[hidden] {
+    display: none;
+}
+
+.event-invite-option input,
+.event-reminder-option input {
     width: 22px;
     height: 22px;
     margin: 0;
@@ -441,12 +453,39 @@
 }
 
 
-#event-create-schedule-section,
-#event-create-tickets-section {
-    display: contents;
+.event-form-tabs {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 4px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--border-light);
 }
 
-#event-create-schedule-section[hidden],
-#event-create-tickets-section[hidden] {
-    display: none;
+.event-form-tabs button {
+    min-height: 44px;
+    padding: 8px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    cursor: pointer;
+}
+
+.event-form-tabs button[aria-selected="true"] {
+    border-bottom-color: var(--color-primary);
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.event-form-panel:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+#event-create-tickets-section:not([hidden]),
+#event-edit-reminders-section:not([hidden]) {
+    display: contents;
 }

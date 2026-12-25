@@ -39,7 +39,7 @@ func notificationDestination(notif models.Notification, bandID, userID string) (
 	case models.NotificationChecklistDeleted:
 		return "/checklists", nil
 	case models.NotificationEventCreated, models.NotificationEventUpdated, models.NotificationEventCancelled,
-		models.NotificationEventMemberInvite, models.NotificationEventAllConfirmed:
+		models.NotificationEventMemberInvite, models.NotificationEventAllConfirmed, models.NotificationEventReminder:
 		return "/event?event-id=" + itemID, nil
 	case models.NotificationChatCreated, models.NotificationChatMention:
 		return "/chat?chat-id=" + itemID, nil

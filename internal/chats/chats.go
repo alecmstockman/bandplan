@@ -32,7 +32,7 @@ func (h *Handler) ChatsPage(w http.ResponseWriter, r *http.Request) {
 	user := auth.User
 	band := auth.CurrentBand
 
-	chatPreviews, err := database.ChatsTableGetChatPreviewsByUserID(band.BandID, user.UserID)
+	chatPreviews, err := database.ChatsTableGetChatPreviewsByUserID(r.Context(), band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load user chats", "request_id",
@@ -57,7 +57,7 @@ func (h *Handler) ChatsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	chatPreview, err := database.ChatsTableGetPrimaryChatPreviewByBandID(band.BandID, user.UserID)
+	chatPreview, err := database.ChatsTableGetPrimaryChatPreviewByBandID(r.Context(), band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load primary chat preview", "request_id",
@@ -122,6 +122,7 @@ func (h *Handler) Leave(w http.ResponseWriter, r *http.Request) {
 	}
 
 	chat, err := database.ChatsTableGetChatByChatIDForMember(
+		r.Context(),
 		chatID,
 		auth.CurrentBand.BandID,
 		auth.User.UserID,
@@ -144,7 +145,7 @@ func (h *Handler) Leave(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "The primary chat cannot be left", http.StatusBadRequest)
 		return
 	}
-	removed, err := database.ChatMembersTableRemoveMember(chatID, auth.User.UserID)
+	removed, err := database.ChatMembersTableRemoveMember(r.Context(), chatID, auth.User.UserID)
 	if err != nil {
 		http.Error(w, "Unable to leave chat", http.StatusInternalServerError)
 		return
@@ -188,6 +189,7 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	}
 
 	chat, err := database.ChatsTableGetChatByChatIDForMember(
+		r.Context(),
 		chatID,
 		auth.CurrentBand.BandID,
 		auth.User.UserID,
@@ -205,7 +207,7 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "The primary chat cannot be deleted", http.StatusBadRequest)
 		return
 	}
-	deleted, err := database.ChatsTableDeleteChatByChatID(chatID)
+	deleted, err := database.ChatsTableDeleteChatByChatID(r.Context(), chatID)
 	if err != nil {
 		slog.Error(
 			"unable to delete chat", "request_id",
@@ -341,7 +343,7 @@ func (h *Handler) MemberSelect(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		isMember, err := database.ChatMembersTableUserIsMember(chatID, memberID)
+		isMember, err := database.ChatMembersTableUserIsMember(r.Context(), chatID, memberID)
 		if err != nil {
 			slog.Error(
 				"unable to verify selected chat member", "request_id",
@@ -358,7 +360,7 @@ func (h *Handler) MemberSelect(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		if err := database.ChatMembersTableAddMember(chatID, memberID); err != nil {
+		if err := database.ChatMembersTableAddMember(r.Context(), chatID, memberID); err != nil {
 			slog.Error(
 				"unable to add chat member", "request_id",
 				requestlog.GetRequestID(r.Context()),
@@ -459,7 +461,7 @@ func (h *Handler) MemberRemove(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		removed, err := database.ChatMembersTableRemoveMember(chatID, memberID)
+		removed, err := database.ChatMembersTableRemoveMember(r.Context(), chatID, memberID)
 		if err != nil {
 			slog.Error(
 				"unable to remove chat member", "request_id",
@@ -508,6 +510,7 @@ func (h *Handler) MemberRemove(w http.ResponseWriter, r *http.Request) {
 
 func getChatForMemberUpdate(w http.ResponseWriter, r *http.Request, auth auth.Context, chatID string) (models.Chat, bool) {
 	chat, err := database.ChatsTableGetChatByChatIDForMember(
+		r.Context(),
 		chatID,
 		auth.CurrentBand.BandID,
 		auth.User.UserID,
@@ -577,7 +580,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		UpdatedBy: user.UserID,
 	}
 
-	_, err = database.ChatsTableCreateChat(chat, memberIDs)
+	_, err = database.ChatsTableCreateChat(r.Context(), chat, memberIDs)
 	if err != nil {
 		slog.Error(
 			"unable to create chat", "request_id",

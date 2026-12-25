@@ -15,17 +15,13 @@ var ErrChecklistNotFound = errors.New("checklist not found")
 var ErrChecklistItemNotFound = errors.New("checklist item not found")
 var ErrInvalidChecklistItemReferences = errors.New("invalid checklist item references")
 
-func (s *Store) ChecklistListsTableCreateChecklist(checklist models.Checklist, currentBandID, requesterUserID string, sourceTemplateID ...string) error {
+func (s *Store) CreateChecklist(checklist models.Checklist, currentBandID, requesterUserID, sourceTemplateID string) error {
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	sourceID := ""
-	if len(sourceTemplateID) > 0 {
-		sourceID = sourceTemplateID[0]
-	}
-	if sourceID != "" {
+	if sourceTemplateID != "" {
 		var authorizedID string
 		err := tx.QueryRow(`
 			SELECT checklist_id FROM checklist_lists
@@ -34,7 +30,7 @@ func (s *Store) ChecklistListsTableCreateChecklist(checklist models.Checklist, c
 					SELECT 1 FROM band_members WHERE band_id = $3 AND user_id = $2
 				)))
 			FOR SHARE
-		`, sourceID, requesterUserID, currentBandID).Scan(&authorizedID)
+		`, sourceTemplateID, requesterUserID, currentBandID).Scan(&authorizedID)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrChecklistNotFound
 		}
@@ -152,33 +148,33 @@ func (s *Store) ChecklistListsTableCreateChecklist(checklist models.Checklist, c
 		requesterUserID,
 		currentBandID,
 		checklist.IsTemplate,
-		sourceID,
+		sourceTemplateID,
 	)
 	if err != nil {
-		return fmt.Errorf("ChecklistListsTableCreateChecklist - create checklist:  %w", err)
+		return fmt.Errorf("CreateChecklist - create checklist:  %w", err)
 	}
 
 	rowsAffected, err := result.RowsAffected()
 	if err != nil {
-		return fmt.Errorf("ChecklistListsTableCreateChecklist - confirm checklist creation:  %w", err)
+		return fmt.Errorf("CreateChecklist - confirm checklist creation:  %w", err)
 	}
 	if rowsAffected != 1 {
 		return ErrInvalidChecklistReferences
 	}
 
-	if sourceID != "" {
+	if sourceTemplateID != "" {
 		_, err = tx.Exec(`
 			INSERT INTO checklist_items (
 				item_id, checklist_id, name, position, body, created_by, updated_by
 			)
 			SELECT gen_random_uuid()::text, $1, name, position, body, $3, $3
 			FROM checklist_items WHERE checklist_id = $2
-		`, checklist.ChecklistID, sourceID, requesterUserID)
+		`, checklist.ChecklistID, sourceTemplateID, requesterUserID)
 		if err != nil {
 			return err
 		}
 	}
-	if checklist.IsTemplate && sourceID == "" {
+	if checklist.IsTemplate && sourceTemplateID == "" {
 		for position, item := range checklist.Items {
 			_, err := tx.Exec(`
 				INSERT INTO checklist_items (

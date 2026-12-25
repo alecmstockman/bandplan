@@ -581,7 +581,7 @@ func (h *Handler) PasswordSubmit(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		chatID, err := database.ChatsTableGetPrimaryChatIDByBandID(bandID)
+		chatID, err := database.ChatsTableGetPrimaryChatIDByBandID(r.Context(), bandID)
 		if err != nil {
 			slog.Error("unable to load primary band chat for registration",
 				"request_id", requestlog.GetRequestID(r.Context()),

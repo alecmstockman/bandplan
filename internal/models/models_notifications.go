@@ -33,6 +33,8 @@ const (
 	NotificationEventMemberInvite NotificationType = "event_invite"
 	NotificationEventAllConfirmed NotificationType = "event_all_confirmed"
 
+	NotificationEventReminder NotificationType = "event_reminder"
+
 	NotificationChatCreated NotificationType = "chat_created"
 	NotificationChatMention NotificationType = "chat_mention"
 
@@ -72,6 +74,7 @@ const (
 	NotifBodyEventCancelled    NotificationBody = "cancelled an event!"
 	NotifBodyEventMemberInvite NotificationBody = "invited you to an event!"
 	NotifBodyEventAllConfirmed NotificationBody = "confirmed! All members confirmed!"
+	NotifBodyEventReminder     NotificationBody = "scheduled an event reminder"
 
 	NotifBodyNewMember    NotificationBody = "has joined the band!"
 	NotifBodyListAssigned NotificationBody = "has assigned you a To-Do List!"
@@ -80,6 +83,7 @@ const (
 type Notification struct {
 	ID                 int
 	NotificationID     string
+	ReminderID         string
 	BandID             *string
 	UserID             string
 	Recipients         map[string]bool
@@ -98,4 +102,11 @@ type Notification struct {
 	CreatedByName      string
 	CreatedByImagePath string
 	ReadAt             *time.Time
+}
+
+type ReminderNotificationResult struct {
+	UserID         string
+	NotificationID *string
+	CreatedAt      *time.Time
+	Created        bool
 }

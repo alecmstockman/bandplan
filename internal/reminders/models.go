@@ -15,28 +15,28 @@ const (
 )
 
 type Reminder struct {
-	id             int
-	reminderID     string
-	bandID         *string
-	userID         string
-	resourceType   ReminderType
-	resourceID     string
-	body           string
-	remindAt       time.Time
-	notificationID *string
-	pushSentAt     *time.Time
-	attemptCount   int
-	lastAttemptAt  *time.Time
-	lastError      *string
-	claimedAt      *time.Time
-	claimedBy      *string
-	sentAt         *time.Time
-	failedAt       *time.Time
-	cancelledAt    *time.Time
-	createdAt      time.Time
-	createdBy      string
-	updatedAt      time.Time
-	updatedBy      *string
+	ID             int
+	ReminderID     string
+	BandID         *string
+	UserID         string
+	ResourceType   ReminderType
+	ResourceID     string
+	Body           string
+	RemindAt       time.Time
+	NotificationID *string
+	PushSentAt     *time.Time
+	AttemptCount   int
+	LastAttemptAt  *time.Time
+	LastError      *string
+	ClaimedAt      *time.Time
+	ClaimedBy      *string
+	SentAt         *time.Time
+	FailedAt       *time.Time
+	CancelledAt    *time.Time
+	CreatedAt      time.Time
+	CreatedBy      string
+	UpdatedAt      time.Time
+	UpdatedBy      *string
 }
 
 type ReminderInput struct {
@@ -44,9 +44,7 @@ type ReminderInput struct {
 	UserID       string
 	ResourceType ReminderType
 	ResourceID   string
-	EventTime    time.Time
-	Recipients   []string
-	RemindAt     RemindAtInput
+	ResourceName string
 }
 
 type RemindAtInput struct {

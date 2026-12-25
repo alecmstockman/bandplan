@@ -70,15 +70,15 @@ func SongsTableCreateSong(song models.Song) (models.Song, error) {
 		$28, $29, $30, $31, $32, $33, $34, $35,
 		$36, $37, $38, $39, $40, $41
 	)
-	RETURNING 
-		id, 
+	RETURNING
+		id,
 		song_id,
 		band_id,
 
 		title,
 		title_slug,
 		album_title,
-		album_id, 
+		album_id,
 		album_slug,
 		artist_name,
 		artist_id,
@@ -237,13 +237,13 @@ func SongsTableGetAllSongsSummariesByBandID(ctx context.Context, bandID string) 
 
 	query := `
 		SELECT
-			id, 
+			id,
 			song_id,
 			band_id,
 
 			title,
 			album_title,
-			album_id, 
+			album_id,
 			album_slug,
 			artist_name,
 			artist_id,
@@ -408,14 +408,14 @@ func SongsTableGetSongBySongID(songID, bandID string) (models.Song, error) {
 
 	query := `
 	SELECT
-		id, 
+		id,
 		song_id,
 		band_id,
 
 		title,
 		title_slug,
 		album_title,
-		album_id, 
+		album_id,
 		album_slug,
 		artist_name,
 		artist_id,

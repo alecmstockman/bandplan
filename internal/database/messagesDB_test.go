@@ -55,6 +55,7 @@ func TestMessagesTableCreateMessageReturnsReplyPreview(t *testing.T) {
 		))
 
 	message, err := MessagesTableCreateMessage(
+		t.Context(),
 		"band-id",
 		"user-id",
 		"Current User",

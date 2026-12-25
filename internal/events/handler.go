@@ -10,6 +10,7 @@ import (
 	"bandplan/internal/images"
 	requestlog "bandplan/internal/logging"
 	"bandplan/internal/models"
+	"bandplan/internal/reminders"
 	"context"
 	"database/sql"
 	"errors"
@@ -297,6 +298,14 @@ func (h *Handler) Save(w http.ResponseWriter, r *http.Request) {
 		EndTime:   strings.TrimSpace(r.FormValue("event-end-time")),
 		Timezone:  strings.TrimSpace(r.FormValue("event-timezone")),
 
+		RemindAt: reminders.RemindAtInput{
+			TimeOf:          r.PostForm.Get("reminder-time-of") == "true",
+			FiveMinBefore:   r.PostForm.Get("reminder-five-min-before") == "true",
+			ThirtyMinBefore: r.PostForm.Get("reminder-thirty-min-before") == "true",
+			HourBefore:      r.PostForm.Get("reminder-hour-before") == "true",
+			DayBefore:       r.PostForm.Get("reminder-day-before") == "true",
+		},
+
 		EventType: models.EventType(strings.TrimSpace(r.FormValue("event-type"))),
 		Ages:      models.EventAges(strings.TrimSpace(r.FormValue("event-ages"))),
 
@@ -423,7 +432,8 @@ func (h *Handler) Save(w http.ResponseWriter, r *http.Request) {
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushEventCreated, createdEvent.EventID); err != nil {
+				_, err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushEventCreated, createdEvent.EventID)
+				if err != nil {
 					slog.Warn(
 						"unable to send event created push",
 						"request_id", requestlog.GetRequestID(r.Context()),
@@ -436,30 +446,6 @@ func (h *Handler) Save(w http.ResponseWriter, r *http.Request) {
 			}
 		}(recipientIDs)
 	}
-
-	// 	reminder := reminders.ReminderInput{
-	// 		BandID:       &band.BandID,
-	// 		UserID:       user.UserID,
-	// 		ResourceType: reminders.ReminderEvent,
-	// 		Recipients:   recipientIDs,
-	// 		RemindAt: reminders.RemindAtInput{
-	// 			TimeOf:     true,
-	// 			HourBefore: true,
-	// 			DayBefore:  true,
-	// 		},
-	// 	}
-	//
-	// 	err = h.service.reminders.CreateBandReminders(band.BandID, user.UserID, reminder)
-	// 	if err != nil {
-	// 		slog.Error(
-	// 			"unable to create reminders",
-	// 			"request_id", requestlog.GetRequestID(r.Context()),
-	// 			"type", notification.Type,
-	// 			"user_id", user.UserID,
-	// 			"band_id", band.BandID,
-	// 			"error", err,
-	// 		)
-	// 	}
 
 	http.Redirect(w, r, "/events", http.StatusSeeOther)
 }
@@ -487,7 +473,7 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 
 	eventID := r.URL.Query().Get("event-id")
 
-	err = database.EventsTableDeleteEvent(eventID, band.BandID, user.UserID)
+	err = database.EventsTableDeleteEvent(r.Context(), eventID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to delete event",
@@ -529,6 +515,7 @@ func (h *Handler) DeleteSeriesFuture(w http.ResponseWriter, r *http.Request) {
 	}
 
 	err = database.EventsTableDeleteEventSeriesFuture(
+		r.Context(),
 		eventID,
 		authCtx.CurrentBand.BandID,
 		authCtx.User.UserID,
@@ -576,6 +563,7 @@ func (h *Handler) DeleteSeriesAll(w http.ResponseWriter, r *http.Request) {
 	}
 
 	err = database.EventsTableDeleteEventSeriesAll(
+		r.Context(),
 		eventID,
 		authCtx.CurrentBand.BandID,
 		authCtx.User.UserID,
@@ -826,7 +814,8 @@ func (h *Handler) EventAttendanceUpdate(w http.ResponseWriter, r *http.Request) 
 				defer cancel()
 
 				for _, userID := range userIDs {
-					if err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushEventAllConfirmed, eventID); err != nil {
+					_, err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushEventAllConfirmed, eventID)
+					if err != nil {
 						slog.Warn(
 							"unable to send event updated push",
 							"user_id", userID,
@@ -1009,6 +998,14 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 			EndTime:   strings.TrimSpace(r.FormValue("event-end-time")),
 			Timezone:  strings.TrimSpace(r.FormValue("event-timezone")),
 
+			RemindAt: reminders.RemindAtInput{
+				TimeOf:          r.PostForm.Get("reminder-time-of") == "true",
+				FiveMinBefore:   r.PostForm.Get("reminder-five-min-before") == "true",
+				ThirtyMinBefore: r.PostForm.Get("reminder-thirty-min-before") == "true",
+				HourBefore:      r.PostForm.Get("reminder-hour-before") == "true",
+				DayBefore:       r.PostForm.Get("reminder-day-before") == "true",
+			},
+
 			EventType: models.EventType(strings.TrimSpace(r.FormValue("event-type"))),
 			Ages:      models.EventAges(strings.TrimSpace(r.FormValue("event-ages"))),
 
@@ -1057,7 +1054,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	}
 
 	previousStatus := event.EventStatus
-	event, err = h.service.EventsUpdateEvent(r.Context(), eventInput, event, band, user.UserID)
+	updatedEvent, err := h.service.EventsUpdateEvent(r.Context(), eventInput, event, band, user.UserID)
 	if err != nil {
 		if newImageID != "" {
 			cleanupErr := h.images.ServiceDeleteEventImageVersions(r.Context(), newImageID, band.Slug)
@@ -1130,10 +1127,10 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		BandID:     &band.BandID,
 		UserID:     user.UserID,
 		Type:       notificationType,
-		ItemID:     event.EventID,
+		ItemID:     updatedEvent.EventID,
 		Body:       notificationBody,
 		ParentName: event.Name,
-		DueDate:    &event.EventDate,
+		DueDate:    &updatedEvent.EventDate,
 		CreatedBy:  user.UserID,
 	}
 
@@ -1162,7 +1159,8 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 			defer cancel()
 
 			for _, userID := range userIDs {
-				if err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, pushType, eventID); err != nil {
+				_, err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, pushType, eventID)
+				if err != nil {
 					slog.Warn(
 						"unable to send event push",
 						"user_id", userID,
