@@ -350,7 +350,7 @@
     max-width: 100%;
 
     border: 1px solid #333333;
-    border-radius: 12px;
+    border-radius: 8px;
 
     background-color: var(--bg-card);
 
@@ -422,49 +422,46 @@
 
     min-width: 0;
     padding: 13px 14px;
+    gap: 5px;
+    justify-content: center;
 }
 
-.event-card-tags {
+.event-card-heading,
+.event-card-title {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 4px 8px;
+    min-width: 0;
+    gap: 6px;
 }
 
 .event-card-heading h3 {
-    margin: 3px 0 0;
-
-    overflow: hidden;
-
-    font-size: 20px;
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 18px;
     font-weight: 600;
     line-height: 1.2;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
-.event-attendance-badge,
-.event-type,
-.event-complete {
-    display: inline-flex;
-    align-items: center;
+.event-repeat {
+    flex-shrink: 0;
+    color: var(--text-muted);
+}
 
-    min-height: 20px;
-    padding: 2px 7px;
-
-    border-radius: 999px;
-
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 1;
+.event-type {
+    font-size: 14px;
+    font-weight: 500;
+    text-transform: capitalize;
 }
 
 .event-attendance-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
     flex-shrink: 0;
     gap: 4px;
     margin-left: auto;
-    background-color: rgba(255, 255, 255, 0.07);
     color: #f0ca7d;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -472,6 +469,10 @@
 
 .event-attendance-badge-full {
     color: #a9d8ae;
+}
+
+.event-card-past .event-attendance-badge {
+    color: var(--text-muted);
 }
 
 .event-attendance-badge svg {
@@ -484,84 +485,46 @@
 .event-type-gig,
 .event-type-festival,
 .events-page .event-type-unavailable {
-    background-color: rgba(186, 35, 34, 0.2);
     color: #ffaaa8;
 }
 
 .event-type-rehearsal,
 .event-type-practice {
-    background-color: rgba(92, 130, 204, 0.18);
     color: #a9c3ff;
 }
 
 .event-type-writing,
 .event-type-recording {
-    background-color: rgba(92, 204, 103, 0.18);
     color: #a9ffb9;
 }
 
 .event-type-meeting,
 .event-type-photos,
 .event-type-press {
-    background-color: rgba(185, 135, 47, 0.2);
     color: #f0ca7d;
 }
 
 .event-type-unavailable,
 .event-type-none,
 .event-type-other {
-    background-color: rgba(47, 146, 185, 0.2);
     color: #7db5f0;
 }
 
-.event-type-recurring {
-    background-color: rgba(145, 92, 204, 0.2);
-    color: #d2afff;
-}
-
-
-
 .event-details {
-    display: flex;
-    align-items: center;
-
-    min-width: 0;
-    margin-top: 8px;
-
-    gap: 8px;
-
     color: var(--text-muted);
-
     font-size: 14px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
 }
 
 .event-detail-divider {
+    display: inline-block;
+    vertical-align: middle;
     width: 3px;
     height: 3px;
-    flex-shrink: 0;
-
+    margin: 0 4px;
     border-radius: 50%;
-
     background-color: var(--color-primary);
-}
-
-.event-card-footer {
-    display: flex;
-    flex-direction: column;
-    align-items: left;
-    justify-content: space-between;
-
-    min-width: 0;
-    margin-top: auto;
-    padding-top: 10px;
-
-    gap: 8px;
-
-    color: var(--text-muted);
-    font-size: 13px;
 }
 
 .event-card-options {
@@ -592,6 +555,8 @@
 }
 
 .event-setlist {
+    color: var(--text-muted);
+    font-size: 13px;
     overflow: hidden;
 
     text-overflow: ellipsis;
@@ -617,6 +582,14 @@
 }
 
 .event-complete {
+    display: inline-flex;
+    align-items: center;
+    min-height: 20px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
     flex-shrink: 0;
 
     background-color: rgba(255, 255, 255, 0.07);
@@ -652,15 +625,11 @@
         padding: 12px;
     }
 
-    .event-card-heading h3 {
-        font-size: 18px;
-    }
-
     .event-details {
         font-size: 13px;
     }
 
-    .event-card-footer {
+    .event-setlist {
         font-size: 12px;
     }
 

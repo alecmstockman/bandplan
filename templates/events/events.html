@@ -58,35 +58,7 @@
                     </div>
 
                     <div class="event-card-content">
-                      {{ template "event_card_heading" . }}
-
-                      <div class="event-details">
-                        {{ if eventEndDateLabel .EventDate .EndDate }}
-                          <span>{{ eventEndDateLabel .EventDate .EndDate }}</span>
-                          <span class="event-detail-divider" aria-hidden="true"></span>
-                        {{ end }}
-                        {{ if and .StartTime .EndTime}}
-                          <span>{{ eventStartEndTime .StartTime .EndTime .Timezone }}</span>
-                        {{ else if and .StartTime (not .EndTime) }}
-                          <span>{{ eventStartTime .StartTime .Timezone }}</span>
-                        {{ else if .EndTime }}
-                          <span>Ends {{ eventEndTime .EndTime .Timezone }}</span>
-                        {{ else }}
-                          <span>All day</span>
-                        {{ end }}
-
-                        {{ if .VenueName }}
-                          <span class="event-detail-divider" aria-hidden="true"></span>
-                          <span>{{ .VenueName }}</span>
-                        {{ end }}
-                      </div>
-
-                      <div class="event-card-footer">
-                        {{ if .SetlistName }}
-                          <div class="event-setlist">Setlist: {{ .SetlistName }}</div>
-                        {{ end }}
-                        <!-- <div class="event-rsvp-status">All members confirmed</div> -->
-                      </div>
+                      {{ template "event_card_content" . }}
                     </div>
                   </a>
 
@@ -132,33 +104,7 @@
                   </div>
 
                   <div class="event-card-content">
-                    {{ template "event_card_heading" . }}
-
-                    <div class="event-details">
-                      {{ if eventEndDateLabel .EventDate .EndDate }}
-                        <span>{{ eventEndDateLabel .EventDate .EndDate }}</span>
-                        <span class="event-detail-divider" aria-hidden="true"></span>
-                      {{ end }}
-                      {{ if and .StartTime .EndTime}}
-                        <span>{{ eventStartEndTime .StartTime .EndTime .Timezone }}</span>
-                      {{ else if and .StartTime (not .EndTime) }}
-                        <span>{{ eventStartTime .StartTime .Timezone }}</span>
-                      {{ else if .EndTime }}
-                        <span>Ends {{ eventEndTime .EndTime .Timezone }}</span>
-                      {{ else }}
-                        <span>All day</span>
-                      {{ end }}
-
-                      {{ if .VenueName }}
-                        <span class="event-detail-divider" aria-hidden="true"></span>
-                        <span>{{ .VenueName }}</span>
-                      {{ end }}
-                    </div>
-
-                    <div class="event-card-footer">
-                      <div class="event-setlist">Setlist: {{ .SetlistName }}</div>
-                      <!-- <div class="event-rsvp-status">All members confirmed</div> -->
-                    </div>
+                    {{ template "event_card_content" . }}
                   </div>
                 </a>
 
@@ -588,23 +534,52 @@
   {{ $count }} {{ if eq $count 1 }}Event{{ else }}Events{{ end }}
 {{- end }}
 
-{{ define "event_card_heading" }}
+{{ define "event_card_content" }}
   <div class="event-card-heading">
-    <div class="event-card-tags">
-      <span class="event-type event-type-{{ .EventType }}">{{ .EventType }}</span>
+    <div class="event-card-title">
+      <h3>{{ .Name }}</h3>
       {{ if gt .RecurrenceCount 1 }}
-        <span class="event-type event-type-recurring">Recurring</span>
-      {{ end }}
-      {{ if .AttendanceCount }}
-        <span
-          class="event-attendance-badge{{ if eq .ConfirmedCount .AttendanceCount }} event-attendance-badge-full{{ end }}"
-          role="img"
-          aria-label="{{ .ConfirmedCount }} of {{ .AttendanceCount }} invitees confirmed">
-          <span aria-hidden="true">{{ template "svg_members" . }}</span>
-          {{ .ConfirmedCount }}/{{ .AttendanceCount }}
-        </span>
+        <svg class="event-repeat" role="img" aria-label="Recurring" width="16" height="16"
+          viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="m16 2 4 4-4 4M4 11V9a3 3 0 0 1 3-3h13M8 22l-4-4 4-4m12-1v2a3 3 0 0 1-3 3H4"/>
+        </svg>
       {{ end }}
     </div>
-    <h3>{{ .Name }}</h3>
+    {{ if .AttendanceCount }}
+      <span
+        class="event-attendance-badge{{ if eq .ConfirmedCount .AttendanceCount }} event-attendance-badge-full{{ end }}"
+        role="img"
+        aria-label="{{ .ConfirmedCount }} of {{ .AttendanceCount }} invitees confirmed">
+        <span aria-hidden="true">{{ template "svg_members" . }}</span>
+        {{ .ConfirmedCount }}/{{ .AttendanceCount }}
+      </span>
+    {{ end }}
   </div>
+
+  <div class="event-details">
+    {{ if eventEndDateLabel .EventDate .EndDate }}
+      <span>{{ eventEndDateLabel .EventDate .EndDate }}</span>
+      <span class="event-detail-divider" aria-hidden="true"></span>
+    {{ end }}
+    {{ if and .StartTime .EndTime}}
+      <span>{{ eventStartEndTime .StartTime .EndTime .Timezone }}</span>
+    {{ else if and .StartTime (not .EndTime) }}
+      <span>{{ eventStartTime .StartTime .Timezone }}</span>
+    {{ else if .EndTime }}
+      <span>Ends {{ eventEndTime .EndTime .Timezone }}</span>
+    {{ else }}
+      <span>All day</span>
+    {{ end }}
+
+    {{ if .VenueName }}
+      <span class="event-detail-divider" aria-hidden="true"></span>
+      <span>{{ .VenueName }}</span>
+    {{ end }}
+  </div>
+
+  <span class="event-type event-type-{{ .EventType }}">{{ .EventType }}</span>
+  {{ if .SetlistName }}
+    <div class="event-setlist">Setlist: {{ .SetlistName }}</div>
+  {{ end }}
 {{ end }}
