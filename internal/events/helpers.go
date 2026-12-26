@@ -1,9 +1,13 @@
 package events
 
 import (
+	"bandplan/internal/database"
+	requestlog "bandplan/internal/logging"
 	"bandplan/internal/models"
 	"errors"
 	"fmt"
+	"log/slog"
+	"net/http"
 	"net/url"
 	"slices"
 	"strconv"
@@ -253,4 +257,66 @@ func validatePriceEntry(price string) bool {
 		}
 	}
 	return true
+}
+
+func readEventInvitees(w http.ResponseWriter, r *http.Request, bandID, userID, excludedID string, inviteBand bool) ([]string, bool) {
+	members, err := database.BandMembersGetMemberNameAndID(bandID, userID)
+	if err != nil {
+		slog.Error(
+			"unable to validate event invitees",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
+		http.Error(w, "Unable to validate invitees", http.StatusInternalServerError)
+		return nil, false
+	}
+
+	inviteeIDs := make([]string, 0, len(members))
+	eligibleIDs := make(map[string]bool, len(members))
+
+	for _, member := range members {
+		if member.UserID != excludedID {
+			eligibleIDs[member.UserID] = true
+			if inviteBand {
+				inviteeIDs = append(inviteeIDs, member.UserID)
+			}
+		}
+	}
+	if inviteBand {
+		return inviteeIDs, true
+	}
+
+	for _, memberID := range r.PostForm["invitee-user-id"] {
+		memberID = strings.TrimSpace(memberID)
+		if memberID == "" || memberID == excludedID {
+			continue
+		}
+		eligible, found := eligibleIDs[memberID]
+		if !found {
+			http.Error(w, "Invalid event invitee", http.StatusBadRequest)
+			return nil, false
+		}
+		if eligible {
+			inviteeIDs = append(inviteeIDs, memberID)
+			eligibleIDs[memberID] = false
+		}
+	}
+	return inviteeIDs, true
+}
+
+func readEventChecklistTemplates(r *http.Request) []models.EventChecklistTemplate {
+	attachments := []models.EventChecklistTemplate{}
+	names := r.PostForm["event-checklist-name"]
+	for i, id := range r.PostForm["event-checklist-template"] {
+		id = strings.TrimSpace(id)
+		if id == "" {
+			continue
+		}
+		attachment := models.EventChecklistTemplate{TemplateID: id}
+		if i < len(names) {
+			attachment.Name = strings.TrimSpace(names[i])
+		}
+		attachments = append(attachments, attachment)
+	}
+	return attachments
 }

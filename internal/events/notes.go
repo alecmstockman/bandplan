@@ -4,7 +4,6 @@ import (
 	"bandplan/internal/auth"
 	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
-	"bandplan/internal/models"
 	"database/sql"
 	"errors"
 	"log/slog"
@@ -87,7 +86,7 @@ func (h *Handler) handlerEventNotes(w http.ResponseWriter, r *http.Request, edit
 		w.Header().Set("HX-Replace-Url", pageURL)
 	}
 
-	data := models.EventNotesPageData{
+	data := EventNotesPageData{
 		CSRFToken: csrf.Token(r),
 		CanEdit:   authCtx.User.Permissions.EditEvents,
 		Editing:   editing,

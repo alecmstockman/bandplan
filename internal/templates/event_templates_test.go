@@ -1,7 +1,9 @@
-package templates
+package templates_test
 
 import (
+	"bandplan/internal/events"
 	"bandplan/internal/models"
+	"bandplan/internal/templates"
 	"bytes"
 	"regexp"
 	"strings"
@@ -11,7 +13,7 @@ import (
 
 func TestCalendarProfileStyleHeader(t *testing.T) {
 	t.Chdir("../..")
-	tmpl := Parse()
+	tmpl := templates.Parse()
 	var output bytes.Buffer
 	if err := tmpl.ExecuteTemplate(&output, "calendar.html", models.CalendarPageData{
 		User: models.User{TimeZone: "UTC"},
@@ -76,7 +78,7 @@ func TestCalendarProfileStyleHeader(t *testing.T) {
 
 func TestEventPermissionButtons(t *testing.T) {
 	t.Chdir("../..")
-	tmpl := Parse()
+	tmpl := templates.Parse()
 	buttonPattern := regexp.MustCompile(`(?s)<button\b[^>]*>`)
 	for _, allowed := range []bool{false, true} {
 		user := models.User{
@@ -87,15 +89,15 @@ func TestEventPermissionButtons(t *testing.T) {
 				DeleteEvents: allowed,
 			},
 		}
-		page := models.EventPageData{User: user, Event: models.Event{EventID: "event-id", EventType: models.EventTypeShow}}
+		page := events.EventPageData{User: user, Event: models.Event{EventID: "event-id", EventType: models.EventTypeShow}}
 		tests := []struct {
 			name string
 			data any
 		}{
-			{"events.html", models.EventsPageData{User: user}},
+			{"events.html", events.EventsPageData{User: user}},
 			{"event.html", page},
-			{"event-create.html", models.EventCreatePageData{User: user}},
-			{"event-edit.html", models.EventEditPageData{EventPageData: page}},
+			{"event-create.html", events.EventCreatePageData{User: user}},
+			{"event-edit.html", events.EventEditPageData{EventPageData: page}},
 		}
 		for _, test := range tests {
 			t.Run(test.name+map[bool]string{false: "/denied", true: "/allowed"}[allowed], func(t *testing.T) {
@@ -128,7 +130,7 @@ func TestEventPermissionButtons(t *testing.T) {
 
 func TestEventScheduleVisibility(t *testing.T) {
 	t.Chdir("../..")
-	tmpl := Parse()
+	tmpl := templates.Parse()
 	start := time.Date(2026, time.December, 16, 19, 0, 0, 0, time.UTC)
 	call := start.Add(-30 * time.Minute)
 
@@ -148,7 +150,7 @@ func TestEventScheduleVisibility(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			var output bytes.Buffer
-			if err := tmpl.ExecuteTemplate(&output, "event.html", models.EventPageData{
+			if err := tmpl.ExecuteTemplate(&output, "event.html", events.EventPageData{
 				User: models.User{TimeZone: "UTC"},
 				Event: models.Event{
 					EventID: "event-id", EventType: test.eventType, Timezone: "UTC",
@@ -178,7 +180,7 @@ func TestEventScheduleVisibility(t *testing.T) {
 
 func TestEventNotesPage(t *testing.T) {
 	t.Chdir("../..")
-	tmpl := Parse()
+	tmpl := templates.Parse()
 	for _, test := range []struct {
 		name             string
 		editing, canEdit bool
@@ -189,7 +191,7 @@ func TestEventNotesPage(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			var output bytes.Buffer
-			err := tmpl.ExecuteTemplate(&output, "event-notes.html", models.EventNotesPageData{
+			err := tmpl.ExecuteTemplate(&output, "event-notes.html", events.EventNotesPageData{
 				Event: models.Event{
 					EventID: "event-id", Name: "Event & Name",
 					Notes: "First line\n<script>unsafe</script>",
@@ -236,7 +238,7 @@ func TestEventNotesPage(t *testing.T) {
 func TestEventNotesViewLink(t *testing.T) {
 	t.Chdir("../..")
 	var output bytes.Buffer
-	err := Parse().ExecuteTemplate(&output, "event.html", models.EventPageData{
+	err := templates.Parse().ExecuteTemplate(&output, "event.html", events.EventPageData{
 		User:  models.User{TimeZone: "UTC"},
 		Event: models.Event{EventID: "event-id", EventType: models.EventTypeShow, Notes: "Event notes preview"},
 	})
@@ -266,7 +268,7 @@ func TestEventNotesViewLink(t *testing.T) {
 
 func TestEventAttendanceRoster(t *testing.T) {
 	t.Chdir("../..")
-	tmpl := Parse()
+	tmpl := templates.Parse()
 
 	for _, test := range []struct {
 		name      string
@@ -289,7 +291,7 @@ func TestEventAttendanceRoster(t *testing.T) {
 				}
 			}
 
-			data := models.EventPageData{
+			data := events.EventPageData{
 				User:            models.User{TimeZone: "UTC"},
 				Event:           models.Event{EventID: "event-id", EventType: models.EventTypeShow},
 				Attendance:      attendance,

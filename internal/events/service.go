@@ -8,12 +8,10 @@ import (
 	"bandplan/internal/models"
 	"bandplan/internal/notifications"
 	"bandplan/internal/realtime"
-	"bandplan/internal/reminders"
 	"bandplan/internal/storage"
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -44,85 +42,6 @@ func NewService(
 		checklists:    checklistStore,
 	}
 }
-
-type CreateEventInput struct {
-	Name string
-
-	ImageID   string
-	ImagePath string
-
-	EventDate string
-	EndDate   string
-	StartTime string
-	EndTime   string
-	Timezone  string
-
-	RemindAt reminders.RemindAtInput
-
-	EventType models.EventType
-	Ages      models.EventAges
-
-	Recurrence      models.EventRecurrence
-	RecurrenceCount string
-
-	SetlistID          string
-	TodoListID         string
-	ChecklistTemplates []models.EventChecklistTemplate
-
-	SetLocation        string
-	LoadUpDate         string
-	LoadUpTime         string
-	CallTime           string
-	LoadInTime         string
-	LoadInInstructions string
-	SoundCheckTime     string
-	DoorTime           string
-	SetTime            string
-	SetLength          string
-	LoadOutDate        string
-	LoadOutTime        string
-
-	VenueName  string
-	AddressOne string
-	AddressTwo string
-	City       string
-	State      string
-	ZipCode    string
-
-	PresaleTicketPrice string
-	TicketPrice        string
-	TicketLink         string
-
-	Notes string
-
-	LinkOneName string
-	LinkOne     string
-	LinkTwoName string
-	LinkTwo     string
-
-	InviteeIDs []string
-}
-
-type UpdateEventInput struct {
-	CreateEventInput
-	EventStatus      models.EventStatus
-	RecurrenceUpdate models.EventRecurrenceUpdate
-	EditAttendance   bool
-}
-
-const (
-	eventImageIDMaxLength            = 36
-	eventImagePathMaxLength          = 2048
-	eventVenueNameMaxLength          = 120
-	eventAddressMaxLength            = 150
-	eventZipCodeMaxLength            = 30
-	eventSetLocationMaxLength        = 120
-	eventLoadInInstructionsMaxLength = 500
-	eventTicketLinkMaxLength         = 250
-	eventLinkNameMaxLength           = 120
-	eventLinkMaxLength               = 120
-	eventNotesMaxLength              = 5000
-)
 
 type EventValidationError struct {
 	Field   string
@@ -158,37 +77,20 @@ func (s *Service) validateEventChecklistTemplates(attachments []models.EventChec
 	return nil
 }
 
-func readEventChecklistTemplates(r *http.Request) []models.EventChecklistTemplate {
-	attachments := []models.EventChecklistTemplate{}
-	names := r.PostForm["event-checklist-name"]
-	for i, id := range r.PostForm["event-checklist-template"] {
-		id = strings.TrimSpace(id)
-		if id == "" {
-			continue
-		}
-		attachment := models.EventChecklistTemplate{TemplateID: id}
-		if i < len(names) {
-			attachment.Name = strings.TrimSpace(names[i])
-		}
-		attachments = append(attachments, attachment)
-	}
-	return attachments
-}
-
-func (s *Service) EventsPage(ctx context.Context, bandID, userID string) (models.EventsPageData, error) {
+func (s *Service) ListPage(ctx context.Context, bandID, userID string) (EventsPageData, error) {
 	notifications, err := database.NotifTableGetNotificationsByUserID(ctx, bandID, userID)
 	if err != nil {
-		return models.EventsPageData{}, fmt.Errorf("unable to load notifications: %w", err)
+		return EventsPageData{}, fmt.Errorf("unable to load notifications: %w", err)
 	}
 
 	events, err := database.EventsTableGetAllEventsByBandIDAndUserID(bandID, userID)
 	if err != nil {
-		return models.EventsPageData{}, fmt.Errorf("unable to load events")
+		return EventsPageData{}, fmt.Errorf("unable to load events")
 	}
 
 	upcoming, past := splitEvents(events)
 
-	data := models.EventsPageData{
+	data := EventsPageData{
 		UpcomingEvents: upcoming,
 		PastEvents:     past,
 		Notifications:  notifications,
@@ -197,41 +99,41 @@ func (s *Service) EventsPage(ctx context.Context, bandID, userID string) (models
 	return data, nil
 }
 
-func (s *Service) EventCreatePage(ctx context.Context, userID string, band models.Band) (models.EventCreatePageData, error) {
+func (s *Service) CreatePage(ctx context.Context, userID string, band models.Band) (EventCreatePageData, error) {
 
 	notifications, err := database.NotifTableGetNotificationsByUserID(ctx, band.BandID, userID)
 	if err != nil {
-		return models.EventCreatePageData{}, fmt.Errorf("load event-create notifications: %w", err)
+		return EventCreatePageData{}, fmt.Errorf("load event-create notifications: %w", err)
 	}
 
 	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(band.BandID, userID)
 	if err != nil {
-		return models.EventCreatePageData{}, fmt.Errorf("load event-create setlists: %w", err)
+		return EventCreatePageData{}, fmt.Errorf("load event-create setlists: %w", err)
 	}
 
 	todoLists, err := database.TodoListsTableGetListsByUserID(band.BandID, userID)
 	if err != nil {
-		return models.EventCreatePageData{}, fmt.Errorf("load event-create todo lists: %w", err)
+		return EventCreatePageData{}, fmt.Errorf("load event-create todo lists: %w", err)
 	}
 
 	checklists, err := database.EventChecklistTemplatesGetBand(band.BandID)
 	if err != nil {
-		return models.EventCreatePageData{}, fmt.Errorf("load event-create checklists: %w", err)
+		return EventCreatePageData{}, fmt.Errorf("load event-create checklists: %w", err)
 	}
 
 	members, err := database.BandMembersGetMemberNameAndID(band.BandID, userID)
 	if err != nil {
-		return models.EventCreatePageData{}, fmt.Errorf("load event-create members: %w", err)
+		return EventCreatePageData{}, fmt.Errorf("load event-create members: %w", err)
 	}
 
-	invitees := models.EventInviteFields{BandName: band.Name}
+	invitees := EventInviteFields{BandName: band.Name}
 	for _, member := range members {
 		if member.UserID != userID {
-			invitees.Members = append(invitees.Members, models.EventInvitee{User: member, Selected: true})
+			invitees.Members = append(invitees.Members, EventInvitee{User: member, Selected: true})
 		}
 	}
 
-	data := models.EventCreatePageData{
+	data := EventCreatePageData{
 		Setlists:      setlists,
 		TodoLists:     todoLists,
 		Checklists:    checklists,
@@ -242,7 +144,7 @@ func (s *Service) EventCreatePage(ctx context.Context, userID string, band model
 	return data, nil
 }
 
-func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput, band models.Band, userID string) (models.Event, error) {
+func (s *Service) CreateEvent(ctx context.Context, event CreateEventInput, band models.Band, userID string) (models.Event, error) {
 
 	if strings.TrimSpace(event.Name) == "" {
 		return models.Event{}, &EventValidationError{
@@ -719,35 +621,35 @@ func (s *Service) EventsCreateEvent(ctx context.Context, event CreateEventInput,
 	return createdEvent, nil
 }
 
-func (s *Service) EventEditPage(ctx context.Context, userID, eventID string, band models.Band) (models.EventEditPageData, error) {
+func (s *Service) EditPage(ctx context.Context, userID, eventID string, band models.Band) (EventEditPageData, error) {
 	event, err := database.EventsTableGetEventByEventIDAndBandID(eventID, band.BandID)
 	if err != nil {
-		return models.EventEditPageData{}, fmt.Errorf("load event-edit event: %w", err)
+		return EventEditPageData{}, fmt.Errorf("load event-edit event: %w", err)
 	}
 
 	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(band.BandID, userID)
 	if err != nil {
-		return models.EventEditPageData{}, fmt.Errorf("load event-edit setlists: %w", err)
+		return EventEditPageData{}, fmt.Errorf("load event-edit setlists: %w", err)
 	}
 
 	todoLists, err := database.TodoListsTableGetListsByUserID(band.BandID, userID)
 	if err != nil {
-		return models.EventEditPageData{}, fmt.Errorf("load event-edit todo lists: %w", err)
+		return EventEditPageData{}, fmt.Errorf("load event-edit todo lists: %w", err)
 	}
 
 	checklists, err := database.EventChecklistTemplatesGetBand(band.BandID)
 	if err != nil {
-		return models.EventEditPageData{}, fmt.Errorf("load event-edit checklists: %w", err)
+		return EventEditPageData{}, fmt.Errorf("load event-edit checklists: %w", err)
 	}
 
 	members, err := database.BandMembersGetMemberNameAndID(band.BandID, userID)
 	if err != nil {
-		return models.EventEditPageData{}, fmt.Errorf("load event-edit members: %w", err)
+		return EventEditPageData{}, fmt.Errorf("load event-edit members: %w", err)
 	}
 
 	attendance, err := database.EventAttendanceGetByEventID(ctx, eventID, band.BandID)
 	if err != nil {
-		return models.EventEditPageData{}, fmt.Errorf("load event-edit attendance: %w", err)
+		return EventEditPageData{}, fmt.Errorf("load event-edit attendance: %w", err)
 	}
 
 	selected := make(map[string]bool, len(attendance))
@@ -755,16 +657,16 @@ func (s *Service) EventEditPage(ctx context.Context, userID, eventID string, ban
 		selected[attendee.UserID] = true
 	}
 
-	invitees := models.EventInviteFields{BandName: band.Name}
+	invitees := EventInviteFields{BandName: band.Name}
 	for _, member := range members {
-		invitees.Members = append(invitees.Members, models.EventInvitee{
+		invitees.Members = append(invitees.Members, EventInvitee{
 			User:     member,
 			Selected: selected[member.UserID],
 		})
 	}
 
-	data := models.EventEditPageData{
-		EventPageData: models.EventPageData{
+	data := EventEditPageData{
+		EventPageData: EventPageData{
 			Event:      event,
 			Setlists:   setlists,
 			TodoLists:  todoLists,
@@ -776,7 +678,7 @@ func (s *Service) EventEditPage(ctx context.Context, userID, eventID string, ban
 	return data, nil
 }
 
-func (s *Service) EventsUpdateEvent(ctx context.Context, event UpdateEventInput, existingEvent models.Event, band models.Band, userID string) (models.Event, error) {
+func (s *Service) UpdateEvent(ctx context.Context, event UpdateEventInput, existingEvent models.Event, band models.Band, userID string) (models.Event, error) {
 
 	if strings.TrimSpace(event.Name) == "" {
 		return models.Event{}, &EventValidationError{
