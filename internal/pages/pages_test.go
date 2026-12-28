@@ -20,10 +20,10 @@ func pagesMux(tmpl *template.Template) *http.ServeMux {
 
 func TestPages(t *testing.T) {
 	tmpl := template.Must(template.New("").Parse(`
-		{{define "service_worker"}}{{end}}
 		{{define "legal-footer"}}{{end}}
 	`))
 	tmpl = template.Must(tmpl.ParseFiles(
+		"../../templates/partials/head.html",
 		"../../templates/auth/terms.html",
 		"../../templates/auth/privacy.html",
 		"../../templates/auth/webapp-instructions.html",
