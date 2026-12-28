@@ -146,7 +146,7 @@ func (h *Handler) UserInfoPage(w http.ResponseWriter, r *http.Request) {
 	if accessCode != "" {
 		accessCodeHash = tokens.HashRegistrationCode(accessCode)
 
-		existingBandID, err := h.service.AccessCodesTableValidateCodeReturnBandID(r.Context(), accessCodeHash)
+		existingBandID, err := h.service.store.AccessCodesTableValidateCodeReturnBandID(r.Context(), accessCodeHash)
 		if err != nil {
 			slog.Error(
 				"unable to validate access code",
@@ -174,7 +174,7 @@ func (h *Handler) UserInfoPage(w http.ResponseWriter, r *http.Request) {
 
 		registrationTokenHash := tokens.HashRegistrationCode(registrationToken)
 
-		registeredUser, err := h.service.UsersRegTableGetRegistrationToken(registrationTokenHash)
+		registeredUser, err := h.service.store.UsersRegTableGetRegistrationToken(r.Context(), registrationTokenHash)
 		if err != nil {
 			slog.Error("unable to load registered user",
 				"request_id", requestlog.GetRequestID(r.Context()),
@@ -282,7 +282,7 @@ func (h *Handler) UserInfoSubmit(w http.ResponseWriter, r *http.Request) {
 	if accessCode != "" {
 		accessCodeHash = tokens.HashRegistrationCode(accessCode)
 
-		existingBandID, err := h.service.AccessCodesTableValidateCodeReturnBandID(r.Context(), accessCodeHash)
+		existingBandID, err := h.service.store.AccessCodesTableValidateCodeReturnBandID(r.Context(), accessCodeHash)
 		if err != nil {
 			slog.Error("unable to validate band access code",
 				"request_id", requestlog.GetRequestID(r.Context()),
@@ -307,7 +307,7 @@ func (h *Handler) UserInfoSubmit(w http.ResponseWriter, r *http.Request) {
 		AccessCodeHash:    accessCodeHash,
 	}
 
-	newUser, err := h.service.RegistrationSaveUserProfile(newUser)
+	newUser, err := h.service.RegistrationSaveUserProfile(r.Context(), newUser)
 	if err != nil {
 		slog.Error(
 			"unable to create user registration profile",
@@ -361,7 +361,7 @@ func (h *Handler) BandPage(w http.ResponseWriter, r *http.Request) {
 
 	registrationTokenHash := tokens.HashRegistrationCode(registrationToken)
 
-	user, err := h.service.UsersRegTableGetRegistrationToken(registrationTokenHash)
+	user, err := h.service.store.UsersRegTableGetRegistrationToken(r.Context(), registrationTokenHash)
 	if err != nil {
 		slog.Error(
 			"unable to load user registration",
@@ -377,7 +377,7 @@ func (h *Handler) BandPage(w http.ResponseWriter, r *http.Request) {
 		Name: strings.TrimSpace(r.FormValue("band-name")),
 	}
 	if band.Name == "" && user.BandID != "" {
-		band, err = database.BandsTableGetBandByBandID(user.BandID)
+		band, err = database.BandsTableGetBandByBandID(r.Context(), h.service.store.db, user.BandID)
 		if err != nil {
 			slog.Error(
 				"unable to load registration band",
@@ -498,7 +498,7 @@ func (h *Handler) PasswordSubmit(w http.ResponseWriter, r *http.Request) {
 
 	registrationTokenHash := tokens.HashRegistrationCode(registrationToken)
 
-	valid, err := h.service.UserRegTableValidateRegistrationToken(registrationTokenHash)
+	valid, err := h.service.store.UserRegTableValidateRegistrationToken(r.Context(), registrationTokenHash)
 	if err != nil {
 		writeRegistrationError(w, err)
 		return
@@ -519,7 +519,7 @@ func (h *Handler) PasswordSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, err := h.service.RegistrationSavePassword(registrationToken, password)
+	user, err := h.service.RegistrationSavePassword(r.Context(), registrationToken, password)
 	if err != nil {
 		slog.Error(
 			"unable to save password",
@@ -554,7 +554,7 @@ func (h *Handler) PasswordSubmit(w http.ResponseWriter, r *http.Request) {
 	var bandID string
 
 	if user.AccessCodeHash != "" {
-		validatedBandID, err := h.service.AccessCodesTableValidateCodeReturnBandID(r.Context(), user.AccessCodeHash)
+		validatedBandID, err := h.service.store.AccessCodesTableValidateCodeReturnBandID(r.Context(), user.AccessCodeHash)
 		if err != nil {
 			slog.Error(
 				"unable to validate registration code",
@@ -569,7 +569,7 @@ func (h *Handler) PasswordSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if bandID != "" {
-		band, err := database.BandsTableGetBandByBandID(bandID)
+		band, err := database.BandsTableGetBandByBandID(r.Context(), h.service.store.db, bandID)
 		if err != nil {
 			slog.Error(
 				"unable to load band",
@@ -581,7 +581,7 @@ func (h *Handler) PasswordSubmit(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		chatID, err := database.ChatsTableGetPrimaryChatIDByBandID(r.Context(), bandID)
+		chatID, err := h.service.store.primaryChatID(r.Context(), bandID)
 		if err != nil {
 			slog.Error("unable to load primary band chat for registration",
 				"request_id", requestlog.GetRequestID(r.Context()),
@@ -592,7 +592,7 @@ func (h *Handler) PasswordSubmit(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		_, err = h.service.RegisterNewBandUser(r.Context(), newUser, bandID, chatID, user.RegistrationTokenHash, user.AccessCodeHash)
+		_, err = h.service.store.RegisterNewBandUser(r.Context(), newUser, bandID, chatID, user.RegistrationTokenHash, user.AccessCodeHash)
 		if err != nil {
 			slog.Error(
 				"unable to save user",
@@ -679,7 +679,7 @@ func (h *Handler) PasswordSubmit(w http.ResponseWriter, r *http.Request) {
 
 		newUser.IsAdmin = true
 
-		err = h.service.RegisterInitialUserBandAndChat(r.Context(), newUser, newBand, user.RegistrationTokenHash)
+		err = h.service.store.RegisterInitialUserBandAndChat(r.Context(), newUser, newBand, user.RegistrationTokenHash)
 		if err != nil {
 			slog.Error(
 				"unable to register new user",

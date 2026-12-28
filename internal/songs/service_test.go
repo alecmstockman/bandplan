@@ -1,7 +1,6 @@
 package songs
 
 import (
-	"bandplan/internal/database"
 	"bandplan/internal/models"
 	"context"
 	"database/sql"
@@ -21,15 +20,11 @@ func setupSongDataTest(t *testing.T) (sqlmock.Sqlmock, Service) {
 		t.Fatalf("create database mock: %v", err)
 	}
 
-	originalDB := database.DB
-	database.DB = db
-
 	t.Cleanup(func() {
-		database.DB = originalDB
 		db.Close()
 	})
 
-	return mock, Service{}
+	return mock, Service{store: NewStore(db)}
 }
 
 func TestSongDataReturnsDatabaseError(t *testing.T) {

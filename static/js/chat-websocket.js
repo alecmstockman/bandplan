@@ -214,7 +214,7 @@ function appendMessageReaction(event) {
         return;
     }
 
-	const button = event.target.closest(".chat-emoji[data-reaction]");	
+	const button = event.target.closest(".chat-emoji[data-reaction]");
 	if (!button) {
 		console.log("- No button")
 		return;
@@ -242,7 +242,7 @@ function appendMessageReaction(event) {
 	const messageBody = message.querySelector(
 		isOwnMessage ? ".message-body" : ".message-body-other",
 	);
-	
+
 	if (!messageBody) {
 		return;
 	}
@@ -294,7 +294,26 @@ function handleIncomingMessage(event) {
 		appendOtherMessage(messagesElement, message);
 	}
 
-	messagesElement.scrollTop = messagesElement.scrollHeight;
+  messagesElement.scrollTop = messagesElement.scrollHeight;
+
+  markVisibleChatRead()
+}
+
+function markVisibleChatRead() {
+  const messages = document.getElementById("messages");
+  const chatID = messages?.dataset.chatId;
+  const messageID = messages?.lastElementChild?.dataset.messageId;
+  const socket = window.chatSocket;
+
+  if (document.visibilityState !== "visible" || !chatID || !messageID || socket?.readyState !== WebSocket.OPEN) {
+    return;
+  }
+
+  socket.send(JSON.stringify({
+    type: "chat_read",
+    chat_id: chatID,
+    message_id: messageID,
+  }));
 }
 
 function connectChatWebSocket() {
@@ -305,21 +324,19 @@ function connectChatWebSocket() {
 	const socketURL = `${protocol}//${window.location.host}/ws/chat`;
 	const socket = new WebSocket(socketURL);
 
-	// console.log("protocol:  ", protocol)
-	// console.log("socketURL: ", socketURL)
-	// console.log("socket:    ", socket)
-
 	socket.addEventListener("open", () => {
 		console.log("Chat WebSocket connected");
 
-        reconnectAttempts = 0;
+    reconnectAttempts = 0;
 
-        if (reconnectTimer) {
-            clearTimeout(reconnectTimer);
-            reconnectTimer = null;
-        }
+    if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+    }
 
-        setChatFormConnected(true);
+    setChatFormConnected(true);
+
+    markVisibleChatRead();
 	});
 
 	socket.addEventListener("message", handleIncomingMessage);
@@ -637,7 +654,7 @@ function closeChatReactionPopup(event) {
 	const chatBackdrop = document.getElementById("chat-backdrop");
 	const chatPopupMessage = document.getElementById("chat-popup-message")
 	const chatReaction = document.getElementById("chat-reactions-box");
-	
+
 	document
 		.querySelectorAll(".chat-reactions-box.open")
 		.forEach((menu) => {
@@ -663,7 +680,7 @@ function openMessageOptions(messageElement) {
 	const messageType = messageElement.classList.contains("message-own")
 		? "own"
 		: "other";
-	
+
 	const messageID = messageElement.dataset.messageId;
     document.getElementById("reaction-message-id").value = messageID;
 
@@ -675,7 +692,7 @@ function openMessageOptions(messageElement) {
 	reactionForm?.setAttribute(
 		"hx-target",
 		`#${CSS.escape(targetID)}`
-	); 
+	);
 
 	const existingValues = JSON.parse(
     chatPinButton?.getAttribute("hx-vals") || "{}"
@@ -734,7 +751,7 @@ function openMessageOptions(messageElement) {
 	chatReaction?.classList.add(`type-${messageType}`);
 	messageElement.classList.add("message-selected");
 
-	
+
 
 	chatPopup?.addEventListener("click", closeChatReactionPopup, {
 		once: true,

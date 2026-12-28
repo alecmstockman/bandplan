@@ -2,6 +2,7 @@ package checklists
 
 import (
 	"bandplan/internal/models"
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -15,15 +16,15 @@ var ErrChecklistNotFound = errors.New("checklist not found")
 var ErrChecklistItemNotFound = errors.New("checklist item not found")
 var ErrInvalidChecklistItemReferences = errors.New("invalid checklist item references")
 
-func (s *Store) CreateChecklist(checklist models.Checklist, currentBandID, requesterUserID, sourceTemplateID string) error {
-	tx, err := s.db.Begin()
+func (s *Store) CreateChecklist(ctx context.Context, checklist models.Checklist, currentBandID, requesterUserID, sourceTemplateID string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
 	if sourceTemplateID != "" {
 		var authorizedID string
-		err := tx.QueryRow(`
+		err := tx.QueryRowContext(ctx, `
 			SELECT checklist_id FROM checklist_lists
 			WHERE checklist_id = $1 AND is_template
 				AND (user_id = $2 OR (band_id = $3 AND EXISTS (
@@ -131,7 +132,8 @@ func (s *Store) CreateChecklist(checklist models.Checklist, currentBandID, reque
 		dueTime = checklist.DueTime.Format("15:04:05")
 	}
 
-	result, err := tx.Exec(
+	result, err := tx.ExecContext(
+		ctx,
 		query,
 		checklist.ChecklistID,
 		checklist.UserID,
@@ -163,7 +165,7 @@ func (s *Store) CreateChecklist(checklist models.Checklist, currentBandID, reque
 	}
 
 	if sourceTemplateID != "" {
-		_, err = tx.Exec(`
+		_, err = tx.ExecContext(ctx, `
 			INSERT INTO checklist_items (
 				item_id, checklist_id, name, position, body, created_by, updated_by
 			)
@@ -176,7 +178,7 @@ func (s *Store) CreateChecklist(checklist models.Checklist, currentBandID, reque
 	}
 	if checklist.IsTemplate && sourceTemplateID == "" {
 		for position, item := range checklist.Items {
-			_, err := tx.Exec(`
+			_, err := tx.ExecContext(ctx, `
 				INSERT INTO checklist_items (
 					item_id, checklist_id, name, position, body, created_by, updated_by
 				) VALUES ($1, $2, $3, $4, NULLIF($5, ''), $6, $6)
@@ -189,7 +191,7 @@ func (s *Store) CreateChecklist(checklist models.Checklist, currentBandID, reque
 	return tx.Commit()
 }
 
-func (s *Store) ChecklistListsTableGetChecklists(bandID, userID string) ([]models.Checklist, error) {
+func (s *Store) ChecklistListsTableGetChecklists(ctx context.Context, bandID, userID string) ([]models.Checklist, error) {
 	query := `
 		SELECT
 			cl.id,
@@ -233,7 +235,7 @@ func (s *Store) ChecklistListsTableGetChecklists(bandID, userID string) ([]model
 		ORDER BY LOWER(cl.name), cl.id
 	`
 
-	rows, err := s.db.Query(query, userID, bandID)
+	rows, err := s.db.QueryContext(ctx, query, userID, bandID)
 	if err != nil {
 		return nil, fmt.Errorf("ChecklistListsTableGetChecklists - query: %w", err)
 	}
@@ -279,7 +281,7 @@ func (s *Store) ChecklistListsTableGetChecklists(bandID, userID string) ([]model
 	return checklists, nil
 }
 
-func (s *Store) ChecklistListsTableGetChecklistByID(checklistID, bandID, userID string) (models.Checklist, error) {
+func (s *Store) ChecklistListsTableGetChecklistByID(ctx context.Context, checklistID, bandID, userID string) (models.Checklist, error) {
 	query := `
 		SELECT
 			cl.id,
@@ -321,7 +323,7 @@ func (s *Store) ChecklistListsTableGetChecklistByID(checklistID, bandID, userID 
 	`
 
 	var checklist models.Checklist
-	err := s.db.QueryRow(query, checklistID, userID, bandID).Scan(
+	err := s.db.QueryRowContext(ctx, query, checklistID, userID, bandID).Scan(
 		&checklist.ID,
 		&checklist.ChecklistID,
 		&checklist.UserID,
@@ -355,15 +357,15 @@ func (s *Store) ChecklistListsTableGetChecklistByID(checklistID, bandID, userID 
 	return checklist, nil
 }
 
-func (s *Store) ChecklistListsTableUpdateChecklist(checklist models.Checklist, currentBandID, requesterUserID string) error {
-	tx, err := s.db.Begin()
+func (s *Store) ChecklistListsTableUpdateChecklist(ctx context.Context, checklist models.Checklist, currentBandID, requesterUserID string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("ChecklistListsTableUpdateChecklist - begin transaction: %w", err)
 	}
 	defer tx.Rollback()
 
 	var checklistID string
-	err = tx.QueryRow(`
+	err = tx.QueryRowContext(ctx, `
 		SELECT checklist_id
 		FROM checklist_lists
 		WHERE checklist_id = $1
@@ -387,7 +389,7 @@ func (s *Store) ChecklistListsTableUpdateChecklist(checklist models.Checklist, c
 	}
 
 	dueDate, dueTime := checklistDueValues(checklist.DueDate, checklist.DueTime)
-	result, err := tx.Exec(`
+	result, err := tx.ExecContext(ctx, `
 		UPDATE checklist_lists
 		SET user_id = $2,
 			band_id = $3,
@@ -446,7 +448,7 @@ func (s *Store) ChecklistListsTableUpdateChecklist(checklist models.Checklist, c
 		return ErrInvalidChecklistReferences
 	}
 	if checklist.UserID != nil {
-		if _, err := tx.Exec(`
+		if _, err := tx.ExecContext(ctx, `
 			UPDATE checklist_items
 			SET assigned_to = NULL,
 				updated_at = CURRENT_TIMESTAMP,
@@ -463,15 +465,15 @@ func (s *Store) ChecklistListsTableUpdateChecklist(checklist models.Checklist, c
 	return nil
 }
 
-func (s *Store) ChecklistListsTableDuplicateChecklist(checklistID, currentBandID, requesterUserID string, asTemplate ...bool) (string, error) {
-	tx, err := s.db.Begin()
+func (s *Store) ChecklistListsTableDuplicateChecklist(ctx context.Context, checklistID, currentBandID, requesterUserID string, asTemplate ...bool) (string, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return "", fmt.Errorf("ChecklistListsTableDuplicateChecklist - begin transaction: %w", err)
 	}
 	defer tx.Rollback()
 
 	var source models.Checklist
-	err = tx.QueryRow(`
+	err = tx.QueryRowContext(ctx, `
 		SELECT
 			user_id, band_id, name, COALESCE(description, ''),
 			assigned_to, due_date, due_time, due_timezone, is_template
@@ -506,7 +508,7 @@ func (s *Store) ChecklistListsTableDuplicateChecklist(checklistID, currentBandID
 		return "", fmt.Errorf("ChecklistListsTableDuplicateChecklist - load checklist: %w", err)
 	}
 
-	rows, err := tx.Query(`
+	rows, err := tx.QueryContext(ctx, `
 		SELECT
 			id, item_id, checklist_id, name, position, COALESCE(body, ''),
 			song_id, setlist_id, event_id, assigned_to,
@@ -549,7 +551,7 @@ func (s *Store) ChecklistListsTableDuplicateChecklist(checklistID, currentBandID
 	newChecklistID := uuid.NewString()
 	source.AssignedTo, source.DueDate, source.DueTime, source.DueTimezone = nil, nil, nil, nil
 	dueDate, dueTime := checklistDueValues(source.DueDate, source.DueTime)
-	_, err = tx.Exec(`
+	_, err = tx.ExecContext(ctx, `
 		INSERT INTO checklist_lists (
 			checklist_id, user_id, band_id, name, description,
 			assigned_to, due_date, due_time, due_timezone,
@@ -582,7 +584,7 @@ func (s *Store) ChecklistListsTableDuplicateChecklist(checklistID, currentBandID
 		item.SongID, item.SetlistID, item.EventID, item.AssignedTo = nil, nil, nil, nil
 		item.DueDate, item.DueTime, item.DueTimezone = nil, nil, nil
 		itemDueDate, itemDueTime := checklistDueValues(item.DueDate, item.DueTime)
-		_, err = tx.Exec(`
+		_, err = tx.ExecContext(ctx, `
 			INSERT INTO checklist_items (
 				item_id, checklist_id, name, position, body,
 				song_id, setlist_id, event_id, assigned_to,
@@ -621,8 +623,8 @@ func (s *Store) ChecklistListsTableDuplicateChecklist(checklistID, currentBandID
 	return newChecklistID, nil
 }
 
-func (s *Store) ChecklistListsTableDeleteChecklist(checklistID, currentBandID, requesterUserID string) error {
-	result, err := s.db.Exec(`
+func (s *Store) ChecklistListsTableDeleteChecklist(ctx context.Context, checklistID, currentBandID, requesterUserID string) error {
+	result, err := s.db.ExecContext(ctx, `
 		DELETE FROM checklist_lists cl
 		WHERE cl.checklist_id = $1
 			AND (
@@ -649,8 +651,8 @@ func (s *Store) ChecklistListsTableDeleteChecklist(checklistID, currentBandID, r
 	return nil
 }
 
-func (s *Store) ChecklistItemsTableGetItems(checklistID string) ([]models.ChecklistItem, error) {
-	rows, err := s.db.Query(`
+func (s *Store) ChecklistItemsTableGetItems(ctx context.Context, checklistID string) ([]models.ChecklistItem, error) {
+	rows, err := s.db.QueryContext(ctx, `
 		SELECT
 			id,
 			item_id,
@@ -700,15 +702,15 @@ func (s *Store) ChecklistItemsTableGetItems(checklistID string) ([]models.Checkl
 	return items, nil
 }
 
-func (s *Store) ChecklistItemsTableCreateItem(item models.ChecklistItem, currentBandID, requesterUserID string) error {
-	tx, err := s.db.Begin()
+func (s *Store) ChecklistItemsTableCreateItem(ctx context.Context, item models.ChecklistItem, currentBandID, requesterUserID string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("ChecklistItemsTableCreateItem - begin transaction: %w", err)
 	}
 	defer tx.Rollback()
 
 	var checklistID string
-	err = tx.QueryRow(`
+	err = tx.QueryRowContext(ctx, `
 		SELECT checklist_id
 		FROM checklist_lists
 		WHERE checklist_id = $1
@@ -732,7 +734,7 @@ func (s *Store) ChecklistItemsTableCreateItem(item models.ChecklistItem, current
 	}
 
 	dueDate, dueTime := checklistDueValues(item.DueDate, item.DueTime)
-	result, err := tx.Exec(`
+	result, err := tx.ExecContext(ctx, `
 		INSERT INTO checklist_items (
 			item_id, checklist_id, name, position, body,
 			song_id, setlist_id, event_id, assigned_to,
@@ -794,8 +796,8 @@ func (s *Store) ChecklistItemsTableCreateItem(item models.ChecklistItem, current
 	return nil
 }
 
-func (s *Store) ChecklistItemsTableGetItemByID(itemID, checklistID, bandID, userID string) (models.ChecklistItem, error) {
-	row := s.db.QueryRow(`
+func (s *Store) ChecklistItemsTableGetItemByID(ctx context.Context, itemID, checklistID, bandID, userID string) (models.ChecklistItem, error) {
+	row := s.db.QueryRowContext(ctx, `
 		SELECT
 			ci.id,
 			ci.item_id,
@@ -844,16 +846,16 @@ func (s *Store) ChecklistItemsTableGetItemByID(itemID, checklistID, bandID, user
 	return item, nil
 }
 
-func (s *Store) ChecklistItemsTableSetCompletion(itemID, checklistID, bandID, userID string, complete bool) error {
-	tx, err := s.db.Begin()
+func (s *Store) ChecklistItemsTableSetCompletion(ctx context.Context, itemID, checklistID, bandID, userID string, complete bool) error {
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	if err := lockChecklistForItemChange(tx, checklistID, bandID, userID); err != nil {
+	if err := lockChecklistForItemChange(ctx, tx, checklistID, bandID, userID); err != nil {
 		return err
 	}
-	result, err := tx.Exec(`
+	result, err := tx.ExecContext(ctx, `
 		UPDATE checklist_items ci
 		SET is_complete = $5,
 			completed_at = CASE WHEN $5 THEN CURRENT_TIMESTAMP END,
@@ -889,15 +891,15 @@ func (s *Store) ChecklistItemsTableSetCompletion(itemID, checklistID, bandID, us
 	return tx.Commit()
 }
 
-func (s *Store) ChecklistItemsTableResetChecklist(checklistID, bandID, userID string) error {
-	tx, err := s.db.Begin()
+func (s *Store) ChecklistItemsTableResetChecklist(ctx context.Context, checklistID, bandID, userID string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("ChecklistItemsTableResetChecklist - begin transaction: %w", err)
 	}
 	defer tx.Rollback()
 
 	var authorizedChecklistID string
-	err = tx.QueryRow(`
+	err = tx.QueryRowContext(ctx, `
 		SELECT checklist_id
 		FROM checklist_lists
 		WHERE checklist_id = $1
@@ -922,7 +924,7 @@ func (s *Store) ChecklistItemsTableResetChecklist(checklistID, bandID, userID st
 		return fmt.Errorf("ChecklistItemsTableResetChecklist - authorize: %w", err)
 	}
 
-	_, err = tx.Exec(`
+	_, err = tx.ExecContext(ctx, `
 		UPDATE checklist_lists
 		SET is_complete = FALSE,
 			completed_at = NULL,
@@ -935,7 +937,7 @@ func (s *Store) ChecklistItemsTableResetChecklist(checklistID, bandID, userID st
 		return fmt.Errorf("ChecklistItemsTableResetChecklist - reset checklist: %w", err)
 	}
 
-	_, err = tx.Exec(`
+	_, err = tx.ExecContext(ctx, `
 		UPDATE checklist_items
 		SET is_complete = FALSE,
 			completed_at = NULL,
@@ -955,18 +957,18 @@ func (s *Store) ChecklistItemsTableResetChecklist(checklistID, bandID, userID st
 	return nil
 }
 
-func (s *Store) ChecklistItemsTableUpdateItem(item models.ChecklistItem, currentBandID, requesterUserID string, completion *bool) (models.ChecklistItem, error) {
-	tx, err := s.db.Begin()
+func (s *Store) ChecklistItemsTableUpdateItem(ctx context.Context, item models.ChecklistItem, currentBandID, requesterUserID string, completion *bool) (models.ChecklistItem, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return models.ChecklistItem{}, fmt.Errorf("ChecklistItemsTableUpdateItem - begin transaction: %w", err)
 	}
 	defer tx.Rollback()
-	if err := lockChecklistForItemChange(tx, item.ChecklistID, currentBandID, requesterUserID); err != nil {
+	if err := lockChecklistForItemChange(ctx, tx, item.ChecklistID, currentBandID, requesterUserID); err != nil {
 		return models.ChecklistItem{}, err
 	}
 
 	var itemID string
-	err = tx.QueryRow(`
+	err = tx.QueryRowContext(ctx, `
 		SELECT ci.item_id
 		FROM checklist_items ci
 		JOIN checklist_lists cl ON cl.checklist_id = ci.checklist_id
@@ -992,7 +994,7 @@ func (s *Store) ChecklistItemsTableUpdateItem(item models.ChecklistItem, current
 	}
 
 	dueDate, dueTime := checklistDueValues(item.DueDate, item.DueTime)
-	row := tx.QueryRow(`
+	row := tx.QueryRowContext(ctx, `
 		UPDATE checklist_items
 		SET name = $3,
 			body = NULLIF($4, ''),
@@ -1071,9 +1073,9 @@ type checklistItemScanner interface {
 
 // Always acquire the parent lock before item locks, matching create/reset and
 // the progress triggers, so concurrent edits cannot leave stale completion.
-func lockChecklistForItemChange(tx *sql.Tx, checklistID, bandID, userID string) error {
+func lockChecklistForItemChange(ctx context.Context, tx *sql.Tx, checklistID, bandID, userID string) error {
 	var id string
-	err := tx.QueryRow(`
+	err := tx.QueryRowContext(ctx, `
 		SELECT checklist_id FROM checklist_lists
 		WHERE checklist_id = $1
 			AND (user_id = $2 OR (band_id = $3 AND EXISTS (

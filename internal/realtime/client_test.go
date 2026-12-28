@@ -1,7 +1,6 @@
 package realtime
 
 import (
-	"bandplan/internal/database"
 	"bandplan/internal/models"
 	"bandplan/internal/notifications"
 	"bytes"
@@ -21,7 +20,7 @@ func TestLogReadErrorCountsAbnormalDisconnectWithoutLoggingCloseText(t *testing.
 	slog.SetDefault(slog.New(slog.NewTextHandler(&output, &slog.HandlerOptions{Level: slog.LevelDebug})))
 	t.Cleanup(func() { slog.SetDefault(previousLogger) })
 
-	hub := NewHub()
+	hub := NewHub(nil, nil)
 	client := &Client{hub: hub, clientType: notificationClient}
 	client.logReadError(context.Background(), &websocket.CloseError{Code: websocket.CloseNormalClosure})
 	if output.Len() != 0 || hub.abnormalDisconnects.Load() != 0 {
@@ -46,12 +45,7 @@ func TestCreateChatNotificationsDispatchesPush(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	previousDB := database.DB
-	database.DB = db
-	t.Cleanup(func() {
-		database.DB = previousDB
-		db.Close()
-	})
+	t.Cleanup(func() { db.Close() })
 
 	mock.ExpectQuery("FROM chat_members").
 		WithArgs("chat").
@@ -80,7 +74,7 @@ func TestCreateChatNotificationsDispatchesPush(t *testing.T) {
 		url    string
 	}
 	pushes := make(chan push, 4)
-	hub := &Hub{broadcast: make(chan BroadcastMessage, 4)}
+	hub := &Hub{store: NewStore(db), broadcast: make(chan BroadcastMessage, 4)}
 	client := &Client{
 		hub:      hub,
 		bandID:   "band",
@@ -138,12 +132,7 @@ func TestCreateChatNotificationsWithoutMentions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	previousDB := database.DB
-	database.DB = db
-	t.Cleanup(func() {
-		database.DB = previousDB
-		db.Close()
-	})
+	t.Cleanup(func() { db.Close() })
 
 	mock.ExpectQuery("FROM chat_members").
 		WithArgs("chat").
@@ -154,7 +143,7 @@ func TestCreateChatNotificationsWithoutMentions(t *testing.T) {
 			AddRow("recipient", "Recipient", ""))
 
 	pushes := make(chan string, 8)
-	hub := &Hub{broadcast: make(chan BroadcastMessage, 4)}
+	hub := &Hub{store: NewStore(db), broadcast: make(chan BroadcastMessage, 4)}
 	client := &Client{
 		hub:    hub,
 		bandID: "band",

@@ -119,15 +119,39 @@ dialog::backdrop {
     background-color: rgb(0 0 0 / 80%);
 }
 
-.setlists-header.todo-list-header {
-    padding-right: 16px;
-    gap: 4px;
+.todo-list-header {
+    flex-shrink: 0;
+    min-width: 0;
+    padding: 12px 16px 0;
 }
 
 #todo-header-name {
+    margin: 0;
+    overflow: hidden;
     color: var(--text-primary);
-    font-size: 28px;
-    line-height: 1.1;
+    font-size: 22px;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.todo-list-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.todo-list-summary p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.todo-list-summary .page-add-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
 }
 
 .todo-list-box {
@@ -145,45 +169,31 @@ dialog::backdrop {
 
 #todo-list-items-status {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-
-    width: 100%;
-    height: 56px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     flex-shrink: 0;
-
-    padding: 8px 16px;
-    gap: 8px;
+    margin: 0 16px 8px;
+    border-bottom: 1px solid var(--border);
 }
 
 #todo-list-items-status a {
     display: flex;
     align-items: center;
     justify-content: center;
-
-    width: 100%;
-    height: 100%;
+    min-height: 44px;
+    padding: 0 4px;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted);
     text-decoration: none;
+}
 
-    border-radius: 12px;
-    outline: 1px solid  var(--border);
-    background-color:var(--bg-panel);
-
+#todo-list-items-status a:hover,
+#todo-list-items-status a[aria-current="page"] {
     color: var(--text-primary);
 }
 
-#todo-list-items-status a.active {
-    background-color: var(--color-primary);
+#todo-list-items-status a[aria-current="page"] {
+    border-bottom-color: var(--color-primary);
 }
-
-/* #todo-list-items-status a:hover {
-    cursor: pointer;
-    transform: scale(1.01);
-}
-
-#todo-list-items-status a:active {
-    opacity: 0.7;
-    transform: scale(0.98);
-} */
 
 #todo-list-items {
     display: flex;
@@ -205,7 +215,7 @@ dialog::backdrop {
     align-items: center;
 
     width: 100%;
-    height: 64px;
+    min-height: 64px;
 
     border-radius: 12px;
     background: var(--bg-card);
@@ -268,18 +278,16 @@ dialog::backdrop {
     padding: 0;
     border: none;
     background: transparent;
-    color: var(--color-primary);
+    color: var(--text-muted);
     cursor: pointer;
 }
 
 .todo-item-popup-trigger {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) max-content;
+    display: flex;
     align-items: center;
-    gap: 8px;
 
     width: 100%;
-    height: 64px;
+    min-height: 64px;
     padding: 8px 12px 8px 0;
 
     border: none;
@@ -294,6 +302,7 @@ dialog::backdrop {
 
 .todo-item-card-left {
     display: flex;
+    flex: 1;
     flex-direction: column;
 
     min-width: 0;
@@ -325,12 +334,10 @@ dialog::backdrop {
     font-size: 13px;
 }
 
-.todo-item-card-due {
+.todo-item-card-left .todo-item-card-due {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
-
-    text-align: right;
+    flex-wrap: wrap;
+    column-gap: 6px;
     white-space: nowrap;
 }
 

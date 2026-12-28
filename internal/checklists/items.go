@@ -38,6 +38,7 @@ func (h *Handler) ItemAdd(w http.ResponseWriter, r *http.Request) {
 	}
 
 	checklist, err := h.service.store.ChecklistListsTableGetChecklistByID(
+		r.Context(),
 		checklistID,
 		auth.CurrentBand.BandID,
 		auth.User.UserID,
@@ -85,6 +86,7 @@ func (h *Handler) ItemAdd(w http.ResponseWriter, r *http.Request) {
 	}
 
 	err = h.service.store.ChecklistItemsTableCreateItem(
+		r.Context(),
 		item,
 		auth.CurrentBand.BandID,
 		auth.User.UserID,
@@ -125,6 +127,7 @@ func (h *Handler) ItemEdit(w http.ResponseWriter, r *http.Request) {
 	}
 
 	item, err := h.service.store.ChecklistItemsTableGetItemByID(
+		r.Context(),
 		itemID,
 		checklistID,
 		auth.CurrentBand.BandID,
@@ -140,6 +143,7 @@ func (h *Handler) ItemEdit(w http.ResponseWriter, r *http.Request) {
 	}
 
 	checklist, err := h.service.store.ChecklistListsTableGetChecklistByID(
+		r.Context(),
 		checklistID,
 		auth.CurrentBand.BandID,
 		auth.User.UserID,
@@ -158,7 +162,7 @@ func (h *Handler) ItemEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data, err := loadChecklistItemPageData(
+	data, err := h.loadChecklistItemPageData(
 		r,
 		auth.User,
 		auth.CurrentBand,
@@ -204,6 +208,7 @@ func (h *Handler) ItemUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	checklist, err := h.service.store.ChecklistListsTableGetChecklistByID(
+		r.Context(),
 		checklistID,
 		auth.CurrentBand.BandID,
 		auth.User.UserID,
@@ -269,6 +274,7 @@ func (h *Handler) ItemUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	updated, err := h.service.store.ChecklistItemsTableUpdateItem(
+		r.Context(),
 		item,
 		auth.CurrentBand.BandID,
 		auth.User.UserID,
@@ -291,7 +297,7 @@ func (h *Handler) ItemUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data, err := loadChecklistItemPageData(
+	data, err := h.loadChecklistItemPageData(
 		r,
 		auth.User,
 		auth.CurrentBand,
@@ -333,7 +339,7 @@ func (h *Handler) ItemCompletion(w http.ResponseWriter, r *http.Request, complet
 		return
 	}
 
-	checklist, err := h.service.store.ChecklistListsTableGetChecklistByID(checklistID, auth.CurrentBand.BandID, auth.User.UserID)
+	checklist, err := h.service.store.ChecklistListsTableGetChecklistByID(r.Context(), checklistID, auth.CurrentBand.BandID, auth.User.UserID)
 	if errors.Is(err, ErrChecklistNotFound) {
 		http.NotFound(w, r)
 		return
@@ -352,6 +358,7 @@ func (h *Handler) ItemCompletion(w http.ResponseWriter, r *http.Request, complet
 	}
 
 	err = h.service.store.ChecklistItemsTableSetCompletion(
+		r.Context(),
 		itemID,
 		checklistID,
 		auth.CurrentBand.BandID,
@@ -375,7 +382,7 @@ func (h *Handler) ItemCompletion(w http.ResponseWriter, r *http.Request, complet
 	)
 }
 
-func loadChecklistItemPageData(
+func (h *Handler) loadChecklistItemPageData(
 	r *http.Request,
 	user models.User,
 	band models.Band,
@@ -383,7 +390,7 @@ func loadChecklistItemPageData(
 	isPersonalChecklist bool,
 	isTemplateChecklist bool,
 ) (models.ChecklistItemPage, error) {
-	songs, setlists, events, members, err := loadChecklistOptions(user, band)
+	songs, setlists, events, members, err := h.loadChecklistOptions(r.Context(), user, band)
 	if err != nil {
 		return models.ChecklistItemPage{}, err
 	}

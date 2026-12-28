@@ -1,20 +1,5 @@
+{{ template "song_import_header" "Search Results" }}
 
-
-<div class="song-download-query-page"> 
-
-  <header class="page-header page-header--centered">
-    <a 
-      class="page-header-button bp-button"
-      href="/songs"
-      aria-label="Back to songs">
-      {{ template "svg_back" . }}
-    </a>
-
-    <h1 class="page-header-title">Search Results</h1>
-    <span aria-hidden="true"></span>
-  </header>
-
-  
   <div class="songs-itunes-results-list">
     
     {{ range .Results}}
@@ -45,4 +30,3 @@
     {{ end }}
 
   </div>
-</div>

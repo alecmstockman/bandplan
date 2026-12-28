@@ -2,7 +2,6 @@ package chats
 
 import (
 	"bandplan/internal/auth"
-	"bandplan/internal/database"
 	"bandplan/internal/images"
 	requestlog "bandplan/internal/logging"
 	"bandplan/internal/models"
@@ -32,7 +31,7 @@ func (h *Handler) Settings(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Chat ID is required", http.StatusBadRequest)
 		return
 	}
-	chat, err := database.ChatsTableGetChatByChatIDForMember(
+	chat, err := h.service.store.chatForMember(
 		r.Context(),
 		chatID,
 		auth.CurrentBand.BandID,
@@ -97,7 +96,7 @@ func (h *Handler) MemberSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	chat, err := database.ChatsTableGetChatByChatIDForMember(
+	chat, err := h.service.store.chatForMember(
 		r.Context(),
 		chatID,
 		auth.CurrentBand.BandID,
@@ -119,7 +118,7 @@ func (h *Handler) MemberSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	members, err := database.ChatMembersTableGetMembersByChatID(r.Context(), chatID)
+	members, err := h.service.store.chatMembers(r.Context(), chatID)
 	if err != nil {
 		slog.Error("unable to load chat members",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -130,7 +129,7 @@ func (h *Handler) MemberSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	bandMembers, err := database.BandMembersGetMembersByBandID(band.BandID)
+	bandMembers, err := h.service.store.bandMembers(r.Context(), band.BandID)
 	if err != nil {
 		slog.Error("unable to load band members for chat settings",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -178,7 +177,7 @@ func (h *Handler) ImageAddPage(w http.ResponseWriter, r *http.Request) {
 
 	chatID := r.URL.Query().Get("chat-id")
 
-	chat, err := database.ChatsTableGetChatByChatIDForMember(
+	chat, err := h.service.store.chatForMember(
 		r.Context(),
 		chatID,
 		auth.CurrentBand.BandID,
@@ -249,7 +248,7 @@ func (h *Handler) ImageSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	existingChat, err := database.ChatsTableGetChatByChatIDForMember(
+	existingChat, err := h.service.store.chatForMember(
 		r.Context(),
 		chatID,
 		auth.CurrentBand.BandID,
@@ -300,7 +299,7 @@ func (h *Handler) ImageSave(w http.ResponseWriter, r *http.Request) {
 		ImagePath: imagePath,
 	}
 
-	updated, err := database.ChatsTableUpdateChat(r.Context(), chat)
+	updated, err := h.service.store.updateChatArtwork(r.Context(), chat)
 	if err != nil {
 		slog.Error("unable to update chat image",
 			"request_id", requestlog.GetRequestID(r.Context()),

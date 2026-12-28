@@ -62,18 +62,18 @@ func (h *Handler) editItemText(w http.ResponseWriter, r *http.Request, isBreak b
 	var title, value string
 	var updated bool
 	if isBreak {
-		item, loadErr := BreaksTableGetBreakByID(id, authCtx.CurrentBand.BandID)
+		item, loadErr := h.service.store.BreaksTableGetBreakByID(r.Context(), id, authCtx.CurrentBand.BandID)
 		err = loadErr
 		if err == nil {
 			title, value = item.Title, item.Notes
 			if r.Method == http.MethodPost {
 				item.Notes = r.PostFormValue("value")
 				item.UpdatedBy = authCtx.User.UserID
-				updated, err = BreaksTableUpdateBreak(item)
+				updated, err = h.service.store.BreaksTableUpdateBreak(r.Context(), item)
 			}
 		}
 	} else {
-		item, loadErr := TransitionsTableGetTransitionByID(id, authCtx.CurrentBand.BandID, authCtx.User.UserID)
+		item, loadErr := h.service.store.TransitionsTableGetTransitionByID(r.Context(), id, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 		err = loadErr
 		if err == nil {
 			title, value = item.Title, item.Notes
@@ -86,7 +86,7 @@ func (h *Handler) editItemText(w http.ResponseWriter, r *http.Request, isBreak b
 				} else {
 					item.Notes = r.PostFormValue("value")
 				}
-				updated, err = TransitionsTableUpdateTransition(item, authCtx.CurrentBand.BandID, authCtx.User.UserID)
+				updated, err = h.service.store.TransitionsTableUpdateTransition(r.Context(), item, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 			}
 		}
 	}

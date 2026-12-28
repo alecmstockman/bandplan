@@ -23,7 +23,7 @@
     font-weight: 600;
     letter-spacing: -0.5px;
 
-    background-color: #111;
+    background-color: var(--bg-page);
     color: var(--text-primary);
 }
 

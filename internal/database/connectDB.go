@@ -1,14 +1,14 @@
 package database
 
 import (
+	"context"
 	"database/sql"
 	"log"
 	"os"
+	"time"
 
 	_ "github.com/lib/pq"
 )
-
-var DB *sql.DB
 
 func ConnectDB() *sql.DB {
 	databaseURL := os.Getenv("DATABASE_URL")
@@ -22,7 +22,10 @@ func ConnectDB() *sql.DB {
 		log.Fatal("Unable to open database: ", err)
 	}
 
-	if err := db.Ping(); err != nil {
+	pingCTX, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	if err := db.PingContext(pingCTX); err != nil {
 		log.Fatal("Unable to connect ot database: ", err)
 	}
 

@@ -151,7 +151,10 @@
                   </div>
 
                   <div class="home-message-card-time">
-                    {{ formatTimeRelative .CreatedAt $.User.TimeZone }}
+                    <span>{{ formatTimeRelative .CreatedAt $.User.TimeZone }}</span>
+                    {{ if .IsUnread }}
+                      <span class="home-message-card-unread-dot" role="img" aria-label="Unread"></span>
+                    {{ end }}
                   </div>
                   
                 </a>

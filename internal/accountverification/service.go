@@ -2,7 +2,6 @@ package accountverification
 
 import (
 	"bandplan/internal/clients"
-	"bandplan/internal/database"
 	"bandplan/internal/helpers"
 	"bandplan/internal/models"
 	"bandplan/internal/tokens"
@@ -14,11 +13,19 @@ import (
 )
 
 type Service struct {
+	store *Store
+}
+
+type Store struct {
 	db *sql.DB
 }
 
-func NewService(db *sql.DB) *Service {
-	return &Service{db: db}
+func NewService(store *Store) *Service {
+	return &Service{store: store}
+}
+
+func NewStore(db *sql.DB) *Store {
+	return &Store{db: db}
 }
 
 func (s Service) SendAccountVerificationEmail(ctx context.Context, userID, email string) error {
@@ -28,14 +35,24 @@ func (s Service) SendAccountVerificationEmail(ctx context.Context, userID, email
 		return err
 	}
 	codeHash := tokens.HashRegistrationCode(code)
+	data := models.AccountVerificationPage{
+		Email: email,
+		Token: code,
+	}
 
+	return s.store.createVerificationCode(ctx, userID, email, codeHash, func() error {
+		return clients.AccountVericationEmail(data)
+	})
+}
+
+func (s *Store) createVerificationCode(ctx context.Context, userID, email, codeHash string, send func() error) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
 
-	err = database.EmailVerificationTableCreateCode(
+	err = insertVerificationCode(
 		ctx,
 		tx,
 		userID,
@@ -47,13 +64,7 @@ func (s Service) SendAccountVerificationEmail(ctx context.Context, userID, email
 		return err
 	}
 
-	data := models.AccountVerificationPage{
-		Email: email,
-		Token: code,
-	}
-
-	err = clients.AccountVericationEmail(data)
-	if err != nil {
+	if err := send(); err != nil {
 		return err
 	}
 
@@ -66,7 +77,7 @@ func (s Service) ResendVerificationEmail(ctx context.Context, email string) erro
 		return nil
 	}
 
-	user, err := database.UsersTableGetUserByEmail(normalizedEmail)
+	user, err := s.store.getUserByEmail(ctx, normalizedEmail)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil
 	}
@@ -78,7 +89,7 @@ func (s Service) ResendVerificationEmail(ctx context.Context, email string) erro
 	}
 
 	err = s.SendAccountVerificationEmail(ctx, user.UserID, user.Email)
-	if errors.Is(err, database.ErrEmailVerificationRateLimited) {
+	if errors.Is(err, errEmailVerificationRateLimited) {
 		return nil
 	}
 	if err != nil {
@@ -93,7 +104,7 @@ func (s Service) ResendExpiredVerification(ctx context.Context, token string) er
 	}
 
 	tokenHash := tokens.HashRegistrationCode(token)
-	userID, email, err := s.expiredUserByTokenHash(ctx, tokenHash)
+	userID, email, err := s.store.expiredUserByTokenHash(ctx, tokenHash)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil
 	}
@@ -102,7 +113,7 @@ func (s Service) ResendExpiredVerification(ctx context.Context, token string) er
 	}
 
 	err = s.SendAccountVerificationEmail(ctx, userID, email)
-	if errors.Is(err, database.ErrEmailVerificationRateLimited) {
+	if errors.Is(err, errEmailVerificationRateLimited) {
 		return nil
 	}
 	if err != nil {

@@ -2,7 +2,6 @@ package songs
 
 import (
 	"bandplan/internal/auth"
-	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
 	"bandplan/internal/models"
 	"database/sql"
@@ -180,7 +179,7 @@ func (h *Handler) TextUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	song, err := database.SongsTableGetSongBySongID(songID, authCtx.CurrentBand.BandID)
+	song, err := h.service.store.getSongBySongID(r.Context(), songID, authCtx.CurrentBand.BandID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			http.NotFound(w, r)
@@ -202,7 +201,7 @@ func (h *Handler) TextUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := database.SongsTableUpdateSongTextField(
+	if err := h.service.store.updateSongTextField(
 		r.Context(),
 		songID,
 		authCtx.CurrentBand.BandID,

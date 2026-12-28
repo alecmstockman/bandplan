@@ -58,7 +58,7 @@ func TestRender(t *testing.T) {
 				if fail {
 					source = `partial page {{.Missing}}`
 				}
-				handler := NewHandler(template.Must(template.New(name).Parse(source)), NewService(nil))
+				handler := NewHandler(template.Must(template.New(name).Parse(source)), NewService(nil, nil))
 				recorder := httptest.NewRecorder()
 				request := httptest.NewRequest(http.MethodGet, "/", nil)
 

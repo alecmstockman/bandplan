@@ -2,9 +2,7 @@ package events
 
 import (
 	"bandplan/internal/auth"
-	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
-	"bandplan/internal/models"
 	"database/sql"
 	"errors"
 	"log/slog"
@@ -64,7 +62,7 @@ func (h *Handler) handlerEventNotes(w http.ResponseWriter, r *http.Request, edit
 		return
 	}
 
-	event, err := database.EventsTableGetEventByEventIDAndBandID(eventID, authCtx.CurrentBand.BandID)
+	event, err := h.service.store.getEventByEventIDAndBandID(r.Context(), eventID, authCtx.CurrentBand.BandID)
 	if err != nil {
 		h.eventNotesError(w, r, eventID, err)
 		return
@@ -72,7 +70,7 @@ func (h *Handler) handlerEventNotes(w http.ResponseWriter, r *http.Request, edit
 
 	if updating {
 		value := r.PostForm.Get("value")
-		if err := database.EventsTableUpdateEventNotes(
+		if err := h.service.store.updateEventNotes(
 			r.Context(), eventID, authCtx.CurrentBand.BandID, authCtx.User.UserID, value,
 		); err != nil {
 			h.eventNotesError(w, r, eventID, err)
@@ -87,7 +85,7 @@ func (h *Handler) handlerEventNotes(w http.ResponseWriter, r *http.Request, edit
 		w.Header().Set("HX-Replace-Url", pageURL)
 	}
 
-	data := models.EventNotesPageData{
+	data := EventNotesPageData{
 		CSRFToken: csrf.Token(r),
 		CanEdit:   authCtx.User.Permissions.EditEvents,
 		Editing:   editing,

@@ -1,8 +1,8 @@
 package notifications
 
 import (
-	"bandplan/internal/database"
 	"context"
+	"database/sql"
 	"fmt"
 )
 
@@ -12,19 +12,28 @@ type PushPresenceChecker interface {
 
 type Service struct {
 	pushPresence PushPresenceChecker
+	store        *Store
 }
 
-func NewService(pushPresence PushPresenceChecker) *Service {
-	return &Service{pushPresence: pushPresence}
+type Store struct {
+	db *sql.DB
+}
+
+func NewService(pushPresence PushPresenceChecker, store *Store) *Service {
+	return &Service{pushPresence: pushPresence, store: store}
+}
+
+func NewStore(db *sql.DB) *Store {
+	return &Store{db: db}
 }
 
 func (s *Service) Open(ctx context.Context, bandID, userID, notificationID string) (string, error) {
-	notif, err := database.NotifTableMarkNotifAsRead(ctx, bandID, userID, notificationID)
+	notif, err := s.store.markAsRead(ctx, bandID, userID, notificationID)
 	if err != nil {
 		return "", fmt.Errorf("mark notification as read: %w", err)
 	}
 
-	destination, err := notificationDestination(notif, bandID, userID)
+	destination, err := s.notificationDestination(ctx, notif, bandID, userID)
 	if err != nil {
 		return "", fmt.Errorf("resolve notification destination: %w", err)
 	}

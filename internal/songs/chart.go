@@ -2,7 +2,6 @@ package songs
 
 import (
 	"bandplan/internal/auth"
-	"bandplan/internal/database"
 	"bandplan/internal/helpers"
 	requestlog "bandplan/internal/logging"
 	"bandplan/internal/pages"
@@ -109,7 +108,7 @@ func (h *Handler) ChartUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	song, err := database.SongsTableGetSongBySongID(songID, band.BandID)
+	song, err := h.service.store.getSongBySongID(r.Context(), songID, band.BandID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			http.Error(w, "Song not found", http.StatusNotFound)
@@ -163,7 +162,7 @@ func (h *Handler) ChartUpload(w http.ResponseWriter, r *http.Request) {
 
 	song.ChartLink = chartPath
 
-	err = database.SongsTableUpdateSong(song, band.BandID)
+	err = h.service.store.updateSong(r.Context(), song, band.BandID)
 	if err != nil {
 		slog.Error(
 			"unable to update song with chart link",
@@ -215,7 +214,7 @@ func (h *Handler) ChartDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	song, err := database.SongsTableGetSongBySongID(songID, authCtx.CurrentBand.BandID)
+	song, err := h.service.store.getSongBySongID(r.Context(), songID, authCtx.CurrentBand.BandID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			http.Error(w, "Song not found", http.StatusNotFound)
@@ -238,7 +237,7 @@ func (h *Handler) ChartDelete(w http.ResponseWriter, r *http.Request) {
 	}
 
 	song.ChartLink = ""
-	if err := database.SongsTableUpdateSong(song, authCtx.CurrentBand.BandID); err != nil {
+	if err := h.service.store.updateSong(r.Context(), song, authCtx.CurrentBand.BandID); err != nil {
 		slog.Error(
 			"unable to clear song chart link",
 			"request_id", requestlog.GetRequestID(r.Context()),

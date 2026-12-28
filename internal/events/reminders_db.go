@@ -1,4 +1,4 @@
-package database
+package events
 
 import (
 	"bandplan/internal/models"
@@ -9,7 +9,7 @@ import (
 	"github.com/lib/pq"
 )
 
-func RemindersTableCancelReminders(ctx context.Context, tx *sql.Tx, resourceType, bandID, userID string, resourceIDs []string) error {
+func cancelReminders(ctx context.Context, tx *sql.Tx, resourceType, bandID, userID string, resourceIDs []string) error {
 	if _, err := tx.ExecContext(ctx, `
 		UPDATE reminders
 		SET cancelled_at = NOW(), updated_at = NOW(), updated_by = $2
@@ -24,7 +24,7 @@ func RemindersTableCancelReminders(ctx context.Context, tx *sql.Tx, resourceType
 }
 
 func syncEventReminders(ctx context.Context, tx *sql.Tx, bandID, userID string, eventIDs []string) error {
-	if err := RemindersTableCancelReminders(ctx, tx, "event", bandID, userID, eventIDs); err != nil {
+	if err := cancelReminders(ctx, tx, "event", bandID, userID, eventIDs); err != nil {
 		return err
 	}
 	ids := pq.Array(eventIDs)

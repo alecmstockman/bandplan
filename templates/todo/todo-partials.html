@@ -3,6 +3,7 @@
     {{ template "head_common" }}
     {{ template "setlist_options_assets" }}
     <script src="/static/js/copy-link-feedback.js" defer></script>
+    <script src="/static/js/page-options.js" defer></script>
 
     <link rel="stylesheet" href="/static/css/pages/todos/todo-lists.css">
     <link rel="stylesheet" href="/static/css/pages/todos/todo-create.css">
@@ -10,6 +11,51 @@
     <link rel="stylesheet" href="/static/css/pages/todos/todo-item.css">
     <script src="https://cdn.jsdelivr.net/npm/interactjs@1.10.27/dist/interact.min.js" defer></script>
   </head>
+{{ end }}
+
+{{ define "todo_list_row" }}
+  <li>
+    <a class="todo-list-row" href="/todo?todo-id={{ .ToDoListID }}">
+      <span class="todo-list-row-details">
+        <strong class="todo-list-row-title">
+          {{ if or .IsPrimaryBand .IsPrimaryUser }}
+            <span class="todo-list-row-pin" aria-hidden="true">{{ template "svg_pin" }}</span>
+          {{ end }}
+          <span>{{ .Name }}</span>
+        </strong>
+        <span class="todo-list-row-type">
+          {{ if .UserID }}
+            <span aria-hidden="true">{{ template "svg_user" }}</span>Personal
+          {{ else }}
+            <span aria-hidden="true">{{ template "svg_members" }}</span>Band
+          {{ end }}
+        </span>
+        {{ with .Description }}<span class="todo-list-row-description">{{ . }}</span>{{ end }}
+      </span>
+      <span class="todo-list-row-counts">
+        <span>{{ .IncompleteCount }} {{ if eq .IncompleteCount 1 }}Task{{ else }}Tasks{{ end }}</span>
+        {{ if .OverdueCount }}<span class="todo-list-row-overdue">{{ .OverdueCount }} overdue</span>{{ end }}
+      </span>
+      <span class="todo-list-row-chevron" aria-hidden="true">{{ template "svg_chevron_right" }}</span>
+    </a>
+  </li>
+{{ end }}
+
+{{ define "todo_list_help_dialog" }}
+  <dialog id="todo-list-help-dialog" class="page-help-dialog" aria-labelledby="todo-list-help-title" autofocus>
+    <h2 id="todo-list-help-title">To-Do List Help</h2>
+    <p>Use a personal list to track your own tasks or a band list to keep track of shared work. The count below the list title shows how many tasks are still active.</p>
+    <ul>
+      <li><strong>Add a task:</strong> Select <strong>+</strong> to create a task. You can add a description and a due date or time.</li>
+      <li><strong>Filter tasks:</strong> Select <strong>All</strong>, <strong>Active</strong>, or <strong>Completed</strong> to switch views.</li>
+      <li><strong>Complete or reopen:</strong> Select the circle next to a task to mark it complete. Select the checked circle to reopen it.</li>
+      <li><strong>Manage tasks:</strong> Select a task’s name to view its details and edit it. Use the three-dot menu next to the task to delete it.</li>
+    </ul>
+    <p>Editing a band list or its tasks depends on your band permissions.</p>
+    <form method="dialog">
+      <button class="page-help-close bp-button" type="submit">Close</button>
+    </form>
+  </dialog>
 {{ end }}
 
 {{ define "todo_item_edit" }}
@@ -500,7 +546,7 @@
     type="submit"
     aria-label="{{ if .IsComplete }}Reopen{{ else }}Complete{{ end }} {{ .Name }}"
     title="{{ if .IsComplete }}Reopen task{{ else }}Complete task{{ end }}">
-    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <circle cx="12" cy="12" r="10"/>
       {{ if .IsComplete }}<path d="m8 12 3 3 5-6"/>{{ end }}
     </svg>
@@ -510,21 +556,25 @@
 {{ define "todo-item-card-content" }}
   <span class="todo-item-card-left">
     <strong>{{ .Name }}</strong>
+    {{ if or .DueDate .DueTime }}
+      <span class="todo-item-card-due">{{ template "todo-item-card-due-times" . }}</span>
+    {{ end }}
     {{ with .Body }}<small>{{ . }}</small>{{ end }}
   </span>
-
-  {{ template "todo-item-card-due" . }}
 {{ end }}
 
 {{ define "todo-item-card-due" }}
   <span class="todo-item-card-due">
-    {{ with .DueDate }}
-      <time datetime="{{ .Format "2006-01-02" }}">{{ .Format "01/02/06" }}</time>
-    {{ else }}
-      <span>No due date</span>
-    {{ end }}
-    {{ with .DueTime }}
-      <time datetime="{{ .Format "15:04" }}">{{ .Format "3:04 PM" }}</time>
-    {{ end }}
+    {{ if not .DueDate }}<span>No due date</span>{{ end }}
+    {{ template "todo-item-card-due-times" . }}
   </span>
+{{ end }}
+
+{{ define "todo-item-card-due-times" }}
+  {{ with .DueDate }}
+    <time datetime="{{ .Format "2006-01-02" }}">{{ .Format "01/02/06" }}</time>
+  {{ end }}
+  {{ with .DueTime }}
+    <time datetime="{{ .Format "15:04" }}">{{ .Format "3:04 PM" }}</time>
+  {{ end }}
 {{ end }}

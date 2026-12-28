@@ -8,128 +8,36 @@
 
       {{ template "bandplan_header" . }}
 
-      <div class="setlists-content-box">
-        <header class="setlists-header">
-          <div class="setlists-header-left"></div>
-
-          <div class="setlists-header-center">
-            <span class="setlists-header-top">
-              To-Do Lists
-            </span>
-
-            <span class="setlists-header-bottom">
-              Create and manage your To-Do Lists
-            </span>
-          </div>
-
-          <div class="setlists-header-right">
-            <a
-              class="setlists-add-setlist bp-button"
-              id="setlists-add-setlist"
-              href="/todo/create">
-              {{ template "svg_setlists_add" . }}
-              New List
-            </a>
-          </div>
-
-        </header>
-        <div class="chats-count-bar">
-          All To-Do Lists ({{ .ListCount }})
-        </div>
-
-        <section class="todo-lists-box">
-
-          <h2 id="todo-list-section-primary" class="todo-list-section-title">Primary:</h2>
-
-          <div class="todo-lists-primary-list ">
-
-            {{ if .PrimaryBandList }}
-              <a 
-                class="todo-lists-item-card"
-                href="/todo?todo-id={{ .PrimaryBandList.ToDoListID }}">
-                <div class="todo-lists-item-card-tasks">
-                  <span class="todo-lists-item-card-task-count">{{ .PrimaryBandList.IncompleteCount }}</span>
-                  {{ if eq .PrimaryBandList.IncompleteCount 1 }}
-                    <span class="todo-lists-item-card-task-label">Task</span>
-                  {{ else }}
-                    <span class="todo-lists-item-card-task-label">Tasks</span>
-                  {{ end }}
-                </div>
-
-                <div class="todo-lists-item-card-center">
-                  <h2>{{ .PrimaryBandList.Name }}</h2>
-                </div>
-              </a>
-            {{ end }}
-
-            {{ if .PrimaryUserList }}
-              <a 
-                class="todo-lists-item-card"
-                href="/todo?todo-id={{ .PrimaryUserList.ToDoListID }}">
-                <div class="todo-lists-item-card-tasks">
-                  <span class="todo-lists-item-card-task-count">{{ .PrimaryUserList.IncompleteCount }}</span>
-                  {{ if eq .PrimaryUserList.IncompleteCount 1 }}
-                    <span class="todo-lists-item-card-task-label">Task</span>
-                  {{ else }}
-                    <span class="todo-lists-item-card-task-label">Tasks</span>
-                  {{ end }}
-                </div>
-
-                <div class="todo-lists-item-card-center">
-                  <h2>{{ .PrimaryUserList.Name }}</h2>
-                </div>
-
-                <div></div>
-              </a>
-            {{ end }}
-
-          </div>
-
-          <h2 class="todo-list-section-title">Other:</h2>
-
-          <div class="todo-lists-list">
-  
-            {{ range .Items }}
-              {{ if and ( eq .IsPrimaryBand false) (eq .IsPrimaryUser false) }}
-                <a 
-                  class="todo-lists-item-card"
-                  href="/todo?todo-id={{ .ToDoListID }}">
-                  <div class="todo-lists-item-card-tasks">
-                    <span class="todo-lists-item-card-task-count">{{ .IncompleteCount }}</span>
-                    {{ if eq .IncompleteCount 1 }}
-                      <span class="todo-lists-item-card-task-label">Task</span>
-                    {{ else }}
-                      <span class="todo-lists-item-card-task-label">Tasks</span>
-                    {{ end }}
-                  </div>
-
-                  <div class="todo-lists-item-card-center">
-                    <h2>{{ .Name }}</h2>
-                    
-                    {{ if .Description }}
-                      <span>{{ .Description }}</span>
-                    {{ else }}
-                      <span></span>
-                    {{ end }}
-                  </div>
-                  
-                  <div class="todo-lists-item-card-type">
-                    {{ if .UserID }}
-                      <span class="todo-lists-item-card-personal">Personal</span>
-                    {{ else }}
-                      <span class="todo-lists-item-card-band">Band</span>
-                    {{ end }}
-                  </div>
-                </a>
-              {{ end }}
-            {{ end }}
-
-          </div>
-
-        </section>
+      {{ template "page_options_header" (dict "Title" "To-Do Lists" "BackToPrevious" true) }}
+      <div class="page-list-toolbar">
+        <span>{{ .ListCount }} To-Do {{ if eq .ListCount 1 }}List{{ else }}Lists{{ end }}</span>
+        <a class="page-add-button" href="/todo/create" aria-label="New list">
+          {{ template "svg_setlists_add" . }}
+        </a>
       </div>
+
+      <main class="todo-lists-box">
+        {{ if or .PrimaryBandList.ToDoListID .PrimaryUserList.ToDoListID }}
+          <section aria-labelledby="todo-list-section-primary">
+            <h2 id="todo-list-section-primary" class="todo-list-section-title">Primary</h2>
+            <ul class="todo-lists-rows">
+              {{ if .PrimaryBandList.ToDoListID }}{{ template "todo_list_row" .PrimaryBandList }}{{ end }}
+              {{ if .PrimaryUserList.ToDoListID }}{{ template "todo_list_row" .PrimaryUserList }}{{ end }}
+            </ul>
+          </section>
+        {{ end }}
+        {{ if .Items }}
+          <section aria-labelledby="todo-list-section-other">
+            <h2 id="todo-list-section-other" class="todo-list-section-title">Other</h2>
+            <ul class="todo-lists-rows">
+              {{ range .Items }}{{ template "todo_list_row" . }}{{ end }}
+            </ul>
+          </section>
+        {{ end }}
+      </main>
     </div>
 
+    {{ template "page_options_dialog" "To-Do Lists" }}
     {{ template "left_sidebar_menu" .}}
     {{ template "right-sidebar" . }}
     {{ template "backdrop" . }}

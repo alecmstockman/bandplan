@@ -8,7 +8,7 @@
 
       {{ template "bandplan_header" . }}
 
-      {{ template "page_options_header" "Events" }}
+      {{ template "page_options_header" (dict "Title" "Events") }}
 
       <main class="events-page">
         <header class="events-page-header">
@@ -27,7 +27,7 @@
 
           {{ if .User.Permissions.CreateEvents }}
             <a
-              class="events-add-button"
+              class="page-add-button"
               aria-label="Create event"
               href="events/create?return=/events">
               {{ template "svg_setlists_add" . }}

@@ -2,7 +2,6 @@ package events
 
 import (
 	"bandplan/internal/auth"
-	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
 	"bandplan/internal/models"
 	"database/sql"
@@ -74,22 +73,22 @@ func (h *Handler) handleEventChecklistAction(w http.ResponseWriter, r *http.Requ
 			http.Error(w, "Choose a template and a name of at most 120 characters", http.StatusBadRequest)
 			return
 		}
-		err = database.EventChecklistsAdd(r.Context(), eventID, authCtx.CurrentBand.BandID, authCtx.User.UserID, attachment, scope)
+		err = h.service.store.eventChecklistsAdd(r.Context(), eventID, authCtx.CurrentBand.BandID, authCtx.User.UserID, attachment, scope)
 	case "delete":
-		err = database.EventChecklistDelete(r.Context(), eventID, strings.TrimSpace(r.PostForm.Get("checklist-id")), authCtx.CurrentBand.BandID)
+		err = h.service.store.eventChecklistDelete(r.Context(), eventID, strings.TrimSpace(r.PostForm.Get("checklist-id")), authCtx.CurrentBand.BandID)
 	case "remove-template":
-		err = database.EventSeriesChecklistTemplateRemove(r.Context(), eventID,
+		err = h.service.store.eventSeriesChecklistTemplateRemove(r.Context(), eventID,
 			strings.TrimSpace(r.PostForm.Get("attachment-id")), authCtx.CurrentBand.BandID, scope)
 	}
 	if errors.Is(err, sql.ErrNoRows) {
 		http.NotFound(w, r)
 		return
 	}
-	if errors.Is(err, database.ErrInvalidEventChecklist) {
+	if errors.Is(err, ErrInvalidEventChecklist) {
 		http.Error(w, "Invalid band template, name, or recurrence scope", http.StatusBadRequest)
 		return
 	}
-	if errors.Is(err, database.ErrEventChecklistForbidden) {
+	if errors.Is(err, ErrEventChecklistForbidden) {
 		http.Error(w, err.Error(), http.StatusForbidden)
 		return
 	}

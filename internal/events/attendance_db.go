@@ -1,4 +1,4 @@
-package database
+package events
 
 import (
 	"bandplan/internal/models"
@@ -9,8 +9,8 @@ import (
 	"github.com/lib/pq"
 )
 
-func EventsTableCreateEventWithAttendance(ctx context.Context, event models.Event, attendance []models.EventAttendance) (models.Event, error) {
-	tx, err := DB.BeginTx(ctx, nil)
+func (s Store) createEventWithAttendance(ctx context.Context, event models.Event, attendance []models.EventAttendance) (models.Event, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return models.Event{}, fmt.Errorf("EventsTableCreateEventWithAttendance - begin: %w", err)
 	}
@@ -18,20 +18,20 @@ func EventsTableCreateEventWithAttendance(ctx context.Context, event models.Even
 
 	var events []models.Event
 	if event.Recurrence != models.EventRecurrenceNone && event.RecurrenceCount > 0 {
-		events, err = eventsTableCreateRecurringEvent(tx, event)
+		events, err = eventsTableCreateRecurringEvent(ctx, tx, event)
 		if err != nil {
 			return models.Event{}, err
 		}
 		event = events[0]
 	} else {
-		event, err = eventsTableCreateEvent(tx, event)
+		event, err = eventsTableCreateEvent(ctx, tx, event)
 		if err != nil {
 			return models.Event{}, err
 		}
 		events = []models.Event{event}
 	}
 
-	if err := createInitialEventChecklists(tx, events); err != nil {
+	if err := createInitialEventChecklists(ctx, tx, events); err != nil {
 		return models.Event{}, err
 	}
 	query := `
@@ -80,14 +80,14 @@ func EventsTableCreateEventWithAttendance(ctx context.Context, event models.Even
 	return event, nil
 }
 
-func EventsTableUpdateEventWithAttendance(ctx context.Context, event models.Event, inviteeIDs []string) (models.Event, error) {
-	tx, err := DB.BeginTx(ctx, nil)
+func (s Store) updateEventWithAttendance(ctx context.Context, event models.Event, inviteeIDs []string) (models.Event, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return models.Event{}, fmt.Errorf("EventsTableUpdateEventWithAttendance - begin: %w", err)
 	}
 	defer tx.Rollback()
 
-	event, err = eventsTableUpdateEvent(tx, event)
+	event, err = eventsTableUpdateEvent(ctx, tx, event)
 	if err != nil {
 		return models.Event{}, err
 	}
@@ -126,7 +126,7 @@ func EventsTableUpdateEventWithAttendance(ctx context.Context, event models.Even
 	return event, nil
 }
 
-func EventAttendanceGetByEventID(ctx context.Context, eventID, bandID string) ([]models.EventAttendance, error) {
+func (s Store) eventAttendanceGetByEventID(ctx context.Context, eventID, bandID string) ([]models.EventAttendance, error) {
 	query := `
 		SELECT
 			ea.id,
@@ -154,7 +154,7 @@ func EventAttendanceGetByEventID(ctx context.Context, eventID, bandID string) ([
 			u.display_name
 	`
 
-	rows, err := DB.QueryContext(ctx, query, eventID, bandID)
+	rows, err := s.db.QueryContext(ctx, query, eventID, bandID)
 	if err != nil {
 		return nil, fmt.Errorf("EventAttendanceGetByEventID - query: %w", err)
 	}
@@ -185,7 +185,7 @@ func EventAttendanceGetByEventID(ctx context.Context, eventID, bandID string) ([
 	return attendance, nil
 }
 
-func EventAttendanceUpdateStatus(ctx context.Context, eventID, bandID, userID string, status models.EventAttendanceStatus) (bool, bool, error) {
+func (s Store) eventAttendanceUpdateStatus(ctx context.Context, eventID, bandID, userID string, status models.EventAttendanceStatus) (bool, bool, error) {
 	query := `
 		UPDATE event_attendance ea
 		SET
@@ -209,7 +209,7 @@ func EventAttendanceUpdateStatus(ctx context.Context, eventID, bandID, userID st
 			AND e.band_id = $2;
 	`
 
-	tx, err := DB.BeginTx(ctx, nil)
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return false, false, err
 	}

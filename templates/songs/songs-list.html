@@ -1,17 +1,13 @@
 
 
 {{ if .Songs }}
-  {{ range $index, $song := .Songs }}
+  {{ range .Songs }}
     <li>
       <div class="song-card" href="/song?song-id={{ .SongID }}">
         <a 
           class="song-card-main"
           href="/song?song-id={{ .SongID }}">
           
-          <div class="song-index">
-            {{ add $index 1 }}
-          </div>
-
           <div class="song-artwork">
             {{ if .ArtworkPath }}
               <img
@@ -39,23 +35,9 @@
               <p class="album-title">{{ .AlbumTitle }}</p>
             </div>
           
-            <div class="song-card-bottom-row">
-              {{ if .LiveBPM }}
-                <p class="recording-bpm">{{ .LiveBPM }} L. BPM</p>
-                <p class="song-card-bottom-divider">●</p>
-              {{ else if .RecordingBPM }}
-                <p class="recording-bpm">{{ .RecordingBPM }} BPM</p>
-                <p class="song-card-bottom-divider">●</p>
-              {{ end }}
-              <p class="length">{{ formatDuration .LengthSeconds }}</p>
-              <p class="song-card-bottom-divider">●</p>
-              {{ if .LiveKey }}
-                <p class="musical-key">Key: {{ .LiveKey }}</p>
-              {{ else }}
-                <p class="musical-key">Key: {{ convertBlankField .OriginalKey }}</p>
-              {{ end }}
-            </div>
+            {{ template "song_list_metadata" . }}
           </div>
+          {{ template "song_list_duration" . }}
         </a>
 
         <div class="song-card-options">

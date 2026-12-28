@@ -2,7 +2,6 @@ package websocket
 
 import (
 	"bandplan/internal/auth"
-	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
 	"bandplan/internal/realtime"
 	"log/slog"
@@ -35,7 +34,7 @@ func (h *Handler) Chat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	userChatIDs, err := database.ChatMembersTableGetChatIDsByUserID(
+	userChatIDs, err := h.service.store.chatIDsByUserID(
 		r.Context(),
 		authCtx.CurrentBand.BandID,
 		authCtx.User.UserID,

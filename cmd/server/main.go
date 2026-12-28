@@ -49,36 +49,19 @@ import (
 
 var messages []string
 
-func handleAuth(mux *http.ServeMux, pattern string, handler http.HandlerFunc) {
-	mux.Handle(
-		pattern,
-		middleware.RequestID(
-			middleware.MiddlewareRecover(
-				middleware.ClientIP(
-					middleware.RequireAuth(
-						middleware.RequestLogging(
-							handler,
-						),
+func authenticatedRoutes(service *auth.Service, require func(*auth.Service, http.Handler) http.Handler) func(*http.ServeMux, string, http.HandlerFunc) {
+	return func(mux *http.ServeMux, pattern string, handler http.HandlerFunc) {
+		mux.Handle(
+			pattern,
+			middleware.RequestID(
+				middleware.MiddlewareRecover(
+					middleware.ClientIP(
+						require(service, middleware.RequestLogging(handler)),
 					),
 				),
 			),
-		),
-	)
-}
-
-func handleUser(mux *http.ServeMux, pattern string, handler http.HandlerFunc) {
-	mux.Handle(
-		pattern,
-		middleware.RequestID(
-			middleware.MiddlewareRecover(
-				middleware.ClientIP(
-					middleware.RequireUser(
-						middleware.RequestLogging(handler),
-					),
-				),
-			),
-		),
-	)
+		)
+	}
 }
 
 func handleLimited(mux *http.ServeMux, pattern string, handler http.HandlerFunc, limiter *middleware.Limiter) {
@@ -113,7 +96,6 @@ func main() {
 	if err := analytics.Init(); err != nil {
 		slog.Warn("unable to initialize PostHog client", "error", err)
 	}
-	// Report warning-and-above log records, including recovered panics, to
 	// PostHog error tracking from this one place.
 	slog.SetDefault(slog.New(analytics.WrapSlogHandler(slog.Default().Handler(), func(ctx context.Context) string {
 		if authContext, err := auth.FromContext(ctx); err == nil && authContext.User.UserID != "" {
@@ -129,12 +111,6 @@ func main() {
 
 	db := database.ConnectDB()
 	defer db.Close()
-	database.DB = db
-
-	if err := database.DB.Ping(); err != nil {
-		slog.Error("unable to connect to database", "error", err)
-		os.Exit(1)
-	}
 
 	slog.Info("database connection successful")
 
@@ -146,18 +122,23 @@ func main() {
 		os.Exit(1)
 	}
 
-	hub := realtime.NewHub()
+	notificationStore := notifications.NewStore(db)
+	hub := realtime.NewHub(realtime.NewStore(db), notificationStore)
 	go hub.Run()
 
 	regLimiter := middleware.NewRegistrationLimiter()
 	loginLimiter := middleware.NewLoginLimiter()
 	loginEmailLimiter := middleware.NewLoginEmailLimiter()
 	verificationEmailLimiter := middleware.NewVerificationEmailLimiter()
-	verificationService := accountverification.NewService(db)
-	authService := auth.NewService(loginEmailLimiter)
+	verificationService := accountverification.NewService(accountverification.NewStore(db))
+
+	authStore := auth.NewStore(db)
+	authService := auth.NewService(loginEmailLimiter, authStore)
+	handleAuth := authenticatedRoutes(authService, middleware.RequireAuth)
+	handleUser := authenticatedRoutes(authService, middleware.RequireUser)
 
 	imageService := images.NewService(r2Storage)
-	profileHandler := profile.NewHandler(tmpl, imageService, verificationService)
+	profileHandler := profile.NewHandler(tmpl, profile.NewStore(db), imageService, verificationService)
 
 	ctx, stop := signal.NotifyContext(
 		context.Background(),
@@ -219,7 +200,7 @@ func main() {
 		w.Header().Set("Cache-Control", "no-cache")
 		http.ServeFile(w, r, "./static/service-worker.js")
 	})
-	notificationService := notifications.NewService(hub.PushPresence)
+	notificationService := notifications.NewService(hub.PushPresence, notificationStore)
 	notificationHandler := notifications.NewHandler(tmpl, notificationService)
 	handleAuth(mux, "POST /push/subscription", notificationHandler.PushSubscription)
 
@@ -238,13 +219,13 @@ func main() {
 	mux.HandleFunc("GET /password/reset/update", authHandler.PasswordResetPage)
 	mux.HandleFunc("POST /password/reset/update", authHandler.PasswordReset)
 
-	homeService := home.NewService()
+	homeService := home.NewService(home.NewStore(db))
 	homeHandler := home.NewHandler(tmpl, homeService)
 
 	handleAuth(mux, "GET /{$}", homeHandler.Page)
 	handleAuth(mux, "GET /home", homeHandler.Page)
 
-	registrationService := registration.NewService(db)
+	registrationService := registration.NewService(registration.NewStore(db))
 	registrationHandler := registration.NewHandler(tmpl, registrationService, verificationService, csrfSecure)
 	mux.HandleFunc("GET /register/1", registrationHandler.AccessCodePage)
 	handleLimited(mux, "POST /register/1", registrationHandler.AccessCodePage, regLimiter)
@@ -263,8 +244,8 @@ func main() {
 	mux.HandleFunc("POST /email/verification", verificationHandler.Verify)
 	mux.HandleFunc("GET /email/verification/resend", verificationHandler.ResendPage)
 	handleLimited(mux, "POST /email/verification/resend", verificationHandler.Resend, verificationEmailLimiter)
-	bandsService := bands.NewService(database.DB, imageService)
-	bandsHandler := bands.NewHandler(tmpl, bandsService)
+	bandsService := bands.NewService(bands.NewStore(db), imageService)
+	bandsHandler := bands.NewHandler(tmpl, bandsService, authService)
 	mux.HandleFunc("GET  /band/email/verification/page", bandsHandler.EmailVerificationPage)
 	mux.HandleFunc("POST /band/email/verification", bandsHandler.EmailVerification)
 
@@ -272,11 +253,11 @@ func main() {
 	handleLimited(mux, "POST  /login/enter", authHandler.Login, loginLimiter)
 	mux.HandleFunc("POST /logout", authHandler.Logout)
 
-	websocketService := websocket.NewService(hub, notificationService.SendPushToUserWithContent)
+	websocketService := websocket.NewService(websocket.NewStore(db), hub, notificationService.SendPushToUserWithContent)
 	websocketHandler := websocket.NewHandler(websocketService)
 	handleAuth(mux, "GET /ws/chat", websocketHandler.Chat)
 
-	chatsService := chats.NewService(imageService)
+	chatsService := chats.NewService(chats.NewStore(db), imageService)
 	chatsHandler := chats.NewHandler(tmpl, chatsService)
 
 	handleAuth(mux, "GET  /chats", chatsHandler.ChatsPage)
@@ -304,7 +285,7 @@ func main() {
 	filesService := files.NewService(r2Storage, filesStore)
 	filesHandler := files.NewHandler(tmpl, filesService)
 
-	songsService := songs.NewService(r2Storage, imageService, notificationService)
+	songsService := songs.NewService(songs.NewStore(db), r2Storage, imageService, notificationService)
 	songsHandler := songs.NewHandler(tmpl, imageService, filesService, songsService)
 	handleAuth(mux, "GET  /songs", songsHandler.SongsPage)
 	handleAuth(mux, "GET  /song/create", songsHandler.Create)
@@ -329,7 +310,7 @@ func main() {
 	handleAuth(mux, "POST /song/chart/upload", songsHandler.ChartUpload)
 	handleAuth(mux, "POST /song/chart/delete", songsHandler.ChartDelete)
 
-	setlistsService := setlists.NewService(notificationService, imageService, hub)
+	setlistsService := setlists.NewService(setlists.NewStore(db), notificationService, imageService, hub)
 	setlistsHandler := setlists.NewHandler(tmpl, setlistsService)
 	handleAuth(mux, "GET  /setlists", setlistsHandler.SetlistsPage)
 	handleAuth(mux, "GET  /setlists/add", setlistsHandler.SetlistsAdd)
@@ -396,7 +377,7 @@ func main() {
 	handleAuth(mux, "POST /break/delete", setlistsHandler.BreakDelete)
 
 	checklistStore := checklists.NewStore(db)
-	eventsService := events.NewService(r2Storage, imageService, notificationService, hub, checklistStore)
+	eventsService := events.NewService(events.NewStore(db), r2Storage, imageService, notificationService, hub, checklistStore)
 	eventsHandler := events.NewHandler(tmpl, imageService, filesService, eventsService)
 	handleAuth(mux, "GET  /events", eventsHandler.EventsPage)
 	handleAuth(mux, "GET  /events/create", eventsHandler.Create)
@@ -419,13 +400,13 @@ func main() {
 	handleAuth(mux, "GET  /event/share/email", eventsHandler.EmailShare)
 	handleAuth(mux, "POST /event/share/email", eventsHandler.Email)
 
-	goalsService := goals.NewService()
+	goalsService := goals.NewService(goals.NewStore(db))
 	goalsHandler := goals.NewHandler(tmpl, goalsService)
 	handleAuth(mux, "GET  /goals", goalsHandler.Page)
 	handleAuth(mux, "GET  /goals/create", goalsHandler.CreatePage)
 	handleAuth(mux, "POST /goal/add", goalsHandler.Add)
 
-	todosService := todos.NewService(notificationService, hub)
+	todosService := todos.NewService(todos.NewStore(db), notificationService, hub)
 	todosHandler := todos.NewHandler(tmpl, todosService)
 
 	handleAuth(mux, "GET  /todos", todosHandler.ListsPage)
@@ -466,7 +447,7 @@ func main() {
 	handleAuth(mux, "POST /checklist/item/reopen", checklistsHandler.ItemReopen)
 	handleAuth(mux, "POST /checklist/reset", checklistsHandler.ChecklistReset)
 
-	calendarService := calendar.NewService(db)
+	calendarService := calendar.NewService(calendar.NewStore(db))
 	calendarHandler := calendar.NewHandler(tmpl, calendarService)
 
 	handleAuth(mux, "GET /calendar", calendarHandler.Page)
@@ -517,11 +498,11 @@ func main() {
 	handleAuth(mux, "DELETE /band/temp-art/delete", bandsHandler.TempArtDelete)
 	handleAuth(mux, "POST /band/member/remove", bandsHandler.RemoveMember)
 
-	membersService := members.NewService()
+	membersService := members.NewService(members.NewStore(db))
 	membersHandler := members.NewHandler(tmpl, membersService)
 	handleAuth(mux, "GET /members", membersHandler.Page)
 
-	adminHandler := admin.NewHandler(tmpl)
+	adminHandler := admin.NewHandler(tmpl, admin.NewStore(db))
 	handleAuth(mux, "GET /admin", adminHandler.Page)
 	handleAuth(mux, "GET /admin/user", adminHandler.UserPermissionsPage)
 	handleAuth(mux, "POST /admin/user/save", adminHandler.UserPermissionsUpdate)

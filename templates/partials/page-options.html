@@ -4,20 +4,22 @@
   <link rel="stylesheet" href="/static/css/components/dialog.css">
   <link rel="stylesheet" href="/static/css/components/schedule-controls.css">
   <script src="/static/js/copy-link-feedback.js" defer></script>
+  <script src="/static/js/page-options.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/interactjs@1.10.27/dist/interact.min.js" defer></script>
 {{ end }}
 
 {{ define "page_options_header" }}
-  <header class="chat-main-header" aria-label="{{ . }}">
-    <a class="chat-main-header-left bp-button" href="/" aria-label="Back to home">
+  <header class="chat-main-header" aria-label="{{ .Title }}">
+    <a class="chat-main-header-left bp-button" href="/"
+      {{ if .BackToPrevious }}data-page-back aria-label="Back to previous page"{{ else }}aria-label="Back to home"{{ end }}>
       {{ template "svg_back" }}
     </a>
-    <div class="chat-main-header-center">{{ . }}</div>
+    <div class="chat-main-header-center" role="heading" aria-level="1">{{ .Title }}</div>
     <button
       id="open-page-options"
       class="chat-main-header-right bp-button"
       type="button"
-      aria-label="{{ . }} options"
+      aria-label="{{ .Title }} options"
       aria-haspopup="dialog"
       aria-controls="page-options-dialog"
       aria-expanded="false">
@@ -41,6 +43,10 @@
         <span>Help</span>
       </a>
     {{ end }}
+    {{ if eq . "Songs" }}
+      <button class="song-popup-item bp-button" type="button" data-page-help aria-haspopup="dialog" aria-controls="songs-help-dialog">
+        Help
+      </button>
+    {{ end }}
   </dialog>
-  <script src="/static/js/page-options.js" defer></script>
 {{ end }}

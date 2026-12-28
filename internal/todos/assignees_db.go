@@ -1,4 +1,4 @@
-package database
+package todos
 
 import (
 	"context"
@@ -86,11 +86,11 @@ func todoListAssigneesReplaceInTransaction(
 	)
 }
 
-func ToDoListAssigneesTableGetAssigneeIDs(
+func (s Store) getListAssigneeIDs(
 	ctx context.Context,
 	todoListID, bandID string,
 ) (map[string]bool, error) {
-	rows, err := DB.QueryContext(
+	rows, err := s.db.QueryContext(
 		ctx,
 		`
 			SELECT user_id
@@ -192,11 +192,11 @@ func todoItemAssigneesReplaceInTransaction(
 	return todoItemAssigneesCreateInTransaction(ctx, tx, itemID, bandID, userID, assigneeIDs)
 }
 
-func ToDoItemAssigneesTableGetAssigneeIDs(
+func (s Store) getItemAssigneeIDs(
 	ctx context.Context,
 	itemID, bandID string,
 ) (map[string]bool, error) {
-	rows, err := DB.QueryContext(
+	rows, err := s.db.QueryContext(
 		ctx,
 		`
 			SELECT user_id
@@ -227,11 +227,11 @@ func ToDoItemAssigneesTableGetAssigneeIDs(
 	return assigneeIDs, nil
 }
 
-func ToDoItemAssigneesTableGetByListID(
+func (s Store) getItemAssigneesByListID(
 	ctx context.Context,
 	listID, bandID string,
 ) (map[string]map[string]bool, error) {
-	rows, err := DB.QueryContext(
+	rows, err := s.db.QueryContext(
 		ctx,
 		`
 			SELECT tia.item_id, tia.user_id

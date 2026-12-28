@@ -1,7 +1,6 @@
 package registration
 
 import (
-	"bandplan/internal/database"
 	"bandplan/internal/tokens"
 	"database/sql"
 	"html/template"
@@ -73,7 +72,7 @@ func TestRegisterProfileRedirectAllowsSafeRefresh(t *testing.T) {
 				WillReturnRows(registrationRows("stored-token-hash", "", expiresAt))
 
 			h := Handler{
-				service:             NewService(db),
+				service:             NewService(NewStore(db)),
 				sessionCookieSecure: secure,
 				tmpl: template.Must(template.New("register-page3-band.html").
 					Parse(`{{ .User.Email }}|{{ .RegistrationToken }}|{{ .Band.Name }}`)),
@@ -134,9 +133,6 @@ func TestRegisterProfileRedirectAllowsSafeRefresh(t *testing.T) {
 
 func TestRegisterBandPageFormTokenTakesPrecedenceOverCookie(t *testing.T) {
 	db, mock := registrationTestDB(t)
-	originalDB := database.DB
-	database.DB = db
-	t.Cleanup(func() { database.DB = originalDB })
 	token := strings.Repeat("a", 64)
 	bandID := "invited-band"
 	mock.ExpectQuery(`FROM user_registrations`).
@@ -154,7 +150,7 @@ func TestRegisterBandPageFormTokenTakesPrecedenceOverCookie(t *testing.T) {
 	request.AddCookie(&http.Cookie{Name: "registration_token", Value: strings.Repeat("b", 64)})
 	recorder := httptest.NewRecorder()
 	h := Handler{
-		service: NewService(db),
+		service: NewService(NewStore(db)),
 		tmpl:    template.Must(template.New("register-page3-band.html").Parse(`{{ .Band.Name }}`)),
 	}
 	h.BandPage(recorder, request)
@@ -175,7 +171,7 @@ func TestRegisterBandPageRejectsExpiredCookieRegistration(t *testing.T) {
 	request := httptest.NewRequest(http.MethodGet, "/register/3", nil)
 	request.AddCookie(&http.Cookie{Name: "registration_token", Value: token})
 	recorder := httptest.NewRecorder()
-	(&Handler{service: NewService(db)}).BandPage(recorder, request)
+	(&Handler{service: NewService(NewStore(db))}).BandPage(recorder, request)
 	if recorder.Code != http.StatusGone {
 		t.Fatalf("status = %d; want 410", recorder.Code)
 	}

@@ -23,16 +23,18 @@ import (
 
 type Handler struct {
 	tmpl         *template.Template
+	store        *Store
 	verification *accountverification.Service
 	images       *images.Service
 }
 
 func NewHandler(
 	tmpl *template.Template,
+	store *Store,
 	imageService *images.Service,
 	verification *accountverification.Service,
 ) *Handler {
-	return &Handler{tmpl: tmpl, images: imageService, verification: verification}
+	return &Handler{tmpl: tmpl, store: store, images: imageService, verification: verification}
 }
 
 func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
@@ -51,7 +53,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 	band := authCtx.CurrentBand
 	returnTo := r.URL.Query().Get("return")
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), band.BandID, user.UserID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), h.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",
@@ -97,7 +99,7 @@ func (h *Handler) Edit(w http.ResponseWriter, r *http.Request) {
 	user := authCtx.User
 	band := authCtx.CurrentBand
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), band.BandID, user.UserID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), h.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",
@@ -186,7 +188,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	user.Email = email
 	user.TimeZone = timeZone
 
-	emailChanged, err := database.UsersTableUpdateProfile(r.Context(), user)
+	emailChanged, err := h.store.updateProfile(r.Context(), user)
 	if err != nil {
 		var pqErr *pq.Error
 		if errors.As(err, &pqErr) && pqErr.Code == "23505" {
@@ -316,7 +318,7 @@ func (h *Handler) AddPicture(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = database.UsersTableUpdateProfileImage(user.UserID, imageID, browserPath)
+	err = h.store.updateProfileImage(r.Context(), user.UserID, imageID, browserPath)
 	if err != nil {
 		slog.Error("unable to update profile image",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -363,7 +365,7 @@ func (h *Handler) MemberPage(w http.ResponseWriter, r *http.Request) {
 
 	selectedUserID := r.URL.Query().Get("user-id")
 
-	selectedUser, err := database.UsersTableGetUserByID(selectedUserID)
+	selectedUser, err := h.store.getUserByID(r.Context(), selectedUserID)
 	if err != nil {
 		slog.Error(
 			"unable to load user",
@@ -373,7 +375,7 @@ func (h *Handler) MemberPage(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), band.BandID, user.UserID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), h.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",

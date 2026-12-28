@@ -18,6 +18,7 @@
           action="/events/save">
 
           <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
+          <input type="hidden" name="return" value="{{ .BackURL }}">
 
           <div class="setlist-add-header">
 
@@ -427,7 +428,7 @@
                     maxlength="250">
 
                   <div class="event-create-time-row">
-                    <span class="event-create-time-label">Presale Price: </span>
+                    <label class="event-create-time-label" for="event-presale-ticket-price">Presale Price: </label>
                     <input
                       id="event-presale-ticket-price"
                       class="setlist-field-row-input"
@@ -438,7 +439,7 @@
                   </div>
 
                   <div class="event-create-time-row">
-                    <span class="event-create-time-label">Ticket Price: </span>
+                    <label class="event-create-time-label" for="event-ticket-price">Ticket Price: </label>
                     <input
                       id="event-ticket-price"
                       class="setlist-field-row-input"
@@ -530,7 +531,7 @@
                 </div>
 
                 <div class="event-create-time-row">
-                  <span class="event-create-time-label">Load-in Time: </span>
+                  <label class="event-create-time-label" for="event-load-in-time">Load-in Time: </label>
                   <input
                     id="event-load-in-time"
                     class="setlist-field-row-input"
@@ -549,7 +550,7 @@
                 </div>
 
                 <div class="event-create-time-row">
-                  <span class="event-create-time-label">Sound Check Time: </span>
+                  <label class="event-create-time-label" for="event-sound-check-time">Sound Check Time: </label>
                   <input
                     id="event-sound-check-time"
                     class="setlist-field-row-input"
@@ -568,7 +569,7 @@
                 </div>
 
                 <div class="event-create-time-row">
-                  <span class="event-create-time-label">Set Time: </span>
+                  <label class="event-create-time-label" for="event-set-time">Set Time: </label>
                   <input
                     id="event-set-time"
                     class="setlist-field-row-input"
@@ -578,7 +579,7 @@
                 </div>
 
                 <div class="event-create-time-row">
-                  <span class="event-create-time-label">Set Length: </span>
+                  <label class="event-create-time-label" for="event-set-length">Set Length: </label>
                   <div class="event-create-number-input">
                     <input
                       id="event-set-length"

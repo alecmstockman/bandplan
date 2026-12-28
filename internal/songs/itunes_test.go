@@ -2,7 +2,7 @@ package songs
 
 import (
 	"bandplan/internal/auth"
-	"html/template"
+	"bandplan/internal/templates"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -25,10 +25,8 @@ func TestITunesSearchWithNoResultsKeepsSearchForm(t *testing.T) {
 		{"upstream error", http.StatusBadGateway, "", "iTunes is unavailable right now."},
 	}
 
-	tmpl := template.Must(template.ParseFiles(
-		"../../templates/songs/song-download.html",
-		"../../templates/partials/svg.html",
-	))
+	t.Chdir("../..")
+	tmpl := templates.Parse()
 	handler := Handler{tmpl: tmpl}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -54,7 +52,7 @@ func TestITunesSearchWithNoResultsKeepsSearchForm(t *testing.T) {
 			if recorder.Code != http.StatusOK || recorder.Header().Get("Location") != "" || recorder.Header().Get("HX-Redirect") != "" {
 				t.Fatalf("expected a swappable fragment without a redirect, got %d %v", recorder.Code, recorder.Header())
 			}
-			for _, expected := range []string{test.message, `value="Test Artist"`, `value="Test Song"`} {
+			for _, expected := range []string{test.message, `aria-label="Import a Song"`, `value="Test Artist"`, `value="Test Song"`} {
 				if !strings.Contains(recorder.Body.String(), expected) {
 					t.Errorf("response missing %q", expected)
 				}

@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 )
 
-func (s Service) AccessCodesTablesCreateCode(bandID, userID, codeHash string, expiresAt time.Time) error {
+func (s Store) AccessCodesTablesCreateCode(ctx context.Context, bandID, userID, codeHash string, expiresAt time.Time) error {
 
 	inviteID := uuid.NewString()
 
@@ -26,7 +26,8 @@ func (s Service) AccessCodesTablesCreateCode(bandID, userID, codeHash string, ex
 			$1, $2, $3, $4, $5
 		)
 	`
-	_, err := s.db.Exec(
+	_, err := s.db.ExecContext(
+		ctx,
 		query,
 		inviteID,
 		codeHash,
@@ -42,7 +43,7 @@ func (s Service) AccessCodesTablesCreateCode(bandID, userID, codeHash string, ex
 	return nil
 }
 
-func (s Service) AccessCodesTableValidateCodeReturnBandID(ctx context.Context, code string) (string, error) {
+func (s Store) AccessCodesTableValidateCodeReturnBandID(ctx context.Context, code string) (string, error) {
 
 	if code == "" {
 		return "", errors.New("no access code provided")

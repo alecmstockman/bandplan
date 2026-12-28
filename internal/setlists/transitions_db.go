@@ -1,14 +1,14 @@
 package setlists
 
 import (
-	"bandplan/internal/database"
 	"bandplan/internal/models"
+	"context"
 	"fmt"
 
 	"github.com/google/uuid"
 )
 
-func transitionsTableCreateTransition(q queryRower, transition models.Transition, bandID, userID string) (models.Transition, error) {
+func transitionsTableCreateTransition(ctx context.Context, q queryRower, transition models.Transition, bandID, userID string) (models.Transition, error) {
 
 	transitionID := uuid.New().String()
 
@@ -74,7 +74,8 @@ func transitionsTableCreateTransition(q queryRower, transition models.Transition
 		updated_by
 	`
 
-	err := q.QueryRow(
+	err := q.QueryRowContext(
+		ctx,
 		query,
 		transitionID,
 		bandID,
@@ -133,23 +134,24 @@ func transitionsTableCreateTransition(q queryRower, transition models.Transition
 	return newTransition, nil
 }
 
-func TransitionsTableCreateAndAttachTransition(transition models.Transition, setlistID, bandID, userID string) (models.Transition, error) {
-	tx, err := database.DB.Begin()
+func (s Store) TransitionsTableCreateAndAttachTransition(ctx context.Context, transition models.Transition, setlistID, bandID, userID string) (models.Transition, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return models.Transition{}, fmt.Errorf("TransitionsTableCreateAndAttachTransition - begin transaction:  %w", err)
 	}
 	defer tx.Rollback()
 
-	if err := lockAuthorizedSetlist(tx, setlistID, bandID, userID); err != nil {
+	if err := lockAuthorizedSetlist(ctx, tx, setlistID, bandID, userID); err != nil {
 		return models.Transition{}, err
 	}
 
-	newTransition, err := transitionsTableCreateTransition(tx, transition, bandID, userID)
+	newTransition, err := transitionsTableCreateTransition(ctx, tx, transition, bandID, userID)
 	if err != nil {
 		return models.Transition{}, err
 	}
 
 	if _, err := setlistItemsTableSaveItem(
+		ctx,
 		tx,
 		models.SetlistItemTransition,
 		newTransition.TransitionID,
@@ -167,7 +169,7 @@ func TransitionsTableCreateAndAttachTransition(transition models.Transition, set
 	return newTransition, nil
 }
 
-func TransitionsTableGetTransitionByID(transitionID, bandID, userID string) (models.Transition, error) {
+func (s Store) TransitionsTableGetTransitionByID(ctx context.Context, transitionID, bandID, userID string) (models.Transition, error) {
 
 	query := `
 	SELECT
@@ -213,7 +215,7 @@ func TransitionsTableGetTransitionByID(transitionID, bandID, userID string) (mod
 
 	var transition models.Transition
 
-	err := database.DB.QueryRow(query, transitionID, bandID, userID).Scan(
+	err := s.db.QueryRowContext(ctx, query, transitionID, bandID, userID).Scan(
 		&transition.ID,
 		&transition.TransitionID,
 		&transition.BandID,
@@ -250,7 +252,7 @@ func TransitionsTableGetTransitionByID(transitionID, bandID, userID string) (mod
 	return transition, nil
 }
 
-func TransitionsTableUpdateTransition(transition models.Transition, bandID, userID string) (bool, error) {
+func (s Store) TransitionsTableUpdateTransition(ctx context.Context, transition models.Transition, bandID, userID string) (bool, error) {
 
 	query := `
 		UPDATE transitions
@@ -279,7 +281,8 @@ func TransitionsTableUpdateTransition(transition models.Transition, bandID, user
 			)
 	`
 
-	result, err := database.DB.Exec(
+	result, err := s.db.ExecContext(
+		ctx,
 		query,
 		transition.Title,
 		transition.Slug,

@@ -4,13 +4,14 @@ import (
 	"bandplan/internal/database"
 	"bandplan/internal/models"
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 
 	"github.com/google/uuid"
 )
 
-func (s Service) RegisterInitialUserBandAndChat(ctx context.Context, user models.User, band models.Band, registrationTokenHash string) error {
+func (s Store) RegisterInitialUserBandAndChat(ctx context.Context, user models.User, band models.Band, registrationTokenHash string) error {
 
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -65,7 +66,7 @@ func (s Service) RegisterInitialUserBandAndChat(ctx context.Context, user models
 		return fmt.Errorf("RegisterInitialUserBandAndChat - create user:  %w", err)
 	}
 
-	if err := database.UserNotificationsCreateRows(ctx, tx, user.UserID); err != nil {
+	if err := createDefaultNotificationPreferences(ctx, tx, user.UserID); err != nil {
 		return fmt.Errorf("RegisterInitialUserBandAndChat - create notification preferences: %w", err)
 	}
 
@@ -244,7 +245,7 @@ func (s Service) RegisterInitialUserBandAndChat(ctx context.Context, user models
 	return nil
 }
 
-func (s Service) RegisterNewBandUser(ctx context.Context, user models.User, bandID, chatID, registrationTokenHash, accessCodeHash string) (string, error) {
+func (s Store) RegisterNewBandUser(ctx context.Context, user models.User, bandID, chatID, registrationTokenHash, accessCodeHash string) (string, error) {
 
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -299,7 +300,7 @@ func (s Service) RegisterNewBandUser(ctx context.Context, user models.User, band
 		return "", fmt.Errorf("RegisterNewBandUser - create user:  %w", err)
 	}
 
-	if err := database.UserNotificationsCreateRows(ctx, tx, user.UserID); err != nil {
+	if err := createDefaultNotificationPreferences(ctx, tx, user.UserID); err != nil {
 		return "", fmt.Errorf("RegisterNewBandUser - create notification preferences: %w", err)
 	}
 
@@ -421,4 +422,43 @@ func (s Service) RegisterNewBandUser(ctx context.Context, user models.User, band
 	}
 
 	return bandID, nil
+}
+
+func (s *Store) primaryChatID(ctx context.Context, bandID string) (string, error) {
+
+	query := `
+		SELECT chat_id
+		FROM chats
+		WHERE chats.band_id = $1
+			AND chats.is_primary = TRUE;
+	`
+
+	var chatID string
+
+	err := s.db.QueryRowContext(ctx, query, bandID).Scan(
+		&chatID,
+	)
+	if err != nil {
+		return "", fmt.Errorf("ChatsTableGetPrimaryChatIDByBandID - get primary chat id:  %w", err)
+	}
+
+	return chatID, nil
+}
+
+// createDefaultNotificationPreferences creates default preferences within the caller's
+// transaction without changing any existing preferences.
+func createDefaultNotificationPreferences(ctx context.Context, tx *sql.Tx, userID string) error {
+	queries := []string{
+		`INSERT INTO user_app_notifications (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING`,
+		`INSERT INTO user_push_notifications (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING`,
+		`INSERT INTO user_email_notifications (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING`,
+	}
+
+	for _, query := range queries {
+		if _, err := tx.ExecContext(ctx, query, userID); err != nil {
+			return fmt.Errorf("UserNotificationsCreateRows - create default preferences: %w", err)
+		}
+	}
+
+	return nil
 }

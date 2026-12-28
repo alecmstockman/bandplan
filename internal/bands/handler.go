@@ -25,12 +25,13 @@ import (
 )
 
 type Handler struct {
-	tmpl    *template.Template
-	service *Service
+	tmpl        *template.Template
+	service     *Service
+	authService *auth.Service
 }
 
-func NewHandler(tmpl *template.Template, service *Service) *Handler {
-	return &Handler{tmpl: tmpl, service: service}
+func NewHandler(tmpl *template.Template, service *Service, authService *auth.Service) *Handler {
+	return &Handler{tmpl: tmpl, service: service, authService: authService}
 }
 
 func (h *Handler) BandsPage(w http.ResponseWriter, r *http.Request) {
@@ -44,7 +45,7 @@ func (h *Handler) BandsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	bands, err := database.BandsTableGetBandsByUserID(authCtx.User.UserID)
+	bands, err := h.service.store.getBandsByUserID(r.Context(), authCtx.User.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load user bands",
@@ -56,7 +57,7 @@ func (h *Handler) BandsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), authCtx.CurrentBand.BandID, authCtx.User.UserID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), h.service.store.db, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",
@@ -102,7 +103,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	band, err := database.BandsTableGetBandByBandIDAndUserID(bandID, authCtx.User.UserID)
+	band, err := h.service.store.getBandByBandIDAndUserID(r.Context(), bandID, authCtx.User.UserID)
 	if errors.Is(err, sql.ErrNoRows) {
 		http.NotFound(w, r)
 		return
@@ -119,7 +120,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), authCtx.CurrentBand.BandID, authCtx.User.UserID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), h.service.store.db, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",
@@ -130,7 +131,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	member, err := database.BandMembersTableGetMemberByID(band.BandID, authCtx.User.UserID)
+	member, err := h.service.store.getMemberByID(r.Context(), band.BandID, authCtx.User.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load band admin status",
@@ -186,7 +187,7 @@ func (h *Handler) Switch(w http.ResponseWriter, r *http.Request) {
 	}
 
 	tokenHash := tokens.HashSessionToken(cookie.Value)
-	updated, err := database.SessionsTableSetCurrentBand(tokenHash, bandID, authCtx.User.UserID)
+	updated, err := h.authService.SetCurrentBand(r.Context(), tokenHash, bandID, authCtx.User.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to switch current band",
@@ -235,7 +236,7 @@ func (h *Handler) Join(w http.ResponseWriter, r *http.Request) {
 	}
 
 	tokenHash := tokens.HashSessionToken(cookie.Value)
-	_, err = database.BandMembersJoinWithAccessCode(
+	_, err = h.service.store.joinWithAccessCode(
 		r.Context(),
 		authCtx.User.UserID,
 		tokenHash,
@@ -245,7 +246,7 @@ func (h *Handler) Join(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "This invite code is invalid or has already been used. Ask your band admin for a new code.", http.StatusGone)
 		return
 	}
-	if errors.Is(err, database.ErrBandAlreadyJoined) {
+	if errors.Is(err, errBandAlreadyJoined) {
 		http.Error(w, "You are already a member of this band", http.StatusConflict)
 		return
 	}
@@ -322,7 +323,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		Name:   bandName,
 		Slug:   helpers.MakeSlug(bandName),
 	}
-	if err := database.BandsTableCreateForExistingUser(r.Context(), band, authCtx.User.UserID); err != nil {
+	if err := h.service.store.createForExistingUser(r.Context(), band, authCtx.User.UserID); err != nil {
 		slog.Error(
 			"unable to create band",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -344,7 +345,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tokenHash := tokens.HashSessionToken(cookie.Value)
-	updated, err := database.SessionsTableSetCurrentBand(tokenHash, band.BandID, authCtx.User.UserID)
+	updated, err := h.authService.SetCurrentBand(r.Context(), tokenHash, band.BandID, authCtx.User.UserID)
 	if err != nil || !updated {
 		slog.Error(
 			"unable to select newly created band",
@@ -377,7 +378,7 @@ func (h *Handler) Edit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	band, err := database.BandsTableGetBandByBandIDAndUserID(bandID, authCtx.User.UserID)
+	band, err := h.service.store.getBandByBandIDAndUserID(r.Context(), bandID, authCtx.User.UserID)
 	if errors.Is(err, sql.ErrNoRows) {
 		http.NotFound(w, r)
 		return
@@ -393,7 +394,7 @@ func (h *Handler) Edit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	member, err := database.BandMembersTableGetMemberByID(band.BandID, authCtx.User.UserID)
+	member, err := h.service.store.getMemberByID(r.Context(), band.BandID, authCtx.User.UserID)
 	if err != nil {
 		http.Error(w, "Unable to verify band access", http.StatusInternalServerError)
 		return
@@ -403,7 +404,7 @@ func (h *Handler) Edit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), authCtx.CurrentBand.BandID, authCtx.User.UserID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), h.service.store.db, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		http.Error(w, "Unable to load notifications", http.StatusInternalServerError)
 		return
@@ -456,7 +457,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	band, err := database.BandsTableGetBandByBandIDAndUserID(bandID, authCtx.User.UserID)
+	band, err := h.service.store.getBandByBandIDAndUserID(r.Context(), bandID, authCtx.User.UserID)
 	if errors.Is(err, sql.ErrNoRows) {
 		http.NotFound(w, r)
 		return
@@ -466,7 +467,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	member, err := database.BandMembersTableGetMemberByID(band.BandID, authCtx.User.UserID)
+	member, err := h.service.store.getMemberByID(r.Context(), band.BandID, authCtx.User.UserID)
 	if err != nil {
 		http.Error(w, "Unable to verify band access", http.StatusInternalServerError)
 		return
@@ -509,7 +510,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	band.State = state
 	band.Country = country
 
-	emailChanged, err := database.BandsTableUpdateProfile(r.Context(), band, authCtx.User.UserID)
+	emailChanged, err := h.service.store.updateProfile(r.Context(), band, authCtx.User.UserID)
 	if err != nil {
 		var pqErr *pq.Error
 		if errors.As(err, &pqErr) && pqErr.Code == "23505" {
@@ -574,7 +575,7 @@ func (h *Handler) RemoveMember(w http.ResponseWriter, r *http.Request) {
 
 	memberID := r.FormValue("member-id")
 
-	member, err := database.BandMembersTableGetMemberByID(authCtx.CurrentBand.BandID, memberID)
+	member, err := h.service.store.getMemberByID(r.Context(), authCtx.CurrentBand.BandID, memberID)
 	if errors.Is(err, sql.ErrNoRows) {
 		http.NotFound(w, r)
 		return
@@ -588,7 +589,7 @@ func (h *Handler) RemoveMember(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = database.BandMembersTableRemoveMemberByID(r.Context(), memberID, authCtx.CurrentBand.BandID)
+	err = h.service.store.removeMemberByID(r.Context(), memberID, authCtx.CurrentBand.BandID)
 	if err != nil {
 		slog.Error(
 			"unable to load remove band member",
@@ -617,7 +618,7 @@ func (h *Handler) AddBandPage(w http.ResponseWriter, r *http.Request) {
 	user := authCtx.User
 	band := authCtx.CurrentBand
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), band.BandID, user.UserID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",

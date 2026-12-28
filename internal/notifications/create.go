@@ -14,7 +14,7 @@ func (s *Service) CreateBandNotification(ctx context.Context, notification model
 
 	notification.NotificationID = notID
 
-	userIDs, err := database.NotifTableCreateBandNotification(ctx, notification)
+	userIDs, err := s.store.createBandNotification(ctx, notification)
 	if err != nil {
 		return nil, err
 	}
@@ -23,11 +23,11 @@ func (s *Service) CreateBandNotification(ctx context.Context, notification model
 }
 
 func (s *Service) CreateMemberNotifications(ctx context.Context, notification models.Notification, recipientIDs []string) ([]string, error) {
-	return database.NotifTableCreateMemberNotifications(ctx, notification, recipientIDs)
+	return s.store.createMemberNotifications(ctx, notification, recipientIDs)
 }
 
 func (s *Service) CreateReminderNotifications(ctx context.Context, notification models.Notification, recipientIDs []string) ([]models.ReminderNotificationResult, error) {
-	return database.NotifTableCreateReminderNotifications(ctx, notification, recipientIDs)
+	return s.store.createReminderNotifications(ctx, notification, recipientIDs)
 }
 
 func (s *Service) CreateUserNotification(ctx context.Context, notification models.Notification) (string, error) {
@@ -36,7 +36,7 @@ func (s *Service) CreateUserNotification(ctx context.Context, notification model
 
 	notification.NotificationID = notID
 
-	userID, err := database.NotifTableCreateUserNotification(ctx, notification)
+	userID, err := database.NotifTableCreateUserNotification(ctx, s.store.db, notification)
 	if err != nil {
 		return "", err
 	}

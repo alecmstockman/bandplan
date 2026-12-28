@@ -2,7 +2,6 @@ package notifications
 
 import (
 	"bandplan/internal/auth"
-	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
 	"encoding/json"
 	"errors"
@@ -51,7 +50,7 @@ func (h *Handler) PushSubscription(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = database.PushSubscriptionsTableCreateSubscription(
+	err = h.service.store.createPushSubscription(
 		r.Context(),
 		authCtx.User.UserID,
 		subscription.Endpoint,
@@ -59,7 +58,7 @@ func (h *Handler) PushSubscription(w http.ResponseWriter, r *http.Request) {
 		subscription.Keys.Auth,
 	)
 	if err != nil {
-		if errors.Is(err, database.ErrPushSubscriptionOwnedByAnotherUser) {
+		if errors.Is(err, errPushSubscriptionOwnedByAnotherUser) {
 			http.Error(w, "Subscription belongs to another account", http.StatusConflict)
 			return
 		}

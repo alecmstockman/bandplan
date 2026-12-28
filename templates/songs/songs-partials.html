@@ -16,3 +16,53 @@
         <path d="m16 9-5.5 5.5L8 12"/>
     </svg>
 {{ end }}
+
+{{ define "song_import_header" }}
+  <header class="chat-main-header" aria-label="{{ . }}">
+    <a class="chat-main-header-left bp-button" href="/songs" aria-label="Back to songs">
+      {{ template "svg_back" }}
+    </a>
+    <h1 class="chat-main-header-center">{{ . }}</h1>
+  </header>
+{{ end }}
+
+{{ define "song_list_metadata" }}
+  {{ $bpm := or .LiveBPM .RecordingBPM }}
+  {{ $key := trimSpace .LiveKey }}
+  {{ if or (not $key) (eq $key "-") }}
+    {{ $key = trimSpace .OriginalKey }}
+  {{ end }}
+
+  <div class="song-card-bottom-row">
+    {{ if $bpm }}
+      <p class="recording-bpm">{{ $bpm }} {{ if .LiveBPM }}L {{ end }}BPM</p>
+    {{ end }}
+    {{ if and $key (ne $key "-") }}
+      {{ if $bpm }}
+        <span class="song-card-bottom-divider" aria-hidden="true">●</span>
+      {{ end }}
+      <p class="musical-key">Key: {{ $key }}</p>
+    {{ end }}
+  </div>
+{{ end }}
+
+{{ define "song_list_duration" }}
+  <span class="song-card-duration">{{ with .LengthSeconds }}{{ formatDuration . }}{{ end }}</span>
+{{ end }}
+
+{{ define "songs_help_dialog" }}
+  <dialog id="songs-help-dialog" class="page-help-dialog" aria-labelledby="songs-help-title" autofocus>
+    <h2 id="songs-help-title">Songs Help</h2>
+    <p>Songs is your band’s library. Select a song to open its details.</p>
+    <ul>
+      <li><strong>Search:</strong> Type in the search field to filter the library. Clear it to see all songs again.</li>
+      <li><strong>Add a song:</strong> Select <strong>+</strong> to enter the song’s details manually.</li>
+      <li><strong>Import from iTunes:</strong> Select <strong>Import</strong>, search by artist and optionally song title, then choose the track you want to add.</li>
+      <li><strong>Song options:</strong> Open the three-dot menu next to a song to copy its link or see available actions, such as editing or adding it to a setlist.</li>
+    </ul>
+    <p>Some actions depend on your band permissions.</p>
+    <form method="dialog">
+      <button class="page-help-close bp-button" type="submit">Close</button>
+    </form>
+  </dialog>
+{{ end }}

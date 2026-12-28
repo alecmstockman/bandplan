@@ -22,7 +22,7 @@ func TestChecklistItemsTableGetItemsOrdersTemplatesByPosition(t *testing.T) {
 		WithArgs("checklist-id").
 		WillReturnRows(sqlmock.NewRows([]string{"id"}))
 
-	items, err := store.ChecklistItemsTableGetItems("checklist-id")
+	items, err := store.ChecklistItemsTableGetItems(t.Context(), "checklist-id")
 	if err != nil {
 		t.Fatalf("get checklist items: %v", err)
 	}
@@ -57,7 +57,7 @@ func TestCreateTemplateItemsTransaction(t *testing.T) {
 					WillReturnResult(sqlmock.NewResult(2, 1))
 				mock.ExpectCommit()
 			}
-			err = store.CreateChecklist(models.Checklist{
+			err = store.CreateChecklist(t.Context(), models.Checklist{
 				ChecklistID: "template-id", IsTemplate: true,
 				Items: []models.ChecklistItem{{Name: "Zebra", Body: "First"}, {Name: "Apple"}},
 			}, "band-id", "user-id", "")
@@ -96,7 +96,7 @@ func TestChecklistItemsTableResetChecklist(t *testing.T) {
 		WillReturnResult(sqlmock.NewResult(0, 3))
 	mock.ExpectCommit()
 
-	if err := store.ChecklistItemsTableResetChecklist(checklistID, bandID, userID); err != nil {
+	if err := store.ChecklistItemsTableResetChecklist(t.Context(), checklistID, bandID, userID); err != nil {
 		t.Fatalf("reset checklist: %v", err)
 	}
 
@@ -124,7 +124,7 @@ func TestChecklistItemsTableResetChecklistRejectsUnauthorizedUser(t *testing.T) 
 		WillReturnRows(sqlmock.NewRows([]string{"checklist_id"}))
 	mock.ExpectRollback()
 
-	err = store.ChecklistItemsTableResetChecklist(checklistID, bandID, userID)
+	err = store.ChecklistItemsTableResetChecklist(t.Context(), checklistID, bandID, userID)
 	if !errors.Is(err, ErrChecklistNotFound) {
 		t.Fatalf("reset checklist error = %v; want %v", err, ErrChecklistNotFound)
 	}

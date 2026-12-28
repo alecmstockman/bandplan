@@ -41,7 +41,7 @@ func (h *Handler) TransitionPage(w http.ResponseWriter, r *http.Request) {
 	user := authCtx.User
 	band := authCtx.CurrentBand
 
-	transition, err := TransitionsTableGetTransitionByID(transitionID, band.BandID, user.UserID)
+	transition, err := h.service.store.TransitionsTableGetTransitionByID(r.Context(), transitionID, band.BandID, user.UserID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			http.NotFound(w, r)
@@ -97,7 +97,7 @@ func (h *Handler) handlerTransitionTextPage(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	transition, err := TransitionsTableGetTransitionByID(transitionID, authCtx.CurrentBand.BandID, authCtx.User.UserID)
+	transition, err := h.service.store.TransitionsTableGetTransitionByID(r.Context(), transitionID, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			http.NotFound(w, r)
@@ -277,7 +277,8 @@ func (h *Handler) TransitionSave(w http.ResponseWriter, r *http.Request) {
 		UpdatedBy: user.UserID,
 	}
 
-	_, err = TransitionsTableCreateAndAttachTransition(
+	_, err = h.service.store.TransitionsTableCreateAndAttachTransition(
+		r.Context(),
 		transition,
 		setlistID,
 		band.BandID,
@@ -340,7 +341,8 @@ func (h *Handler) TransitionDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = SetlistItemsTableDeleteTransition(
+	err = h.service.store.SetlistItemsTableDeleteTransition(
+		r.Context(),
 		transitionID,
 		position,
 		setlistID,
@@ -403,7 +405,7 @@ func (h *Handler) TransitionEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	transition, err := TransitionsTableGetTransitionByID(transitionID, band.BandID, user.UserID)
+	transition, err := h.service.store.TransitionsTableGetTransitionByID(r.Context(), transitionID, band.BandID, user.UserID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			http.NotFound(w, r)
@@ -470,7 +472,8 @@ func (h *Handler) TransitionUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	existingTransition, err := TransitionsTableGetTransitionByID(
+	existingTransition, err := h.service.store.TransitionsTableGetTransitionByID(
+		r.Context(),
 		transitionID,
 		authCtx.CurrentBand.BandID,
 		authCtx.User.UserID,
@@ -548,7 +551,8 @@ func (h *Handler) TransitionUpdate(w http.ResponseWriter, r *http.Request) {
 		UpdatedBy: authCtx.User.UserID,
 	}
 
-	updated, err := TransitionsTableUpdateTransition(
+	updated, err := h.service.store.TransitionsTableUpdateTransition(
+		r.Context(),
 		transition,
 		authCtx.CurrentBand.BandID,
 		authCtx.User.UserID,
@@ -604,7 +608,8 @@ func (h *Handler) RemoveTransition(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = SetlistItemsTableDeleteTransition(
+	err = h.service.store.SetlistItemsTableDeleteTransition(
+		r.Context(),
 		transitionID,
 		position,
 		setlistID,

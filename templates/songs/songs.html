@@ -9,44 +9,37 @@
       {{ template "bandplan_header" . }}
 
       <div class="songs-list-page">
+        {{ template "page_options_header" (dict "Title" "Songs" "BackToPrevious" true) }}
 
-        <header class="songs-header">
-          
-          <div class="page-header-heading">
-            <h1 class="page-header-title">Songs</h1>
-            <span class="page-header-subtitle">Manage Your Songs</span>
-          </div>
-
-          <div class="page-header-actions">
-            {{ if and .Songs .User.Permissions.CreateSongs }}
-              <a 
-                class="songs-import-song"
-                id="import-song-button"
-                hx-get="/songs/itunes/query"
-                hx-target=".songs-list-page"
-                hx-swap="innerHTML"
-                hx-push-url="true"
-                onclick="document.getElementById('left-menu').classList.remove('toggle')"
-                type="button">
-                <div class="songs-import-button">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-download-icon lucide-download"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
-                </div>     
-                Import
-              </a>
-            {{ end }}
-            {{ if and .Songs .User.Permissions.CreateSongs }}
-              <a 
-                class="songs-add-song"
-                id="add-song-button"
-                href="/song/create">     
-                {{ template "svg_setlists_add" . }}
-                Add Song
-              </a>
-            {{ end }}
-          </div>
-        </header>
-        
         {{ if .Songs }}
+          <div class="page-list-toolbar">
+            {{ $songCount := lengthSongs .Songs }}
+            <span class="songs-count">{{ $songCount }} {{ if eq $songCount 1 }}Song{{ else }}Songs{{ end }}</span>
+            {{ if .User.Permissions.CreateSongs }}
+              <div class="page-header-actions">
+                <a
+                  class="songs-import-link"
+                  id="import-song-button"
+                  aria-label="Import songs"
+                  href="/songs/itunes/query"
+                  hx-get="/songs/itunes/query"
+                  hx-target=".songs-list-page"
+                  hx-swap="innerHTML"
+                  hx-push-url="true"
+                  onclick="document.getElementById('left-menu').classList.remove('toggle')">
+                  <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-download preview-icon"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
+                </a>
+                <a
+                  class="page-add-button"
+                  id="add-song-button"
+                  aria-label="Add song"
+                  href="/song/create">
+                  {{ template "svg_setlists_add" . }}
+                </a>
+              </div>
+            {{ end }}
+          </div>
+
           <div class="songs-search-header">
             <div class="songs-search-bar-left"></div>
 
@@ -70,9 +63,6 @@
             </div>
           </div>
 
-          <div class="songs-count-bar">
-            All Songs ({{ lengthSongs .Songs }})
-          </div>
         {{ end }}
 
         <ul
@@ -81,7 +71,7 @@
           style="list-style-type: none">
 
           {{ if .Songs }}
-            {{ range $index, $song := .Songs }}
+            {{ range .Songs }}
 
               {{ $songID := .SongID }}
               <li>
@@ -91,10 +81,6 @@
                     class="song-card-main"
                     href="/song?song-id={{ .SongID }}">
                     
-                    <div class="song-index">
-                      {{ add $index 1 }}
-                    </div>
-
                     <div class="song-artwork">
 
                       {{ if .ArtworkPath }}
@@ -122,28 +108,9 @@
                         <p class="album-title">{{ .AlbumTitle }}</p>
                       </div>
                     
-                      <div class="song-card-bottom-row">
-
-                        {{ if or .LiveBPM .RecordingBPM }}
-                          <p class="recording-bpm">
-                            {{ or .LiveBPM .RecordingBPM }} {{ if .LiveBPM }}L {{ end }}BPM
-                          </p>
-                          <p class="song-card-bottom-divider">●</p>
-                        {{ end }}
-
-                        {{ if .LengthSeconds }}
-                          <p class="length">{{ formatDuration .LengthSeconds }}</p>
-                          <p class="song-card-bottom-divider">●</p>
-                        {{ end }}
-
-
-                        {{ if .LiveKey }}
-                          <p class="musical-key">Key: {{ .LiveKey }}</p>
-                        {{ else }}
-                          <p class="musical-key">Key: {{ convertBlankField .OriginalKey }}</p>
-                        {{ end }}
-                      </div>
+                      {{ template "song_list_metadata" . }}
                     </div>
+                    {{ template "song_list_duration" . }}
                   </a>
 
                 
@@ -293,6 +260,8 @@
         </ul>
 
         <div id="songs-backdrop" class="songs-backdrop"></div>
+        {{ template "page_options_dialog" "Songs" }}
+        {{ template "songs_help_dialog" }}
         
       </div>
     </div>
@@ -302,7 +271,6 @@
     {{ template "backdrop" . }}
     {{ template "sidebar_scripts" . }}
     {{ template "toast_container" . }}
-
 
     <script>
       const songsBackdrop = document.getElementById("songs-backdrop");

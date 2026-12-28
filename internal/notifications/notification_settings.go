@@ -2,7 +2,6 @@ package notifications
 
 import (
 	"bandplan/internal/auth"
-	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
 	"bandplan/internal/models"
 	"log/slog"
@@ -23,7 +22,7 @@ func (h *Handler) SettingsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	prefs, err := database.UserNotificationsGetPreferences(r.Context(), authCtx.User.UserID)
+	prefs, err := h.service.store.getPreferences(r.Context(), authCtx.User.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load notification preferences",
@@ -66,7 +65,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid notification setting", http.StatusBadRequest)
 		return
 	}
-	if err := database.UserNotificationsSetEnabled(r.Context(), authCtx.User.UserID, channel, value == "true"); err != nil {
+	if err := h.service.store.setChannelEnabled(r.Context(), authCtx.User.UserID, channel, value == "true"); err != nil {
 		slog.Error(
 			"unable to save notification preference",
 			"user_id", authCtx.User.UserID,

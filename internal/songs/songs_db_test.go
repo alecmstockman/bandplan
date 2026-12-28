@@ -1,4 +1,4 @@
-package database
+package songs
 
 import (
 	"database/sql"
@@ -25,18 +25,13 @@ func TestSongsTableUpdateSongTextField(t *testing.T) {
 				t.Fatalf("create database mock: %v", err)
 			}
 
-			originalDB := DB
-			DB = db
-			t.Cleanup(func() {
-				DB = originalDB
-				db.Close()
-			})
+			t.Cleanup(func() { db.Close() })
 
 			mock.ExpectExec(`UPDATE songs\s+SET `+test.column+` = \$1`).
 				WithArgs("updated text", "user-id", "song-id", "band-id").
 				WillReturnResult(sqlmock.NewResult(0, 1))
 
-			if err := SongsTableUpdateSongTextField(
+			if err := (Store{db: db}).updateSongTextField(
 				t.Context(),
 				"song-id",
 				"band-id",
@@ -55,7 +50,7 @@ func TestSongsTableUpdateSongTextField(t *testing.T) {
 }
 
 func TestSongsTableUpdateSongTextFieldRejectsInvalidField(t *testing.T) {
-	err := SongsTableUpdateSongTextField(
+	err := (Store{}).updateSongTextField(
 		t.Context(),
 		"song-id",
 		"band-id",
@@ -74,18 +69,13 @@ func TestSongsTableUpdateSongTextFieldRequiresMatchingSong(t *testing.T) {
 		t.Fatalf("create database mock: %v", err)
 	}
 
-	originalDB := DB
-	DB = db
-	t.Cleanup(func() {
-		DB = originalDB
-		db.Close()
-	})
+	t.Cleanup(func() { db.Close() })
 
 	mock.ExpectExec(`UPDATE songs\s+SET lyrics = \$1`).
 		WithArgs("updated text", "user-id", "song-id", "band-id").
 		WillReturnResult(sqlmock.NewResult(0, 0))
 
-	err = SongsTableUpdateSongTextField(
+	err = (Store{db: db}).updateSongTextField(
 		t.Context(),
 		"song-id",
 		"band-id",

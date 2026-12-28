@@ -1,6 +1,7 @@
 package registration
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -10,7 +11,7 @@ import (
 
 var ErrRegistrationExpired = errors.New("registration expired")
 
-func (s Service) UsersRegTableCreateInititialUser(user UserRegistration) (UserRegistration, error) {
+func (s Store) UsersRegTableCreateInititialUser(ctx context.Context, user UserRegistration) (UserRegistration, error) {
 
 	expiresAt := time.Now().Add(10 * time.Minute)
 
@@ -27,7 +28,7 @@ func (s Service) UsersRegTableCreateInititialUser(user UserRegistration) (UserRe
 			expires_at
 		) VALUES (
 			$1, NULLIF($2, ''), $3, $4, $5, NULLIF($6, ''), $7, $8, $9
-		) 
+		)
 		RETURNING
 			id,
 			user_registration_id,
@@ -46,7 +47,8 @@ func (s Service) UsersRegTableCreateInititialUser(user UserRegistration) (UserRe
 
 	var newUser UserRegistration
 
-	err := s.db.QueryRow(
+	err := s.db.QueryRowContext(
+		ctx,
 		query,
 		user.RegistrationTokenHash,
 		user.AccessCodeHash,
@@ -79,7 +81,7 @@ func (s Service) UsersRegTableCreateInititialUser(user UserRegistration) (UserRe
 	return newUser, nil
 }
 
-func (s Service) UsersRegTableUpdateInitialUser(user UserRegistration) (UserRegistration, error) {
+func (s Store) UsersRegTableUpdateInitialUser(ctx context.Context, user UserRegistration) (UserRegistration, error) {
 
 	query := `
 		UPDATE user_registrations
@@ -88,7 +90,7 @@ func (s Service) UsersRegTableUpdateInitialUser(user UserRegistration) (UserRegi
 			first_name = $3,
 			last_name = $4,
 			display_name = $5,
-			band_id = NULLIF($6, ''), 
+			band_id = NULLIF($6, ''),
 			timezone = $7,
 			email = $8,
 			updated_at = CURRENT_TIMESTAMP
@@ -112,7 +114,8 @@ func (s Service) UsersRegTableUpdateInitialUser(user UserRegistration) (UserRegi
 
 	var updatedUser UserRegistration
 
-	err := s.db.QueryRow(
+	err := s.db.QueryRowContext(
+		ctx,
 		query,
 		user.RegistrationTokenHash,
 		user.AccessCodeHash,
@@ -151,7 +154,7 @@ func (s Service) UsersRegTableUpdateInitialUser(user UserRegistration) (UserRegi
 	return updatedUser, nil
 }
 
-func (s Service) UserRegTableValidateRegistrationToken(registrationTokenHash string) (bool, error) {
+func (s Store) UserRegTableValidateRegistrationToken(ctx context.Context, registrationTokenHash string) (bool, error) {
 	log.Println("- UserRegTableValidateRegistrationToken")
 
 	query := `
@@ -160,7 +163,8 @@ func (s Service) UserRegTableValidateRegistrationToken(registrationTokenHash str
 		WHERE user_registration_id = $1
 	`
 	var expiresAt time.Time
-	err := s.db.QueryRow(
+	err := s.db.QueryRowContext(
+		ctx,
 		query,
 		registrationTokenHash,
 	).Scan(
@@ -176,11 +180,11 @@ func (s Service) UserRegTableValidateRegistrationToken(registrationTokenHash str
 	return true, nil
 }
 
-func (s Service) UsersRegTableGetRegistrationToken(registrationTokenHash string) (UserRegistration, error) {
+func (s Store) UsersRegTableGetRegistrationToken(ctx context.Context, registrationTokenHash string) (UserRegistration, error) {
 	log.Println("- UsersRegTableGetRegistrationToken")
 
 	query := `
-		SELECT 
+		SELECT
 			id,
 			user_registration_id,
 			COALESCE(access_code_hash, ''),
@@ -200,7 +204,7 @@ func (s Service) UsersRegTableGetRegistrationToken(registrationTokenHash string)
 
 	var newUser UserRegistration
 
-	err := s.db.QueryRow(query, registrationTokenHash).Scan(
+	err := s.db.QueryRowContext(ctx, query, registrationTokenHash).Scan(
 		&newUser.ID,
 		&newUser.RegistrationTokenHash,
 		&newUser.AccessCodeHash,
@@ -226,7 +230,7 @@ func (s Service) UsersRegTableGetRegistrationToken(registrationTokenHash string)
 	return newUser, nil
 }
 
-func (s Service) UsersRegTableDeleteExpiredUserByEmail(email string) error {
+func (s Store) UsersRegTableDeleteExpiredUserByEmail(ctx context.Context, email string) error {
 	log.Println("- UsersRegTableDeleteExpiredUserByEmail")
 
 	query := `
@@ -235,7 +239,7 @@ func (s Service) UsersRegTableDeleteExpiredUserByEmail(email string) error {
 			AND expires_at <= NOW()
 	`
 
-	_, err := s.db.Exec(query, email)
+	_, err := s.db.ExecContext(ctx, query, email)
 	if err != nil {
 		log.Println("Unable to delete user registration", err)
 		return fmt.Errorf("UsersRegTableDeleteExpiredUserByEmail - delete expired user registration:  %w", err)

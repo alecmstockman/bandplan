@@ -1,7 +1,6 @@
 package setlists
 
 import (
-	"bandplan/internal/database"
 	"bandplan/internal/helpers"
 	"bandplan/internal/images"
 	requestlog "bandplan/internal/logging"
@@ -9,6 +8,7 @@ import (
 	"bandplan/internal/notifications"
 	"bandplan/internal/realtime"
 	"context"
+	"database/sql"
 	"log"
 	"log/slog"
 	"strings"
@@ -17,13 +17,22 @@ import (
 )
 
 type Service struct {
+	store         *Store
 	notifications *notifications.Service
 	images        *images.Service
 	hub           *realtime.Hub
 }
 
-func NewService(notifications *notifications.Service, imageService *images.Service, hub *realtime.Hub) *Service {
-	return &Service{notifications: notifications, images: imageService, hub: hub}
+type Store struct {
+	db *sql.DB
+}
+
+func NewService(store *Store, notifications *notifications.Service, imageService *images.Service, hub *realtime.Hub) *Service {
+	return &Service{store: store, notifications: notifications, images: imageService, hub: hub}
+}
+
+func NewStore(db *sql.DB) *Store {
+	return &Store{db: db}
 }
 
 type CreateSetlistInput struct {
@@ -67,7 +76,7 @@ func (s Service) SetlistCreate(ctx context.Context, user models.User, band model
 		UpdatedBy:   user.UserID,
 	}
 
-	if err := database.SetlistsTableCreateSetlist(setlist); err != nil {
+	if err := s.store.createSetlist(ctx, setlist); err != nil {
 		log.Printf("   Unable to create setlist %v in setlists table: %v\n", title, err)
 		return models.Setlist{}, err
 	}

@@ -1,4 +1,4 @@
-package database
+package realtime
 
 import (
 	"testing"
@@ -13,12 +13,8 @@ func TestMessagesTableCreateMessageReturnsReplyPreview(t *testing.T) {
 		t.Fatalf("create database mock: %v", err)
 	}
 
-	originalDB := DB
-	DB = db
-	t.Cleanup(func() {
-		DB = originalDB
-		db.Close()
-	})
+	t.Cleanup(func() { db.Close() })
+	store := NewStore(db)
 
 	createdAt := time.Now()
 	mock.ExpectQuery(`WITH reply_target AS`).
@@ -54,7 +50,7 @@ func TestMessagesTableCreateMessageReturnsReplyPreview(t *testing.T) {
 			createdAt,
 		))
 
-	message, err := MessagesTableCreateMessage(
+	message, err := store.createMessage(
 		t.Context(),
 		"band-id",
 		"user-id",

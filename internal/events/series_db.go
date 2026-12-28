@@ -1,4 +1,4 @@
-package database
+package events
 
 import (
 	"bandplan/internal/models"
@@ -24,7 +24,7 @@ type eventSeriesOccurrence struct {
 	TodoListID   string
 }
 
-func EventsTableUpdateEventSeries(
+func (s Store) updateEventSeries(
 	ctx context.Context,
 	target models.Event,
 	original models.Event,
@@ -32,7 +32,7 @@ func EventsTableUpdateEventSeries(
 	inviteeIDs []string,
 	editAttendance bool,
 ) (models.Event, error) {
-	tx, err := DB.BeginTx(ctx, nil)
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return models.Event{}, fmt.Errorf("EventsTableUpdateEventSeries - begin: %w", err)
 	}
@@ -237,16 +237,16 @@ func EventsTableUpdateEventSeries(
 		if isNew {
 			event.ID = 0
 			event.UpdatedAt = time.Time{}
-			event, err = eventsTableCreateEvent(tx, event)
+			event, err = eventsTableCreateEvent(ctx, tx, event)
 			newEventIDs = append(newEventIDs, event.EventID)
 		} else {
-			event, err = eventsTableUpdateEvent(tx, event)
+			event, err = eventsTableUpdateEvent(ctx, tx, event)
 		}
 		if err != nil {
 			return models.Event{}, fmt.Errorf("EventsTableUpdateEventSeries - save occurrence: %w", err)
 		}
 		if isNew {
-			if err := createNewOccurrenceChecklists(tx, event, target.UpdatedBy); err != nil {
+			if err := createNewOccurrenceChecklists(ctx, tx, event, target.UpdatedBy); err != nil {
 				return models.Event{}, fmt.Errorf("create occurrence checklists: %w", err)
 			}
 		}
@@ -424,13 +424,13 @@ func calendarDayDifference(start, end time.Time) int {
 	return int(endUTC.Sub(startUTC).Hours() / 24)
 }
 
-func EventsTableEventImageInUse(ctx context.Context, imageID string) (bool, error) {
+func (s Store) eventImageInUse(ctx context.Context, imageID string) (bool, error) {
 	if imageID == "" {
 		return false, nil
 	}
 
 	var inUse bool
-	if err := DB.QueryRowContext(ctx, `
+	if err := s.db.QueryRowContext(ctx, `
 		SELECT EXISTS (
 			SELECT 1
 			FROM events

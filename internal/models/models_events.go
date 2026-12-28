@@ -65,15 +65,6 @@ const (
 	EventStatusCancelled EventStatus = "cancelled"
 )
 
-type EventsPageData struct {
-	CSRFToken      string
-	User           User
-	Band           Band
-	UpcomingEvents []Event
-	PastEvents     []Event
-	Notifications  []Notification
-}
-
 type EventEmailData struct {
 	Checklists []Checklist
 	User       User
@@ -90,34 +81,6 @@ type EventInviteEmailData struct {
 	Event     Event
 }
 
-type EventEmailShareData struct {
-	CSRFToken string
-	User      User
-	Band      Band
-	Members   []User
-	Event     Event
-}
-
-type EventPageData struct {
-	EventChecklists          []Checklist
-	SeriesChecklistTemplates []EventChecklistTemplate
-	CSRFToken                string
-	BackURL                  string
-	User                     User
-	Band                     Band
-	Event                    Event
-	Setlists                 []Setlist
-	TodoLists                []ToDoList
-	Checklists               []Checklist
-	Time                     time.Time
-	Notifications            []Notification
-	GoogleCalendarURL        string
-	Attendance               []EventAttendance
-	CurrentAttendance        *EventAttendance
-	ConfirmedCount           int
-	AttendanceCount          int
-}
-
 type EventChecklistTemplate struct {
 	AttachmentID string
 	TemplateID   string
@@ -125,49 +88,6 @@ type EventChecklistTemplate struct {
 	Name         string
 	StartsOn     *time.Time
 	EndsBefore   *time.Time
-}
-
-type EventCreatePageData struct {
-	CSRFToken     string
-	BackURL       string
-	User          User
-	Band          Band
-	Setlists      []Setlist
-	TodoLists     []ToDoList
-	Checklists    []Checklist
-	Notifications []Notification
-	Invitees      EventInviteFields
-}
-
-type EventEditPageData struct {
-	EventPageData
-	Invitees EventInviteFields
-}
-
-type EventNotesPageData struct {
-	CSRFToken string
-	CanEdit   bool
-	Editing   bool
-	Event     Event
-}
-
-type EventInviteFields struct {
-	BandName string
-	Members  []EventInvitee
-}
-
-type EventInvitee struct {
-	User
-	Selected bool
-}
-
-func (fields EventInviteFields) AllSelected() bool {
-	for _, member := range fields.Members {
-		if !member.Selected {
-			return false
-		}
-	}
-	return len(fields.Members) > 0
 }
 
 type EventAttendance struct {

@@ -32,6 +32,7 @@ type IncomingMessage struct {
 	Body             string   `json:"body"`
 	ReplyToMessageID string   `json:"reply_to_message_id"`
 	MentionedUserIDs []string `json:"mentioned_user_ids"`
+	MessageID        string   `json:"message_id"`
 }
 
 type OutgoingMessage struct {
@@ -164,6 +165,25 @@ func (c *Client) ReadPump(ctx context.Context) {
 			continue
 		}
 
+		if incoming.Type == "chat_read" {
+			if incoming.ChatID == "" || incoming.MessageID == "" {
+				continue
+			}
+
+			err = c.hub.store.updateLastRead(ctx, incoming.ChatID, incoming.MessageID, c.bandID, c.userID)
+			if err != nil {
+				slog.Error(
+					"unable to mark message as read",
+					"user_id", c.userID,
+					"band_id", c.bandID,
+					"message_id", incoming.MessageID,
+					"chat_id", incoming.ChatID,
+					"error", err,
+				)
+			}
+			continue
+		}
+
 		incoming.Body = strings.TrimSpace(incoming.Body)
 
 		if incoming.Type != "chat_message" {
@@ -192,7 +212,7 @@ func (c *Client) ReadPump(ctx context.Context) {
 			continue
 		}
 
-		isMember, err := database.ChatMembersTableUserIsMemberOfBand(
+		isMember, err := c.hub.store.isChatMember(
 			ctx,
 			incoming.ChatID,
 			c.bandID,
@@ -221,7 +241,7 @@ func (c *Client) ReadPump(ctx context.Context) {
 
 		messageID := uuid.New().String()
 
-		savedMessage, err := database.MessagesTableCreateMessage(
+		savedMessage, err := c.hub.store.createMessage(
 			ctx,
 			c.bandID,
 			c.userID,
@@ -335,7 +355,7 @@ func (c *Client) createChatNotifications(ctx context.Context, incoming IncomingM
 		return
 	}
 
-	members, err := database.ChatMembersTableGetMembersByChatID(ctx, incoming.ChatID)
+	members, err := database.ChatMembersTableGetMembersByChatID(ctx, c.hub.store.db, incoming.ChatID)
 	if err != nil {
 		slog.Error(
 			"unable to load chat members for notifications",
@@ -396,7 +416,7 @@ func (c *Client) createChatNotifications(ctx context.Context, incoming IncomingM
 		return
 	}
 
-	chat, err := database.ChatsTableGetChatByChatIDForMember(ctx, incoming.ChatID, c.bandID, c.userID)
+	chat, err := database.ChatsTableGetChatByChatIDForMember(ctx, c.hub.store.db, incoming.ChatID, c.bandID, c.userID)
 	if err != nil {
 		logger.Error("unable to load chat for mention notifications", "error", err)
 		return
@@ -421,7 +441,7 @@ func (c *Client) createChatNotifications(ctx context.Context, incoming IncomingM
 			CreatedBy:  c.userID,
 		}
 
-		createdFor, err := database.NotifTableCreateUserNotification(ctx, notification)
+		createdFor, err := database.NotifTableCreateUserNotification(ctx, c.hub.store.db, notification)
 		if err != nil {
 			slog.Error(
 				"unable to create chat mention notification",
@@ -519,7 +539,7 @@ func (c *Client) handlePushPresence(ctx context.Context, message []byte) {
 	}
 
 	if incoming.Endpoint != c.pushEndpoint {
-		owned, err := database.PushSubscriptionsTableBelongsToUser(ctx, c.userID, incoming.Endpoint)
+		owned, err := c.hub.notificationStore.PushSubscriptionBelongsToUser(ctx, c.userID, incoming.Endpoint)
 		if err != nil {
 			pushdiagnostics.Log("push presence ownership check failed",
 				"user_id", c.userID, "connection_id", c.connectionID,

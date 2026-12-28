@@ -2,7 +2,6 @@ package auth
 
 import (
 	"bandplan/internal/clients"
-	"bandplan/internal/database"
 	"bandplan/internal/helpers"
 	requestlog "bandplan/internal/logging"
 	"bandplan/internal/models"
@@ -32,10 +31,11 @@ type LoginLimiter interface {
 
 type Service struct {
 	loginEmailLimiter LoginLimiter
+	store             *Store
 }
 
-func NewService(loginEmailLimiter LoginLimiter) *Service {
-	return &Service{loginEmailLimiter: loginEmailLimiter}
+func NewService(loginEmailLimiter LoginLimiter, store *Store) *Service {
+	return &Service{loginEmailLimiter: loginEmailLimiter, store: store}
 }
 
 func (s Service) LoginValidation(ctx context.Context, email, password string) (models.Session, error) {
@@ -58,7 +58,7 @@ func (s Service) LoginValidation(ctx context.Context, email, password string) (m
 		return models.Session{}, ErrInvalidCredentials
 	}
 
-	user, err := database.UsersTableGetUserByEmail(normalizedEmail)
+	user, err := s.store.getUserByEmail(ctx, normalizedEmail)
 	if errors.Is(err, sql.ErrNoRows) {
 		_, err := runDummyArgon2Hash(password)
 		if err != nil {
@@ -79,7 +79,7 @@ func (s Service) LoginValidation(ctx context.Context, email, password string) (m
 		return models.Session{}, ErrInvalidCredentials
 	}
 
-	verified, err := database.UsersTableCheckEmailVerification(user.UserID)
+	verified, err := s.store.checkEmailVerification(ctx, user.UserID)
 	if err != nil {
 		return models.Session{}, err
 	}
@@ -105,7 +105,7 @@ func (s Service) LoginValidation(ctx context.Context, email, password string) (m
 		TokenHash: tokenHash,
 	}
 
-	session, err := database.SessionsTableCreateSession(params)
+	session, err := s.store.createSession(ctx, params)
 	if err != nil {
 		return models.Session{}, fmt.Errorf("unable to create session: %w", err)
 	}
@@ -131,12 +131,12 @@ func (s Service) PasswordResetSendEmail(ctx context.Context, email string) error
 		return ErrLoginRateLimited
 	}
 
-	user, err := database.UsersTableGetUserByEmail(normalizedEmail)
+	user, err := s.store.getUserByEmail(ctx, normalizedEmail)
 	if err != nil {
 		return fmt.Errorf("Unable to get user: %w", err)
 	}
 
-	verified, err := database.UsersTableCheckEmailVerification(user.UserID)
+	verified, err := s.store.checkEmailVerification(ctx, user.UserID)
 	if err != nil {
 		return err
 	}
@@ -153,7 +153,7 @@ func (s Service) PasswordResetSendEmail(ctx context.Context, email string) error
 
 	expiration := time.Now().Add(30 * time.Minute)
 
-	err = database.PasswordResetTokensTableCreateToken(ctx, user.UserID, tokenHash, expiration)
+	err = s.store.createPasswordResetToken(ctx, user.UserID, tokenHash, expiration)
 	if err != nil {
 		return err
 	}
@@ -198,13 +198,7 @@ func (s Service) PasswordReset(ctx context.Context, token, password string) erro
 		return errors.New("unable to hash password")
 	}
 
-	_, err = database.PasswordResetTokenTableValidateCodeReturnUserID(ctx, tokenHash, passwordHash)
-	if err != nil {
-		return err
-	}
-
-	return nil
-
+	return s.store.resetPassword(ctx, tokenHash, passwordHash)
 }
 
 func (s Service) PasswordUpdate(ctx context.Context, userID, password string) error {
@@ -221,7 +215,7 @@ func (s Service) PasswordUpdate(ctx context.Context, userID, password string) er
 		return fmt.Errorf("hash password: %w", err)
 	}
 
-	if err := database.UsersTableUpdatePassword(ctx, userID, passwordHash); err != nil {
+	if err := s.store.updatePassword(ctx, userID, passwordHash); err != nil {
 		return fmt.Errorf("update password: %w", err)
 	}
 

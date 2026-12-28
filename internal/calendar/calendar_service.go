@@ -15,9 +15,9 @@ var (
 	errLoadCalendarTodoLists = errors.New("unable to load calendar todo lists")
 )
 
-func loadCalendarPage(ctx context.Context, bandID, userID string) (models.MenuPageData, error) {
+func (s *Service) loadCalendarPage(ctx context.Context, bandID, userID string) (models.MenuPageData, error) {
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(ctx, bandID, userID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(ctx, s.store.db, bandID, userID)
 	if err != nil {
 		return models.MenuPageData{}, err
 	}
@@ -31,17 +31,17 @@ func loadCalendarPage(ctx context.Context, bandID, userID string) (models.MenuPa
 
 func (s *Service) loadCalendarEvents(ctx context.Context, bandID, userID string) ([]CalendarEvent, error) {
 
-	events, err := s.EventsTableGetAllCalendarEventsByBandIDAndUserID(bandID, userID)
+	events, err := s.store.EventsTableGetAllCalendarEventsByBandIDAndUserID(ctx, bandID, userID)
 	if err != nil {
 		return nil, fmt.Errorf("unable to load calendar events: %w", err)
 	}
 
-	tasks, err := database.TodoItemsTableGetItemsByDueDate(bandID, userID)
+	tasks, err := s.store.todoItemsByDueDate(ctx, bandID, userID)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", errLoadCalendarTasks, err)
 	}
 
-	lists, err := database.TodoListsTableGetListSummariesByDueDate(ctx, bandID, userID)
+	lists, err := s.store.todoListsByDueDate(ctx, bandID, userID)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", errLoadCalendarTodoLists, err)
 	}

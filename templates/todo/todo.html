@@ -28,69 +28,27 @@
         </button>
       </header>
 
-      <header class="setlists-header todo-list-header">
-        <div class="setlists-header-left"></div>
-
-        <div 
-          class="setlists-header-center">
-          <span 
-            id="todo-header-name">
-            {{ .List.Name }}
-          </span>
+      <header class="todo-list-header">
+        <h1 id="todo-header-name" title="{{ .List.Name }}">{{ .List.Name }}</h1>
+        <div class="todo-list-summary">
+          <p>{{ if .List.BandID }}Band{{ else }}Personal{{ end }} - {{ .List.IncompleteCount }} Active {{ if eq .List.IncompleteCount 1 }}Item{{ else }}Items{{ end }}</p>
+          <button
+            class="page-add-button"
+            id="todo-create-item-button"
+            type="button"
+            aria-label="Add task"
+            aria-haspopup="dialog"
+            aria-controls="todo-create-item-box" {{ if and .List.BandID (not .User.Permissions.CreateTodos) }}disabled{{ end }}>
+            {{ template "svg_setlists_add" . }}
+          </button>
         </div>
-
-        <button
-          class="setlists-add-setlist bp-button"
-          id="todo-create-item-button" {{ if and .List.BandID (not .User.Permissions.CreateTodos) }}disabled{{ end }}>
-          {{ template "svg_setlists_add" . }} Item
-        </button>
-
       </header>
 
-      <section id="todo-list-items-status">
-
-        {{ if eq .View "todo-all" }}
-          <a id="todo-list-all-button" 
-            class="button active"
-            href="/todo/all?todo-id={{ .List.ToDoListID }}">
-            All
-          </a>
-        {{ else }}
-          <a id="todo-list-all-button" 
-            class="button"
-            href="/todo/all?todo-id={{ .List.ToDoListID }}">
-            All
-          </a>
-        {{ end }}
-
-        {{ if eq .View "todo-active" }}
-          <a id="todo-list-active-button" 
-            class="button active" 
-            href="/todo/active?todo-id={{ .List.ToDoListID }}">
-            Active
-          </a>
-        {{ else }}
-          <a id="todo-list-active-button" 
-            class="button" 
-            href="/todo/active?todo-id={{ .List.ToDoListID }}">
-            Active
-          </a>
-        {{ end }}
-
-        {{ if eq .View "todo-completed" }}
-          <a id="todo-list-completed-button" 
-            class="button active"
-            href="/todo/completed?todo-id={{ .List.ToDoListID }}">
-            Completed
-          </a>
-        {{ else }}
-          <a id="todo-list-completed-button" 
-            class="button"
-            href="/todo/completed?todo-id={{ .List.ToDoListID }}">
-            Completed
-          </a>
-        {{ end }}
-      </section>
+      <nav id="todo-list-items-status" aria-label="Task status">
+        <a id="todo-list-all-button" href="/todo/all?todo-id={{ .List.ToDoListID }}"{{ if eq .View "todo-all" }} aria-current="page"{{ end }}>All</a>
+        <a id="todo-list-active-button" href="/todo/active?todo-id={{ .List.ToDoListID }}"{{ if eq .View "todo-active" }} aria-current="page"{{ end }}>Active</a>
+        <a id="todo-list-completed-button" href="/todo/completed?todo-id={{ .List.ToDoListID }}"{{ if eq .View "todo-completed" }} aria-current="page"{{ end }}>Completed</a>
+      </nav>
 
       <div class="todo-list-box">
 
@@ -203,6 +161,9 @@
         data-todo-id="{{ .List.ToDoListID }}">
         <span aria-live="polite">Copy Link</span>
       </button>
+      <button class="song-popup-item bp-button" type="button" data-page-help aria-haspopup="dialog" aria-controls="todo-list-help-dialog">
+        Help
+      </button>
       {{ if not (or .List.IsPrimaryUser .List.IsPrimaryBand) }}
         <div class="popup-menu-divider"></div>
         <form action="/todo/delete" method="post">
@@ -214,6 +175,8 @@
         </form>
       {{ end }}
     </dialog>
+
+    {{ template "todo_list_help_dialog" }}
 
     <dialog id="todo-item-options-menu" class="options-dialog" aria-label="Task options">
       <form
@@ -813,35 +776,6 @@
       if (new URLSearchParams(window.location.search).get("add-task") === "1") {
         todoCreateBox.showModal();
       }
-
-      const allButton = document.getElementById("todo-list-all-button");
-      const activeButton = document.getElementById("todo-list-active-button");
-      const completedButton = document.getElementById("todo-list-completed-button");
-
-      function removeButtonColor() {
-        console.log("removeButtonColor")
-        allButton.classList.remove("bg-color-primary");
-        activeButton.classList.remove("bg-color-primary");
-        completedButton.classList.remove("bg-color-primary");
-      }
-
-      allButton.addEventListener("click", () => {
-        console.log("allButton")
-        removeButtonColor()
-        allButton.classList.add("bg-color-primary");
-      });
-
-      activeButton.addEventListener("click", () => {
-        console.log("activeButton")
-        removeButtonColor()
-        activeButton.classList.add("bg-color-primary");
-      });
-
-      completedButton.addEventListener("click", () => {
-        console.log("completedButton")
-        removeButtonColor()
-        completedButton.classList.add("bg-color-primary");
-      });
 
     </script>
 
