@@ -35,7 +35,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		backURL = "/"
 	}
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), band.BandID, user.UserID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",
@@ -46,7 +46,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	subscriptions, err := database.PushSubscriptionsTableListPushSubscriptions(r.Context(), user.UserID)
+	subscriptions, err := h.service.store.listPushSubscriptions(r.Context(), user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load subscriptions on notification page",
@@ -146,7 +146,7 @@ func (h *Handler) MarkAllRead(w http.ResponseWriter, r *http.Request) {
 	user := authCtx.User
 	band := authCtx.CurrentBand
 
-	err = database.NotifTableMarkAllAsRead(r.Context(), band.BandID, user.UserID)
+	err = h.service.store.markAllAsRead(r.Context(), band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to mark notifications as read",

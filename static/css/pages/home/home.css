@@ -58,7 +58,7 @@
 .home-box-header-row {
     display: flex;
     align-items: center;
-    width: 100%; 
+    width: 100%;
     padding-left: 4px;
     padding-bottom: 6px;
     margin-bottom: 4px;
@@ -380,15 +380,30 @@
 }
 
 .home-message-card-time {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+
     margin: 0;
     padding: 0px 8px 0px;
 
     font-size: 14px;
     font-weight: 400;
+    text-align: right;
 
     color: var(--text-muted);
 }
 
+.home-message-card-unread-dot {
+    width: 8px;
+    height: 8px;
+
+    margin-top: 4px;
+    margin-right: 12px;
+    border-radius: 50%;
+    background-color: var(--color-primary);
+}
 
 .home-todo-item-card {
     display: grid;
@@ -460,16 +475,16 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    
+
     min-width: 44px;
     min-height: 44px;
-    
+
     padding: 16px;
-    
+
     background: #34383D;
     border-radius: 12px;
     aspect-ratio: 1;
-    
+
 }
 
 .home-bottom-button svg {

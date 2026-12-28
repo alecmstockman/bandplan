@@ -2,7 +2,6 @@ package home
 
 import (
 	"bandplan/internal/auth"
-	"bandplan/internal/database"
 	"bandplan/internal/models"
 	"context"
 	"html/template"
@@ -21,12 +20,7 @@ func TestPageRendersNotifications(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	originalDB := database.DB
-	database.DB = db
-	t.Cleanup(func() {
-		database.DB = originalDB
-		db.Close()
-	})
+	t.Cleanup(func() { db.Close() })
 
 	mock.MatchExpectationsInOrder(false)
 
@@ -89,7 +83,7 @@ func TestPageRendersNotifications(t *testing.T) {
 	tmpl := template.Must(template.New("index.html").Parse(
 		`{{range .Notifications}}<p>{{.Body}}</p>{{end}}`,
 	))
-	handler := NewHandler(tmpl, NewService())
+	handler := NewHandler(tmpl, NewService(NewStore(db)))
 
 	request := httptest.NewRequest(
 		http.MethodGet, "/home", nil,
@@ -128,12 +122,7 @@ func TestPageReturnsErrorWhenRequestCanceled(t *testing.T) {
 		t.Fatalf("create database mock: %v", err)
 	}
 
-	originalDB := database.DB
-	database.DB = db
-	t.Cleanup(func() {
-		database.DB = originalDB
-		db.Close()
-	})
+	t.Cleanup(func() { db.Close() })
 
 	request := httptest.NewRequest(http.MethodGet, "/home", nil)
 	ctx := auth.WithContext(request.Context(), auth.Context{
@@ -144,7 +133,7 @@ func TestPageReturnsErrorWhenRequestCanceled(t *testing.T) {
 	cancel()
 	request = request.WithContext(ctx)
 
-	handler := NewHandler(nil, NewService())
+	handler := NewHandler(nil, NewService(NewStore(db)))
 	recorder := httptest.NewRecorder()
 	handler.Page(recorder, request)
 

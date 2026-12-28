@@ -7,7 +7,7 @@
     letter-spacing: -0.5px;
     margin-bottom: 1px;
 
-    background-color: #111;
+    background-color: var(--bg-page);
     color: var(--text-primary);
 }
 
@@ -273,7 +273,7 @@
     align-items: center;
 
     padding: 8px 16px 32px;
-    background-color: rgba(0, 0, 0, 1);
+    background-color: var(--bg-page);
     gap: 8px;
 
     overflow-y: auto;

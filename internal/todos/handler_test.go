@@ -52,7 +52,7 @@ func TestPersonalTodoItemsInheritOwner(t *testing.T) {
 		t.Fatalf("accepted band assignments on personal list: %v", ids)
 	}
 	items := []models.ToDoItem{{}, {AssigneeIDs: map[string]bool{"other": true}}}
-	if err := loadToDoItemAssignees(t.Context(), list, "band", items, nil); err != nil {
+	if err := (Service{}).loadToDoItemAssignees(t.Context(), list, "band", items, nil); err != nil {
 		t.Fatal(err)
 	}
 	for _, item := range items {

@@ -1,7 +1,6 @@
 package auth
 
 import (
-	"bandplan/internal/database"
 	"bandplan/internal/tokens"
 	"net/http"
 	"net/http/httptest"
@@ -17,12 +16,8 @@ func TestAuthenticatedUserAndBandSetsMissingSessionBand(t *testing.T) {
 		t.Fatalf("create database mock: %v", err)
 	}
 
-	originalDB := database.DB
-	database.DB = db
-	t.Cleanup(func() {
-		database.DB = originalDB
-		db.Close()
-	})
+	defer db.Close()
+	service := NewService(nil, NewStore(db))
 
 	const (
 		token  = "session-token"
@@ -49,7 +44,7 @@ func TestAuthenticatedUserAndBandSetsMissingSessionBand(t *testing.T) {
 	request := httptest.NewRequest("GET", "/", nil)
 	request.AddCookie(&http.Cookie{Name: "session_token", Value: token})
 
-	user, band, err := AuthenticatedUserAndBand(request)
+	user, band, err := service.AuthenticatedUserAndBand(request)
 	if err != nil {
 		t.Fatalf("authenticate user: %v", err)
 	}

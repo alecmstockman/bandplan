@@ -8,10 +8,7 @@ import (
 	"fmt"
 )
 
-var (
-	ErrAccessCodeExpired = errors.New("access code expired")
-	ErrBandAlreadyJoined = errors.New("user is already a member of this band")
-)
+var ErrAccessCodeExpired = errors.New("access code expired")
 
 const InsertBandMemberWithFullPermissions = `
 	INSERT INTO band_members (
@@ -44,91 +41,7 @@ const InsertBandMemberWithFullPermissions = `
 	)
 `
 
-func BandMembersJoinWithAccessCode(ctx context.Context, userID, sessionToken, accessCodeHash string) (string, error) {
-	tx, err := DB.BeginTx(ctx, nil)
-	if err != nil {
-		return "", fmt.Errorf("BandMembersJoinWithAccessCode - begin transaction:  %w", err)
-	}
-	defer tx.Rollback()
-
-	var bandID string
-	err = tx.QueryRowContext(ctx, `
-		DELETE FROM access_codes
-		WHERE code_hash = $1
-			AND expires_at > NOW()
-		RETURNING band_id
-	`, accessCodeHash).Scan(&bandID)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", ErrAccessCodeExpired
-	}
-	if err != nil {
-		return "", fmt.Errorf("BandMembersJoinWithAccessCode - consume access code:  %w", err)
-	}
-
-	result, err := tx.ExecContext(ctx, `
-		INSERT INTO band_members (band_id, user_id)
-		VALUES ($1, $2)
-		ON CONFLICT (band_id, user_id) DO NOTHING
-	`, bandID, userID)
-	if err != nil {
-		return "", fmt.Errorf("BandMembersJoinWithAccessCode - insert band member:  %w", err)
-	}
-
-	affected, err := result.RowsAffected()
-	if err != nil {
-		return "", fmt.Errorf("BandMembersJoinWithAccessCode - count inserted band members:  %w", err)
-	}
-	if affected == 0 {
-		return "", ErrBandAlreadyJoined
-	}
-
-	var chatID string
-	err = tx.QueryRowContext(ctx, `
-		SELECT chat_id
-		FROM chats
-		WHERE band_id = $1
-			AND is_primary = TRUE
-	`, bandID).Scan(&chatID)
-	if err != nil {
-		return "", fmt.Errorf("BandMembersJoinWithAccessCode - get primary chat:  %w", err)
-	}
-
-	_, err = tx.ExecContext(ctx, `
-		INSERT INTO chat_members (chat_id, user_id)
-		VALUES ($1, $2)
-		ON CONFLICT (chat_id, user_id) DO NOTHING
-	`, chatID, userID)
-	if err != nil {
-		return "", fmt.Errorf("BandMembersJoinWithAccessCode - insert primary chat member:  %w", err)
-	}
-
-	result, err = tx.ExecContext(ctx, `
-		UPDATE sessions
-		SET band_id = $1
-		WHERE token = $2
-			AND user_id = $3
-			AND expires_at > NOW()
-	`, bandID, sessionToken, userID)
-	if err != nil {
-		return "", fmt.Errorf("BandMembersJoinWithAccessCode - update current band:  %w", err)
-	}
-
-	affected, err = result.RowsAffected()
-	if err != nil {
-		return "", fmt.Errorf("BandMembersJoinWithAccessCode - count updated sessions:  %w", err)
-	}
-	if affected != 1 {
-		return "", errors.New("active session not found")
-	}
-
-	if err = tx.Commit(); err != nil {
-		return "", fmt.Errorf("BandMembersJoinWithAccessCode - commit transaction:  %w", err)
-	}
-
-	return bandID, nil
-}
-
-func BandMembersGetMembersByBandID(bandID string) ([]models.User, error) {
+func BandMembersGetMembersByBandID(ctx context.Context, db *sql.DB, bandID string) ([]models.User, error) {
 
 	query := `
 	SELECT
@@ -153,7 +66,7 @@ func BandMembersGetMembersByBandID(bandID string) ([]models.User, error) {
 		WHERE b.band_id = $1
 	`
 
-	rows, err := DB.Query(query, bandID)
+	rows, err := db.QueryContext(ctx, query, bandID)
 	if err != nil {
 		return nil, fmt.Errorf("BandMembersGetMembersByBandID - query band members:  %w", err)
 	}
@@ -193,7 +106,7 @@ func BandMembersGetMembersByBandID(bandID string) ([]models.User, error) {
 	return users, nil
 }
 
-func BandMembersGetMemberNameAndID(bandID, userID string) ([]models.User, error) {
+func BandMembersGetMemberNameAndID(ctx context.Context, db *sql.DB, bandID, userID string) ([]models.User, error) {
 	query := `
 		SELECT
 			u.user_id,
@@ -211,7 +124,7 @@ func BandMembersGetMemberNameAndID(bandID, userID string) ([]models.User, error)
 		ORDER BY u.display_name
 	`
 
-	rows, err := DB.Query(query, bandID, userID)
+	rows, err := db.QueryContext(ctx, query, bandID, userID)
 	if err != nil {
 		return nil, fmt.Errorf("BandMembersGetMemberNameAndID - query band member names and ids:  %w", err)
 	}
@@ -233,7 +146,7 @@ func BandMembersGetMemberNameAndID(bandID, userID string) ([]models.User, error)
 	return members, nil
 }
 
-func BandMembersTableGetMemberByID(bandID, userID string) (models.UserPermissions, error) {
+func BandMembersTableGetMemberByID(ctx context.Context, db *sql.DB, bandID, userID string) (models.UserPermissions, error) {
 	query := `
 		SELECT
 			bm.id,
@@ -270,7 +183,7 @@ func BandMembersTableGetMemberByID(bandID, userID string) (models.UserPermission
 	`
 
 	var member models.UserPermissions
-	err := DB.QueryRow(query, userID, bandID).Scan(
+	err := db.QueryRowContext(ctx, query, userID, bandID).Scan(
 		&member.ID,
 		&member.UserID,
 		&member.BandID,
@@ -303,105 +216,4 @@ func BandMembersTableGetMemberByID(bandID, userID string) (models.UserPermission
 	}
 
 	return member, nil
-}
-
-func BandMembersTableUpdatePermissions(member models.UserPermissions, updatedBy string) error {
-	result, err := DB.Exec(`
-		UPDATE band_members
-		SET
-			is_admin = $1,
-			edit_band = $2,
-			manage_members = $3,
-			create_songs = $4,
-			edit_songs = $5,
-			delete_songs = $6,
-			create_setlists = $7,
-			edit_setlists = $8,
-			delete_setlists = $9,
-			create_events = $10,
-			edit_events = $11,
-			delete_events = $12,
-			create_todos = $13,
-			edit_todos = $14,
-			delete_todos = $15,
-			updated_by = $16,
-			updated_at = CURRENT_TIMESTAMP
-		WHERE user_id = $17
-			AND band_id = $18
-	`,
-		member.IsAdmin,
-		member.EditBand,
-		member.ManageMembers,
-		member.CreateSongs,
-		member.EditSongs,
-		member.DeleteSongs,
-		member.CreateSetlists,
-		member.EditSetlists,
-		member.DeleteSetlists,
-		member.CreateEvents,
-		member.EditEvents,
-		member.DeleteEvents,
-		member.CreateTodos,
-		member.EditTodos,
-		member.DeleteTodos,
-		updatedBy,
-		member.UserID,
-		member.BandID,
-	)
-	if err != nil {
-		return fmt.Errorf("BandMembersTableUpdatePermissions - update permissions: %w", err)
-	}
-
-	rowsAffected, err := result.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("BandMembersTableUpdatePermissions - count updated members: %w", err)
-	}
-	if rowsAffected != 1 {
-		return sql.ErrNoRows
-	}
-
-	return nil
-}
-
-func BandMembersTableRemoveMemberByID(ctx context.Context, memberID, bandID string) error {
-
-	tx, err := DB.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("BandMembersTableRemoveMemberByID - begin transaction: %w", err)
-	}
-	defer tx.Rollback()
-
-	_, err = tx.ExecContext(ctx, `
-		DELETE FROM chat_members cm
-		USING chats c
-		WHERE cm.chat_id = c.chat_id
-			AND cm.user_id = $1
-			AND c.band_id = $2
-	`, memberID, bandID)
-	if err != nil {
-		return fmt.Errorf("BandMembersTableRemoveMemberByID - remove chat memberships: %w", err)
-	}
-
-	result, err := tx.ExecContext(ctx, `
-		DELETE FROM band_members
-		WHERE user_id = $1
-			AND band_id = $2
-	`, memberID, bandID)
-	if err != nil {
-		return fmt.Errorf("BandMembersTableRemoveMemberByID - remove band member: %w", err)
-	}
-
-	rowsAffected, err := result.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("BandMembersTableRemoveMemberByID - confirm member removal: %w", err)
-	}
-	if rowsAffected != 1 {
-		return sql.ErrNoRows
-	}
-
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("BandMembersTableRemoveMemberByID - commit transaction: %w", err)
-	}
-
-	return nil
 }

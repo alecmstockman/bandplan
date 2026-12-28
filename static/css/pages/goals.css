@@ -109,7 +109,7 @@
     height: 56px;
     flex-shrink: 0;
 
-    background-color: #000000;
+    background-color: var(--bg-page);
 }
 
 .setlists-search-left {
@@ -619,7 +619,7 @@
     font-weight: 600;
     letter-spacing: -0.5px;
 
-    background-color: #111;
+    background-color: var(--bg-page);
     color: var(--text-primary);
 }
 

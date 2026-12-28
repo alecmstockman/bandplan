@@ -224,7 +224,7 @@ button:disabled {
     align-items: center;
 
     padding: 8px 16px 32px;
-    background-color: rgba(0, 0, 0, 1);
+    background-color: var(--bg-page);
     gap: 8px;
 
     overflow-y: auto;

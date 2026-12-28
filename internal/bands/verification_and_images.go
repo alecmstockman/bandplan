@@ -2,7 +2,6 @@ package bands
 
 import (
 	"bandplan/internal/auth"
-	"bandplan/internal/database"
 	"bandplan/internal/images"
 	requestlog "bandplan/internal/logging"
 	"bandplan/internal/models"
@@ -27,7 +26,7 @@ func (h *Handler) EmailVerificationSent(w http.ResponseWriter, r *http.Request) 
 	}
 
 	bandID := strings.TrimSpace(r.URL.Query().Get("band-id"))
-	band, err := database.BandsTableGetBandByBandIDAndUserID(bandID, authCtx.User.UserID)
+	band, err := h.service.store.getBandByBandIDAndUserID(r.Context(), bandID, authCtx.User.UserID)
 	if errors.Is(err, sql.ErrNoRows) {
 		http.NotFound(w, r)
 		return
@@ -36,7 +35,7 @@ func (h *Handler) EmailVerificationSent(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "Unable to load band", http.StatusInternalServerError)
 		return
 	}
-	member, err := database.BandMembersTableGetMemberByID(band.BandID, authCtx.User.UserID)
+	member, err := h.service.store.getMemberByID(r.Context(), band.BandID, authCtx.User.UserID)
 	if err != nil {
 		http.Error(w, "Unable to verify band access", http.StatusInternalServerError)
 		return
@@ -71,7 +70,7 @@ func (h *Handler) EmailVerificationResend(w http.ResponseWriter, r *http.Request
 		return
 	}
 	bandID := strings.TrimSpace(r.FormValue("band-id"))
-	band, err := database.BandsTableGetBandByBandIDAndUserID(bandID, authCtx.User.UserID)
+	band, err := h.service.store.getBandByBandIDAndUserID(r.Context(), bandID, authCtx.User.UserID)
 	if errors.Is(err, sql.ErrNoRows) {
 		http.NotFound(w, r)
 		return
@@ -80,7 +79,7 @@ func (h *Handler) EmailVerificationResend(w http.ResponseWriter, r *http.Request
 		http.Error(w, "Unable to load band", http.StatusInternalServerError)
 		return
 	}
-	member, err := database.BandMembersTableGetMemberByID(band.BandID, authCtx.User.UserID)
+	member, err := h.service.store.getMemberByID(r.Context(), band.BandID, authCtx.User.UserID)
 	if err != nil {
 		http.Error(w, "Unable to verify band access", http.StatusInternalServerError)
 		return
@@ -126,7 +125,7 @@ func (h *Handler) EmailVerification(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	bandID, err := database.BandEmailVerificationTableValidateCode(r.Context(), tokens.HashRegistrationCode(token))
+	bandID, err := h.service.store.redeemVerificationCode(r.Context(), tokens.HashRegistrationCode(token))
 	if err != nil {
 		slog.Error(
 			"unable to validate band email verification token", "request_id",
@@ -178,7 +177,7 @@ func (h *Handler) ImageAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	band, err := database.BandsTableGetBandByBandIDAndUserID(bandID, authCtx.User.UserID)
+	band, err := h.service.store.getBandByBandIDAndUserID(r.Context(), bandID, authCtx.User.UserID)
 	if errors.Is(err, sql.ErrNoRows) {
 		http.NotFound(w, r)
 		return
@@ -195,7 +194,7 @@ func (h *Handler) ImageAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	member, err := database.BandMembersTableGetMemberByID(band.BandID, authCtx.User.UserID)
+	member, err := h.service.store.getMemberByID(r.Context(), band.BandID, authCtx.User.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load band admin status",
@@ -236,7 +235,7 @@ func (h *Handler) ImageAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := database.BandsTableUpdateProfileImage(band.BandID, imageID, browserPath); err != nil {
+	if err := h.service.store.updateProfileImage(r.Context(), band.BandID, imageID, browserPath); err != nil {
 		slog.Error(
 			"unable to update band profile image",
 			"request_id", requestlog.GetRequestID(r.Context()),

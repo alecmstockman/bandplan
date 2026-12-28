@@ -1,7 +1,6 @@
 package auth
 
 import (
-	"bandplan/internal/database"
 	"bandplan/internal/models"
 	"bandplan/internal/tokens"
 	"crypto/rand"
@@ -21,7 +20,7 @@ import (
 
 var ErrNoBand = errors.New("authenticated user has no band")
 
-func AuthenticatedUserAndBand(r *http.Request) (models.User, models.Band, error) {
+func (s *Service) AuthenticatedUserAndBand(r *http.Request) (models.User, models.Band, error) {
 
 	bandID := strings.TrimSpace(r.URL.Query().Get("band-id"))
 
@@ -31,11 +30,12 @@ func AuthenticatedUserAndBand(r *http.Request) (models.User, models.Band, error)
 	}
 
 	tokenHash := tokens.HashSessionToken(cookie.Value)
+	ctx := r.Context()
 
-	user, band, err := database.SessionsTableGetUserAndBandByToken(r.Context(), tokenHash)
+	user, band, err := s.store.getUserAndBandBySessionToken(ctx, tokenHash)
 	if err == nil {
 		if time.Since(user.LastActiveAt) >= 30*time.Minute {
-			if err := database.UsersTableTouchLastActive(r.Context(), user.UserID); err != nil {
+			if err := s.store.touchLastActive(ctx, user.UserID); err != nil {
 				slog.Warn(
 					"unable to update user activity",
 					"user_id", user.UserID,
@@ -45,7 +45,7 @@ func AuthenticatedUserAndBand(r *http.Request) (models.User, models.Band, error)
 		}
 
 		if band.BandID != bandID && bandID != "" {
-			updated, newBand, newUser, err := database.SessionsTableSetCurrentBandReturnBand(r.Context(), tokenHash, user, bandID)
+			updated, newBand, newUser, err := s.store.setCurrentBandAndLoadUserAndBand(ctx, tokenHash, user, bandID)
 			if err != nil {
 				return models.User{}, models.Band{}, fmt.Errorf("HelperGetAuthenticatedUserAndBand - band ID mismatch: %w", err)
 			}
@@ -63,7 +63,7 @@ func AuthenticatedUserAndBand(r *http.Request) (models.User, models.Band, error)
 	}
 
 	if bandID != "" {
-		updated, band, user, err := database.SessionsTableSetCurrentBandReturnBand(r.Context(), tokenHash, user, bandID)
+		updated, band, user, err := s.store.setCurrentBandAndLoadUserAndBand(ctx, tokenHash, user, bandID)
 		if err != nil {
 			return models.User{}, models.Band{}, fmt.Errorf("HelperGetAuthenticatedUserAndBand - set requested band: %w", err)
 		}
@@ -73,7 +73,7 @@ func AuthenticatedUserAndBand(r *http.Request) (models.User, models.Band, error)
 		return user, band, nil
 	}
 
-	band, err = database.BandsTableGetBandByUserID(user.UserID)
+	band, err = s.store.getDefaultBand(ctx, user.UserID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return user, models.Band{}, ErrNoBand
@@ -81,7 +81,7 @@ func AuthenticatedUserAndBand(r *http.Request) (models.User, models.Band, error)
 		return models.User{}, models.Band{}, err
 	}
 
-	updated, err := database.SessionsTableSetCurrentBand(tokenHash, band.BandID, user.UserID)
+	updated, err := s.store.setCurrentBand(ctx, tokenHash, band.BandID, user.UserID)
 	if err != nil {
 		return models.User{}, models.Band{}, err
 	}
@@ -89,7 +89,7 @@ func AuthenticatedUserAndBand(r *http.Request) (models.User, models.Band, error)
 		return models.User{}, models.Band{}, errors.New("unable to set current band for active session")
 	}
 
-	user, band, err = database.SessionsTableGetUserAndBandByToken(r.Context(), tokenHash)
+	user, band, err = s.store.getUserAndBandBySessionToken(ctx, tokenHash)
 	if err != nil {
 		log.Println("   Unable to get user and band after setting current band: ", err)
 		return models.User{}, models.Band{}, err

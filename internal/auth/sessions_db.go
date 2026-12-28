@@ -1,4 +1,4 @@
-package database
+package auth
 
 import (
 	"bandplan/internal/models"
@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-func SessionsTableCreateSession(c models.CreateSessionParams) (models.Session, error) {
+func (s *Store) createSession(ctx context.Context, c models.CreateSessionParams) (models.Session, error) {
 
 	expires := time.Now().Add(30 * 24 * time.Hour)
 
@@ -28,7 +28,7 @@ func SessionsTableCreateSession(c models.CreateSessionParams) (models.Session, e
 
 	var session models.Session
 
-	err := DB.QueryRow(
+	err := s.db.QueryRowContext(ctx,
 		query,
 		c.UserID,
 		c.BandID,
@@ -50,7 +50,7 @@ func SessionsTableCreateSession(c models.CreateSessionParams) (models.Session, e
 	return session, nil
 }
 
-func SessionsTableGetUserByToken(token string) (models.User, error) {
+func (s *Store) getUserBySessionToken(ctx context.Context, token string) (models.User, error) {
 
 	var user models.User
 
@@ -96,7 +96,7 @@ func SessionsTableGetUserByToken(token string) (models.User, error) {
 	WHERE token = $1 
 		AND s.expires_at > NOW()
 	`
-	err := DB.QueryRow(
+	err := s.db.QueryRowContext(ctx,
 		query, token,
 	).Scan(
 		&user.ID,
@@ -139,7 +139,7 @@ func SessionsTableGetUserByToken(token string) (models.User, error) {
 	return user, nil
 }
 
-func SessionsTableGetUserAndBandByToken(ctx context.Context, token string) (models.User, models.Band, error) {
+func (s *Store) getUserAndBandBySessionToken(ctx context.Context, token string) (models.User, models.Band, error) {
 	var user models.User
 	var bandID sql.NullString
 	var bandDatabaseID sql.NullInt64
@@ -228,7 +228,7 @@ func SessionsTableGetUserAndBandByToken(ctx context.Context, token string) (mode
 		
 	`
 
-	err := DB.QueryRowContext(ctx, query, token).Scan(
+	err := s.db.QueryRowContext(ctx, query, token).Scan(
 		&user.ID,
 		&user.UserID,
 		&user.Name,
@@ -305,7 +305,7 @@ func SessionsTableGetUserAndBandByToken(ctx context.Context, token string) (mode
 	return user, band, nil
 }
 
-func SessionsTableSetCurrentBand(token, bandID, userID string) (bool, error) {
+func (s *Store) setCurrentBand(ctx context.Context, token, bandID, userID string) (bool, error) {
 	query := `
 	UPDATE sessions
 	SET band_id = $1
@@ -320,7 +320,7 @@ func SessionsTableSetCurrentBand(token, bandID, userID string) (bool, error) {
 		)
 	`
 
-	result, err := DB.Exec(query, bandID, token, userID)
+	result, err := s.db.ExecContext(ctx, query, bandID, token, userID)
 	if err != nil {
 		return false, fmt.Errorf("SessionsTableSetCurrentBand - set current band:  %w", err)
 	}
@@ -333,7 +333,7 @@ func SessionsTableSetCurrentBand(token, bandID, userID string) (bool, error) {
 	return affected == 1, nil
 }
 
-func SessionsTableSetCurrentBandReturnBand(ctx context.Context, token string, user models.User, bandID string) (bool, models.Band, models.User, error) {
+func (s *Store) setCurrentBandAndLoadUserAndBand(ctx context.Context, token string, user models.User, bandID string) (bool, models.Band, models.User, error) {
 	query := `
 		UPDATE sessions AS s
 		SET band_id = $1
@@ -382,7 +382,7 @@ func SessionsTableSetCurrentBandReturnBand(ctx context.Context, token string, us
 	var band models.Band
 	var emailVerifiedAt sql.NullTime
 
-	err := DB.QueryRowContext(ctx, query, bandID, token, user.UserID).Scan(
+	err := s.db.QueryRowContext(ctx, query, bandID, token, user.UserID).Scan(
 		&band.ID,
 		&band.BandID,
 		&band.Name,
@@ -430,24 +430,15 @@ func SessionsTableSetCurrentBandReturnBand(ctx context.Context, token string, us
 	return true, band, user, nil
 }
 
-func SessionsTableDeleteSessionByToken(token string) error {
-
+func (s *Store) deleteSessionByToken(ctx context.Context, token string) error {
 	query := `
 		DELETE FROM sessions
 		WHERE token = $1
 	`
-	result, err := DB.Exec(query, token)
+	_, err := s.db.ExecContext(ctx, query, token)
 	if err != nil {
 		return fmt.Errorf("SessionsTableDeleteSessionByToken - delete session by token:  %w", err)
 	}
 
-	affected, err := result.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("SessionsTableDeleteSessionByToken - count deleted sessions:  %w", err)
-	}
-
-	if affected == 0 {
-		return nil
-	}
 	return nil
 }

@@ -29,7 +29,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 	expired := false
 	if tokens.ValidateTokenLength(token) {
 		tokenHash := tokens.HashRegistrationCode(token)
-		_, _, err := h.service.expiredUserByTokenHash(
+		_, _, err := h.service.store.expiredUserByTokenHash(
 			r.Context(),
 			tokenHash,
 		)
@@ -88,7 +88,7 @@ func (h *Handler) Verify(w http.ResponseWriter, r *http.Request) {
 
 	tokenHash := tokens.HashRegistrationCode(token)
 
-	_, err := h.service.redeemCode(r.Context(), tokenHash)
+	_, err := h.service.store.redeemCode(r.Context(), tokenHash)
 	if err != nil {
 		if errors.Is(err, errVerificationCodeExpired) {
 			data := models.AccountVerificationPage{

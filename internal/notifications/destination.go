@@ -3,12 +3,13 @@ package notifications
 import (
 	"bandplan/internal/database"
 	"bandplan/internal/models"
+	"context"
 	"errors"
 	"net/url"
 	"strings"
 )
 
-func notificationDestination(notif models.Notification, bandID, userID string) (string, error) {
+func (s *Service) notificationDestination(ctx context.Context, notif models.Notification, bandID, userID string) (string, error) {
 	itemID := url.QueryEscape(notif.ItemID)
 	switch notif.Type {
 	case models.NotificationSongCreated, models.NotificationSongImported:
@@ -22,7 +23,7 @@ func notificationDestination(notif models.Notification, bandID, userID string) (
 			notif.ParentID == nil || strings.TrimSpace(*notif.ParentID) == "" {
 			return "/todos", nil
 		}
-		_, err := database.TodoListsTableGetListByID(*notif.ParentID, bandID, userID)
+		_, err := database.TodoListsTableGetListByIDWithDB(ctx, s.store.db, *notif.ParentID, bandID, userID)
 		if errors.Is(err, database.ErrTodoListNotFound) {
 			return "/todos", nil
 		}

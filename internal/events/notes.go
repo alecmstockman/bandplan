@@ -2,7 +2,6 @@ package events
 
 import (
 	"bandplan/internal/auth"
-	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
 	"database/sql"
 	"errors"
@@ -63,7 +62,7 @@ func (h *Handler) handlerEventNotes(w http.ResponseWriter, r *http.Request, edit
 		return
 	}
 
-	event, err := database.EventsTableGetEventByEventIDAndBandID(eventID, authCtx.CurrentBand.BandID)
+	event, err := h.service.store.getEventByEventIDAndBandID(r.Context(), eventID, authCtx.CurrentBand.BandID)
 	if err != nil {
 		h.eventNotesError(w, r, eventID, err)
 		return
@@ -71,7 +70,7 @@ func (h *Handler) handlerEventNotes(w http.ResponseWriter, r *http.Request, edit
 
 	if updating {
 		value := r.PostForm.Get("value")
-		if err := database.EventsTableUpdateEventNotes(
+		if err := h.service.store.updateEventNotes(
 			r.Context(), eventID, authCtx.CurrentBand.BandID, authCtx.User.UserID, value,
 		); err != nil {
 			h.eventNotesError(w, r, eventID, err)

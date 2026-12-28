@@ -1,6 +1,8 @@
 package accountverification
 
 import (
+	"bandplan/internal/database"
+	"bandplan/internal/models"
 	"context"
 	"database/sql"
 	"errors"
@@ -8,9 +10,12 @@ import (
 	"time"
 )
 
-var errVerificationCodeExpired = errors.New("email verification code expired")
+var (
+	errVerificationCodeExpired      = errors.New("email verification code expired")
+	errEmailVerificationRateLimited = errors.New("email verification rate limited")
+)
 
-func (s Service) redeemCode(ctx context.Context, tokenHash string) (string, error) {
+func (s Store) redeemCode(ctx context.Context, tokenHash string) (string, error) {
 	if tokenHash == "" {
 		return "", errors.New("no email verification code provided")
 	}
@@ -79,7 +84,7 @@ func (s Service) redeemCode(ctx context.Context, tokenHash string) (string, erro
 	return userID, nil
 }
 
-func (s Service) expiredUserByTokenHash(ctx context.Context, tokenHash string) (string, string, error) {
+func (s Store) expiredUserByTokenHash(ctx context.Context, tokenHash string) (string, string, error) {
 	query := `
 		SELECT evt.user_id, evt.email
 		FROM email_verification_tokens evt
@@ -96,4 +101,42 @@ func (s Service) expiredUserByTokenHash(ctx context.Context, tokenHash string) (
 		return "", "", fmt.Errorf("get expired verification user: %w", err)
 	}
 	return userID, email, nil
+}
+
+func insertVerificationCode(ctx context.Context, tx *sql.Tx, userID, email, tokenHash string, expiresAt time.Time) error {
+	query := `
+		INSERT INTO email_verification_tokens (
+			user_id,
+			email,
+			token_hash,
+			expires_at
+		) VALUES (
+			$1, $2, $3, $4
+		)
+		ON CONFLICT (user_id) DO UPDATE SET
+			email = EXCLUDED.email,
+			token_hash = EXCLUDED.token_hash,
+			expires_at = EXCLUDED.expires_at,
+			created_at = CURRENT_TIMESTAMP
+		WHERE email_verification_tokens.created_at <= CURRENT_TIMESTAMP - INTERVAL '60 seconds'
+	`
+
+	result, err := tx.ExecContext(ctx, query, userID, email, tokenHash, expiresAt)
+	if err != nil {
+		return fmt.Errorf("EmailVerificationTableCreateCode - create code:  %w", err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("EmailVerificationTableCreateCode - count affected verification tokens:  %w", err)
+	}
+	if rowsAffected == 0 {
+		return errEmailVerificationRateLimited
+	}
+
+	return nil
+}
+
+func (s *Store) getUserByEmail(ctx context.Context, email string) (models.User, error) {
+	return database.GetUserByEmail(ctx, s.db, email)
 }

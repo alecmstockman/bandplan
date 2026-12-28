@@ -6,10 +6,18 @@ import (
 )
 
 type Service struct {
-	db     *sql.DB
+	store  *Store
 	images *images.Service
 }
 
-func NewService(db *sql.DB, imageService *images.Service) *Service {
-	return &Service{db: db, images: imageService}
+type Store struct {
+	db *sql.DB
+}
+
+func NewService(store *Store, imageService *images.Service) *Service {
+	return &Service{store: store, images: imageService}
+}
+
+func NewStore(db *sql.DB) *Store {
+	return &Store{db: db}
 }

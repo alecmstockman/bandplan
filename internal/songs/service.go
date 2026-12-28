@@ -7,6 +7,7 @@ import (
 	"bandplan/internal/notifications"
 	"bandplan/internal/storage"
 	"context"
+	"database/sql"
 	"fmt"
 	"net/url"
 	"os"
@@ -16,23 +17,32 @@ import (
 )
 
 type Service struct {
+	store         *Store
 	storage       *storage.R2Storage
 	images        *images.Service
 	notifications *notifications.Service
 }
 
-func NewService(r2 *storage.R2Storage, imageService *images.Service, notifications *notifications.Service) *Service {
-	return &Service{storage: r2, images: imageService, notifications: notifications}
+type Store struct {
+	db *sql.DB
+}
+
+func NewService(store *Store, r2 *storage.R2Storage, imageService *images.Service, notifications *notifications.Service) *Service {
+	return &Service{store: store, storage: r2, images: imageService, notifications: notifications}
+}
+
+func NewStore(db *sql.DB) *Store {
+	return &Store{db: db}
 }
 
 func (s Service) SongsPage(ctx context.Context, user models.User, band models.Band) (models.MenuPageData, error) {
 
-	songs, err := database.SongsTableGetAllSongsSummariesByBandID(ctx, band.BandID)
+	songs, err := database.SongsTableGetAllSongsSummariesByBandID(ctx, s.store.db, band.BandID)
 	if err != nil {
 		return models.MenuPageData{}, fmt.Errorf("unable to get songs from DB: %w", err)
 	}
 
-	setlists, err := database.SetlistsTableGetSetlistsByBandIDAndUserID(ctx, band.BandID, user.UserID)
+	setlists, err := s.store.setlistsByBandAndUser(ctx, band.BandID, user.UserID)
 	if err != nil {
 		return models.MenuPageData{}, fmt.Errorf("unable to get setlists: %w", err)
 	}
@@ -48,7 +58,7 @@ func (s Service) SongsPage(ctx context.Context, user models.User, band models.Ba
 
 func (s Service) SongData(ctx context.Context, user models.User, band models.Band, songID string) (models.SongPageData, error) {
 
-	song, err := database.SongsTableGetSongBySongID(songID, band.BandID)
+	song, err := s.store.getSongBySongID(ctx, songID, band.BandID)
 	if err != nil {
 		return models.SongPageData{}, fmt.Errorf("get song %s from database: %w", songID, err)
 	}
@@ -64,12 +74,12 @@ func (s Service) SongData(ctx context.Context, user models.User, band models.Ban
 
 func (s Service) SongPage(ctx context.Context, user models.User, band models.Band, songID string) (models.SongPageData, error) {
 
-	song, err := database.SongsTableGetSongBySongID(songID, band.BandID)
+	song, err := s.store.getSongBySongID(ctx, songID, band.BandID)
 	if err != nil {
 		return models.SongPageData{}, err
 	}
 
-	setlists, err := database.SetlistsTableGetSetlistsByBandIDAndUserID(ctx, band.BandID, user.UserID)
+	setlists, err := s.store.setlistsByBandAndUser(ctx, band.BandID, user.UserID)
 	if err != nil {
 		return models.SongPageData{}, err
 	}
@@ -85,7 +95,8 @@ func (s Service) SongPage(ctx context.Context, user models.User, band models.Ban
 }
 
 func (s Service) SongDelete(ctx context.Context, user models.User, band models.Band, songID string) error {
-	imageID, artworkPath, err := database.SongsTableGetImageIDAndPathBySongID(
+	imageID, artworkPath, err := s.store.getImageIDAndPathBySongID(
+		ctx,
 		songID,
 		band.BandID,
 		user.UserID,
@@ -98,7 +109,7 @@ func (s Service) SongDelete(ctx context.Context, user models.User, band models.B
 		return err
 	}
 
-	err = database.SongsTableDeleteSongByID(songID, band.BandID, user.UserID)
+	err = s.store.deleteSongByID(ctx, songID, band.BandID, user.UserID)
 	if err != nil {
 		return fmt.Errorf("delete song %s: %w", songID, err)
 	}

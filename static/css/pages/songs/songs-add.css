@@ -12,7 +12,7 @@
     letter-spacing: -0.5px;
     margin-bottom: 8px;
 
-    background-color: #111;
+    background-color: var(--bg-page);
     color: var(--text-primary);
 }
 

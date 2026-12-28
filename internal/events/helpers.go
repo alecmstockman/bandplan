@@ -259,8 +259,8 @@ func validatePriceEntry(price string) bool {
 	return true
 }
 
-func readEventInvitees(w http.ResponseWriter, r *http.Request, bandID, userID, excludedID string, inviteBand bool) ([]string, bool) {
-	members, err := database.BandMembersGetMemberNameAndID(bandID, userID)
+func (h *Handler) readEventInvitees(w http.ResponseWriter, r *http.Request, bandID, userID, excludedID string, inviteBand bool) ([]string, bool) {
+	members, err := database.BandMembersGetMemberNameAndID(r.Context(), h.service.store.db, bandID, userID)
 	if err != nil {
 		slog.Error(
 			"unable to validate event invitees",

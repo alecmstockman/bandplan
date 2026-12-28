@@ -34,7 +34,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data, err := loadCalendarPage(r.Context(), authCtx.CurrentBand.BandID, authCtx.User.UserID)
+	data, err := h.service.loadCalendarPage(r.Context(), authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",
@@ -216,7 +216,7 @@ func (h *Handler) Feeds(w http.ResponseWriter, r *http.Request) {
 
 	calendarFeedID := uuid.New().String()
 
-	err = h.service.CalendarFeedsTableCreateFeed(r.Context(), calendarFeedID, band.BandID, user.UserID, tokenHash, filters)
+	err = h.service.store.CalendarFeedsTableCreateFeed(r.Context(), calendarFeedID, band.BandID, user.UserID, tokenHash, filters)
 	if err != nil {
 		slog.Error(
 			"unable to create google calendar feed",
@@ -263,7 +263,7 @@ func (h *Handler) Feed(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
 
-	feed, err := h.service.CalendarFeedsTableGetByTokenHash(ctx, tokens.HashSessionToken(token))
+	feed, err := h.service.store.CalendarFeedsTableGetByTokenHash(ctx, tokens.HashSessionToken(token))
 	if errors.Is(err, sql.ErrNoRows) {
 		http.NotFound(w, r)
 		return
@@ -275,7 +275,7 @@ func (h *Handler) Feed(w http.ResponseWriter, r *http.Request) {
 
 	var events []models.Event
 	if feed.IncludeShows || feed.IncludeRehearsals || feed.IncludeOther {
-		events, err = h.service.CalendarFeedsTableGetEvents(ctx, feed)
+		events, err = h.service.store.CalendarFeedsTableGetEvents(ctx, feed)
 		if err != nil {
 			calendarFeedError(w, r, err)
 			return
@@ -283,7 +283,7 @@ func (h *Handler) Feed(w http.ResponseWriter, r *http.Request) {
 	}
 	var tasks []models.ToDoItem
 	if feed.IncludeTasks {
-		tasks, err = h.service.CalendarFeedsTableGetTasks(ctx, feed)
+		tasks, err = h.service.store.CalendarFeedsTableGetTasks(ctx, feed)
 		if err != nil {
 			calendarFeedError(w, r, err)
 			return

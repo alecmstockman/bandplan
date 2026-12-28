@@ -10,33 +10,61 @@ import (
 func TestSongHeadersRender(t *testing.T) {
 	t.Chdir("../..")
 	tmpl := Parse()
-	song := models.Song{SongID: "song-id", Title: "Song Title", ChartLink: "/chart.pdf"}
 	list := map[string]any{
-		"User":  models.User{UserID: "user-id", TimeZone: "UTC"},
+		"User": models.User{
+			UserID: "user-id", TimeZone: "UTC",
+			Permissions: models.Permissions{CreateSongs: true},
+		},
 		"Band":  models.Band{BandID: "band-id"},
-		"Songs": []models.SongSummary{{SongID: song.SongID, Title: song.Title}},
+		"Songs": []models.SongSummary{{SongID: "song-id", Title: "Song Title", LengthSeconds: 120, OriginalKey: "-"}},
 	}
-	tests := []struct {
-		name string
-		data any
-		want string
-	}{
-		{"songs.html", list, `class="page-header-title">Songs`},
+	var output bytes.Buffer
+	if err := tmpl.ExecuteTemplate(&output, "songs.html", list); err != nil {
+		t.Fatalf("render template: %v", err)
 	}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			var output bytes.Buffer
-			if err := tmpl.ExecuteTemplate(&output, test.name, test.data); err != nil {
-				t.Fatalf("render template: %v", err)
+	html := output.String()
+	for _, want := range []string{
+		`<header class="chat-main-header" aria-label="Songs">`,
+		`aria-level="1">Songs</div>`,
+		`data-page-back aria-label="Back to previous page"`,
+		`aria-controls="page-options-dialog"`,
+		`aria-label="Songs options"`,
+		`id="page-copy-link"`,
+		`aria-controls="songs-help-dialog"`,
+		`id="songs-help-dialog"`,
+		`id="songs-help-title">Songs Help</h2>`,
+		`class="songs-count">1 Song</span>`,
+		`id="import-song-button"`,
+		`class="page-add-button"`,
+		`id="add-song-button"`,
+		`aria-label="Add song"`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("missing header content or action %q", want)
+		}
+	}
+	if count, search := strings.Index(html, `class="songs-count"`), strings.Index(html, `class="songs-search-header"`); count < 0 || search < count {
+		t.Error("expected song count above search")
+	}
+	if target, header := strings.Index(html, `<div class="songs-list-page">`), strings.Index(html, `<header class="chat-main-header"`); target < 0 || header < target {
+		t.Error("expected the Songs header inside the import swap target")
+	}
+
+	var searchResults bytes.Buffer
+	if err := tmpl.ExecuteTemplate(&searchResults, "songs-list.html", list); err != nil {
+		t.Fatalf("render search results: %v", err)
+	}
+	for _, rows := range []string{html, searchResults.String()} {
+		duration := strings.Index(rows, `<span class="song-card-duration">2:00</span>`)
+		options := strings.Index(rows, `<div class="song-card-options">`)
+		if duration < 0 || options < duration {
+			t.Error("expected song duration before the options menu")
+		}
+		for _, unwanted := range []string{`class="song-index"`, `class="musical-key"`, `class="song-card-bottom-divider"`} {
+			if strings.Contains(rows, unwanted) {
+				t.Errorf("unexpected song row content %q", unwanted)
 			}
-			html := output.String()
-			if !strings.Contains(html, `<header class="songs-header`) {
-				t.Error("missing songs header")
-			}
-			if !strings.Contains(html, test.want) {
-				t.Errorf("missing header content or action %q", test.want)
-			}
-		})
+		}
 	}
 }
 

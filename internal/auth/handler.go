@@ -2,10 +2,8 @@ package auth
 
 import (
 	"bandplan/internal/analytics"
-	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
 	"bandplan/internal/models"
-	"bandplan/internal/tokens"
 	"bytes"
 	"errors"
 	"html/template"
@@ -23,13 +21,17 @@ type Handler struct {
 	sessionCookieSecure bool
 }
 
-func NewHandler(tmpl *template.Template, service *Service, sessionCookieSecure bool) *Handler {
+func NewHandler(
+	tmpl *template.Template,
+	service *Service,
+	sessionCookieSecure bool,
+) *Handler {
 	return &Handler{tmpl: tmpl, service: service, sessionCookieSecure: sessionCookieSecure}
 }
 
 func (h *Handler) LoginPage(w http.ResponseWriter, r *http.Request) {
 
-	_, err := AuthenticatedUser(r)
+	_, err := h.service.AuthenticatedUser(r)
 	if err == nil {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
@@ -142,9 +144,7 @@ func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err == nil {
-		tokenHash := tokens.HashSessionToken(cookie.Value)
-
-		if err := database.SessionsTableDeleteSessionByToken(tokenHash); err != nil {
+		if err := h.service.revokeSession(r.Context(), cookie.Value); err != nil {
 			slog.Error("unable to revoke session", "error", err)
 			http.Error(w, "Unable to log out", http.StatusInternalServerError)
 			return

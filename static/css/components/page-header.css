@@ -8,7 +8,7 @@
     letter-spacing: -0.5px;
     margin-bottom: 1px;
 
-    background-color: #111;
+    background-color: var(--bg-page);
     color: var(--text-primary);
 }
 
@@ -67,6 +67,46 @@
     margin: 8px;
 }
 
+.chat-main-header {
+    display: grid;
+    grid-template-columns: 48px 1fr 48px;
+
+    width: 100%;
+    height: 45px;
+
+    border-bottom: 1px solid var(--border-light);
+}
+
+.chat-main-header-left,
+.chat-main-header-center,
+.chat-main-header-right {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    border: none;
+    background: transparent;
+
+    color: var(--color-primary);
+}
+
+.chat-main-header-center {
+    font-size: 24px;
+    color: var(--text-primary);
+}
+
+.chat-main-header-left:hover,
+.chat-main-header-right:hover {
+    cursor: pointer;
+    transform: scale(1.02);
+}
+
+.chat-main-header-left:active,
+.chat-main-header-right:active {
+    opacity: 0.8;
+    transform: scale(0.98);
+}
+
 .page-header--centered {
     display: grid;
     grid-template-columns: 80px minmax(0, 1fr) 80px;
@@ -104,6 +144,92 @@
     align-items: center;
     justify-content: flex-end;
     gap: 8px;
+}
+
+.page-list-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    gap: 8px;
+    padding: 0 16px;
+    background-color: var(--bg-page);
+}
+
+.page-list-toolbar > span {
+    color: var(--text-muted);
+    font-size: 16px;
+}
+
+.page-add-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--color-primary);
+    text-decoration: none;
+}
+
+.page-add-button:hover {
+    cursor: pointer;
+    transform: scale(1.02);
+}
+
+.page-add-button:active {
+    opacity: 0.9;
+    transform: scale(0.99);
+}
+
+.page-add-button svg {
+    width: 36px;
+    height: 36px;
+}
+
+.page-help-dialog {
+    position: fixed;
+    inset: 0;
+    width: min(420px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    padding: 20px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--bg-panel);
+}
+
+.page-help-dialog h2 {
+    padding: 0;
+}
+
+.page-help-dialog p,
+.page-help-dialog ul {
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+.page-help-dialog ul {
+    display: grid;
+    gap: 8px;
+    padding-inline-start: 20px;
+}
+
+.page-help-dialog form {
+    text-align: right;
+}
+
+.page-help-close {
+    min-height: 44px;
+    padding: 8px 16px;
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font: inherit;
 }
 
 .page-header-button {

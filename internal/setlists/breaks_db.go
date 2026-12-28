@@ -1,14 +1,14 @@
 package setlists
 
 import (
-	"bandplan/internal/database"
 	"bandplan/internal/models"
+	"context"
 	"fmt"
 
 	"github.com/google/uuid"
 )
 
-func BreaksTableCreateBreak(breakItem models.Break) (models.Break, error) {
+func (s Store) BreaksTableCreateBreak(ctx context.Context, breakItem models.Break) (models.Break, error) {
 
 	breakID := uuid.New().String()
 
@@ -48,7 +48,8 @@ func BreaksTableCreateBreak(breakItem models.Break) (models.Break, error) {
 			updated_by
 	`
 
-	err := database.DB.QueryRow(
+	err := s.db.QueryRowContext(
+		ctx,
 		query,
 		breakID,
 		breakItem.BandID,
@@ -82,7 +83,7 @@ func BreaksTableCreateBreak(breakItem models.Break) (models.Break, error) {
 	return newBreak, nil
 }
 
-func BreaksTableDeleteBreak(breakID, bandID string) error {
+func (s Store) BreaksTableDeleteBreak(ctx context.Context, breakID, bandID string) error {
 
 	query := `
 	DELETE FROM breaks
@@ -90,14 +91,14 @@ func BreaksTableDeleteBreak(breakID, bandID string) error {
 		AND band_id = $2
 	`
 
-	_, err := database.DB.Exec(query, breakID, bandID)
+	_, err := s.db.ExecContext(ctx, query, breakID, bandID)
 	if err != nil {
 		return fmt.Errorf("BreaksTableDeleteBreak - delete break:  %w", err)
 	}
 	return nil
 }
 
-func BreaksTableGetBreakByID(breakID string, bandID string) (models.Break, error) {
+func (s Store) BreaksTableGetBreakByID(ctx context.Context, breakID string, bandID string) (models.Break, error) {
 
 	query := `
 	SELECT 
@@ -121,7 +122,7 @@ func BreaksTableGetBreakByID(breakID string, bandID string) (models.Break, error
 
 	var breakItem models.Break
 
-	err := database.DB.QueryRow(query, breakID, bandID).Scan(
+	err := s.db.QueryRowContext(ctx, query, breakID, bandID).Scan(
 		&breakItem.ID,
 		&breakItem.BreakID,
 		&breakItem.BandID,
@@ -143,7 +144,7 @@ func BreaksTableGetBreakByID(breakID string, bandID string) (models.Break, error
 	return breakItem, nil
 }
 
-func BreaksTableUpdateBreak(breakItem models.Break) (bool, error) {
+func (s Store) BreaksTableUpdateBreak(ctx context.Context, breakItem models.Break) (bool, error) {
 
 	query := `
 		UPDATE breaks
@@ -160,7 +161,8 @@ func BreaksTableUpdateBreak(breakItem models.Break) (bool, error) {
 			AND band_id = $9
 	`
 
-	result, err := database.DB.Exec(
+	result, err := s.db.ExecContext(
+		ctx,
 		query,
 		breakItem.Title,
 		breakItem.Slug,

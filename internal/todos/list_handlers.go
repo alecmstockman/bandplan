@@ -37,7 +37,7 @@ func (h *Handler) ListsPage(w http.ResponseWriter, r *http.Request) {
 	user := authCtx.User
 	band := authCtx.CurrentBand
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), band.BandID, user.UserID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",
@@ -48,31 +48,7 @@ func (h *Handler) ListsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	primaryUserList, err := database.TodoListsTableGetPrimaryUserListByUserID(user.UserID)
-	if err != nil {
-		slog.Error(
-			"unable to load primary user todo list",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-		http.Error(w, "Unable to load todo lists", http.StatusInternalServerError)
-		return
-	}
-
-	primaryBandList, err := database.TodoListsTableGetPrimaryBandListByBandID(band.BandID)
-	if err != nil {
-		slog.Error(
-			"unable to load primary band todo list",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-		http.Error(w, "Unable to load todo lists", http.StatusInternalServerError)
-		return
-	}
-
-	lists, err := database.TodoListsTableGetListsByUserID(band.BandID, user.UserID)
+	lists, err := h.service.store.getTodoListOverview(r.Context(), band, user)
 	if err != nil {
 		slog.Error(
 			"unable to load user todo lists",
@@ -85,14 +61,21 @@ func (h *Handler) ListsPage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data := models.ToDoListsPageData{
-		CSRFToken:       csrf.Token(r),
-		User:            user,
-		Band:            band,
-		PrimaryUserList: primaryUserList,
-		PrimaryBandList: primaryBandList,
-		Items:           lists,
-		ListCount:       len(lists),
-		Notifications:   notifications,
+		CSRFToken:     csrf.Token(r),
+		User:          user,
+		Band:          band,
+		ListCount:     len(lists),
+		Notifications: notifications,
+	}
+	for _, list := range lists {
+		switch {
+		case list.IsPrimaryBand:
+			data.PrimaryBandList = list
+		case list.IsPrimaryUser:
+			data.PrimaryUserList = list
+		default:
+			data.Items = append(data.Items, list)
+		}
 	}
 
 	err = h.tmpl.ExecuteTemplate(w, "todo-lists.html", data)
@@ -120,7 +103,7 @@ func (h *Handler) CreatePage(w http.ResponseWriter, r *http.Request) {
 	user := authCtx.User
 	band := authCtx.CurrentBand
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), band.BandID, user.UserID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",
@@ -131,7 +114,7 @@ func (h *Handler) CreatePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	songs, err := database.SongsTableGetSongNameAndID(band.BandID, user.UserID)
+	songs, err := database.SongsTableGetSongNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get song names and IDs",
@@ -141,7 +124,7 @@ func (h *Handler) CreatePage(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(band.BandID, user.UserID)
+	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get setlist names and IDs",
@@ -151,7 +134,7 @@ func (h *Handler) CreatePage(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	events, err := database.EventsTableGetEventNameAndID(band.BandID, user.UserID)
+	events, err := database.EventsTableGetEventNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get event names and IDs",
@@ -161,7 +144,7 @@ func (h *Handler) CreatePage(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	members, err := database.BandMembersGetMemberNameAndID(band.BandID, user.UserID)
+	members, err := database.BandMembersGetMemberNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get band member names and IDs",
@@ -302,14 +285,14 @@ func (h *Handler) ListAdd(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	err = database.TodoListsTableCreateTodoList(
+	err = h.service.store.createTodoList(
 		r.Context(),
 		newToDoList,
 		authCtx.CurrentBand.BandID,
 		authCtx.User.UserID,
 		assigneeIDs,
 	)
-	if errors.Is(err, database.ErrInvalidTodoListReferences) {
+	if errors.Is(err, ErrInvalidTodoListReferences) {
 		slog.Error(
 			"unable to assign todo list",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -441,7 +424,7 @@ func (h *Handler) ListEdit(w http.ResponseWriter, r *http.Request) {
 
 	user := authCtx.User
 	band := authCtx.CurrentBand
-	list, err := database.TodoListsTableGetListByID(listID, band.BandID, user.UserID)
+	list, err := h.service.store.getListByID(r.Context(), listID, band.BandID, user.UserID)
 	if errors.Is(err, database.ErrTodoListNotFound) {
 		http.NotFound(w, r)
 		return
@@ -463,7 +446,7 @@ func (h *Handler) ListEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), band.BandID, user.UserID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications", "request_id",
@@ -474,7 +457,7 @@ func (h *Handler) ListEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	songs, err := database.SongsTableGetSongNameAndID(band.BandID, user.UserID)
+	songs, err := database.SongsTableGetSongNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get song names and IDs", "request_id",
@@ -482,7 +465,7 @@ func (h *Handler) ListEdit(w http.ResponseWriter, r *http.Request) {
 			"error", err,
 		)
 	}
-	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(band.BandID, user.UserID)
+	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get setlist names and IDs", "request_id",
@@ -490,7 +473,7 @@ func (h *Handler) ListEdit(w http.ResponseWriter, r *http.Request) {
 			"error", err,
 		)
 	}
-	events, err := database.EventsTableGetEventNameAndID(band.BandID, user.UserID)
+	events, err := database.EventsTableGetEventNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get event names and IDs", "request_id",
@@ -498,7 +481,7 @@ func (h *Handler) ListEdit(w http.ResponseWriter, r *http.Request) {
 			"error", err,
 		)
 	}
-	members, err := database.BandMembersGetMemberNameAndID(band.BandID, user.UserID)
+	members, err := database.BandMembersGetMemberNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get band member names and IDs", "request_id",
@@ -507,7 +490,7 @@ func (h *Handler) ListEdit(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	assigneeIDs, err := database.ToDoListAssigneesTableGetAssigneeIDs(r.Context(), listID, band.BandID)
+	assigneeIDs, err := h.service.store.getListAssigneeIDs(r.Context(), listID, band.BandID)
 	if err != nil {
 		slog.Error(
 			"unable to get to-do list assignees",
@@ -560,7 +543,7 @@ func (h *Handler) Info(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	list, err := database.TodoListsTableGetListByID(
+	list, err := h.service.store.getListByID(r.Context(),
 		listID,
 		authCtx.CurrentBand.BandID,
 		authCtx.User.UserID,
@@ -578,27 +561,27 @@ func (h *Handler) Info(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	songs, err := database.SongsTableGetSongNameAndID(authCtx.CurrentBand.BandID, authCtx.User.UserID)
+	songs, err := database.SongsTableGetSongNameAndID(r.Context(), h.service.store.db, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		http.Error(w, "Unable to load song information", http.StatusInternalServerError)
 		return
 	}
-	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(authCtx.CurrentBand.BandID, authCtx.User.UserID)
+	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(r.Context(), h.service.store.db, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		http.Error(w, "Unable to load setlist information", http.StatusInternalServerError)
 		return
 	}
-	events, err := database.EventsTableGetEventNameAndID(authCtx.CurrentBand.BandID, authCtx.User.UserID)
+	events, err := database.EventsTableGetEventNameAndID(r.Context(), h.service.store.db, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		http.Error(w, "Unable to load event information", http.StatusInternalServerError)
 		return
 	}
-	members, err := database.BandMembersGetMemberNameAndID(authCtx.CurrentBand.BandID, authCtx.User.UserID)
+	members, err := database.BandMembersGetMemberNameAndID(r.Context(), h.service.store.db, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		http.Error(w, "Unable to load member information", http.StatusInternalServerError)
 		return
 	}
-	assigneeIDs, err := database.ToDoListAssigneesTableGetAssigneeIDs(
+	assigneeIDs, err := h.service.store.getListAssigneeIDs(
 		r.Context(),
 		listID,
 		authCtx.CurrentBand.BandID,
@@ -609,6 +592,7 @@ func (h *Handler) Info(w http.ResponseWriter, r *http.Request) {
 	}
 	notifications, err := database.NotifTableGetNotificationsByUserID(
 		r.Context(),
+		h.service.store.db,
 		authCtx.CurrentBand.BandID,
 		authCtx.User.UserID,
 	)
@@ -734,7 +718,7 @@ func (h *Handler) ListUpdate(w http.ResponseWriter, r *http.Request) {
 	updatedList.SetlistID = optionalValue("to-do-setlist")
 	updatedList.EventID = optionalValue("to-do-event")
 
-	existingList, err := database.TodoListsTableGetListByID(
+	existingList, err := h.service.store.getListByID(r.Context(),
 		listID,
 		authCtx.CurrentBand.BandID,
 		authCtx.User.UserID,
@@ -778,14 +762,14 @@ func (h *Handler) ListUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if existingList.IsPrimaryUser {
-		err = database.TodoListsTableUpdatePrimaryUserTodoList(
+		err = h.service.store.updatePrimaryUserTodoList(
 			r.Context(),
 			updatedList,
 			authCtx.CurrentBand.BandID,
 			authCtx.User.UserID,
 		)
 	} else {
-		err = database.TodoListsTableUpdateTodoList(
+		err = h.service.store.updateTodoList(
 			r.Context(),
 			updatedList,
 			authCtx.CurrentBand.BandID,
@@ -802,7 +786,7 @@ func (h *Handler) ListUpdate(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if errors.Is(err, database.ErrPrimaryTodoListOwnerChange) {
+	if errors.Is(err, ErrPrimaryTodoListOwnerChange) {
 		slog.Error(
 			"unable to chage primary todo list owner",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -811,7 +795,7 @@ func (h *Handler) ListUpdate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Primary to do list owner cannot be changed", http.StatusBadRequest)
 		return
 	}
-	if errors.Is(err, database.ErrInvalidTodoListReferences) {
+	if errors.Is(err, ErrInvalidTodoListReferences) {
 		slog.Error(
 			"invalid todo list reference",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -947,7 +931,7 @@ func (h *Handler) ListDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	list, err := database.TodoListsTableGetListByID(listID, authCtx.CurrentBand.BandID, authCtx.User.UserID)
+	list, err := h.service.store.getListByID(r.Context(), listID, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if errors.Is(err, database.ErrTodoListNotFound) {
 		http.NotFound(w, r)
 		return
@@ -961,12 +945,13 @@ func (h *Handler) ListDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = database.TodoListsTableDeleteList(
+	err = h.service.store.deleteList(
+		r.Context(),
 		listID,
 		authCtx.CurrentBand.BandID,
 		authCtx.User.UserID,
 	)
-	if errors.Is(err, database.ErrPrimaryTodoList) {
+	if errors.Is(err, ErrPrimaryTodoList) {
 		http.Error(w, "Primary to do lists cannot be deleted", http.StatusForbidden)
 		return
 	}
@@ -1007,7 +992,7 @@ func (h *Handler) All(w http.ResponseWriter, r *http.Request) {
 
 	todoListID := r.URL.Query().Get("todo-id")
 
-	list, err := database.TodoListsTableGetListByID(todoListID, band.BandID, user.UserID)
+	list, err := h.service.store.getListByID(r.Context(), todoListID, band.BandID, user.UserID)
 	if errors.Is(err, database.ErrTodoListNotFound) {
 		http.NotFound(w, r)
 		return
@@ -1024,7 +1009,7 @@ func (h *Handler) All(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	listItems, err := database.TodoItemsTableGetItemsByListID(list.ToDoListID)
+	listItems, err := h.service.store.getItemsByListID(r.Context(), list.ToDoListID)
 	if err != nil {
 		slog.Error(
 			"unable to get todo list items",
@@ -1037,7 +1022,7 @@ func (h *Handler) All(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	songs, err := database.SongsTableGetSongNameAndID(band.BandID, user.UserID)
+	songs, err := database.SongsTableGetSongNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get song names and IDs",
@@ -1047,7 +1032,7 @@ func (h *Handler) All(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(band.BandID, user.UserID)
+	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get setlist names and IDs",
@@ -1057,7 +1042,7 @@ func (h *Handler) All(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	events, err := database.EventsTableGetEventNameAndID(band.BandID, user.UserID)
+	events, err := database.EventsTableGetEventNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get event names and IDs",
@@ -1067,7 +1052,7 @@ func (h *Handler) All(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	members, err := database.BandMembersGetMemberNameAndID(band.BandID, user.UserID)
+	members, err := database.BandMembersGetMemberNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get band member names and IDs",
@@ -1077,7 +1062,7 @@ func (h *Handler) All(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	if err := loadToDoItemAssignees(r.Context(), list, band.BandID, listItems, members); err != nil {
+	if err := h.service.loadToDoItemAssignees(r.Context(), list, band.BandID, listItems, members); err != nil {
 		slog.Error(
 			"unable to load to-do item assignees",
 			"error", err,
@@ -1132,16 +1117,16 @@ func (h *Handler) Active(w http.ResponseWriter, r *http.Request) {
 
 	var list models.ToDoList
 	if todoListID == "" && query.Get("add-task") == "1" {
-		list, err = database.TodoListsTableGetPrimaryBandListByBandID(band.BandID)
+		list, err = h.service.store.getPrimaryBandListByBandID(r.Context(), band.BandID)
 		if errors.Is(err, sql.ErrNoRows) {
-			list, err = database.TodoListsTableGetPrimaryUserListByUserID(user.UserID)
+			list, err = h.service.store.getPrimaryUserListByUserID(r.Context(), user.UserID)
 		}
 		if errors.Is(err, sql.ErrNoRows) {
 			http.Redirect(w, r, "/todo/create", http.StatusSeeOther)
 			return
 		}
 	} else {
-		list, err = database.TodoListsTableGetListByID(todoListID, band.BandID, user.UserID)
+		list, err = h.service.store.getListByID(r.Context(), todoListID, band.BandID, user.UserID)
 	}
 	if errors.Is(err, database.ErrTodoListNotFound) {
 		http.NotFound(w, r)
@@ -1159,7 +1144,7 @@ func (h *Handler) Active(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	listItems, err := database.TodoItemsTableGetActiveItemsByListID(list.ToDoListID)
+	listItems, err := h.service.store.getActiveItemsByListID(r.Context(), list.ToDoListID)
 	if err != nil {
 		slog.Error(
 			"unable to get todo list items",
@@ -1172,7 +1157,7 @@ func (h *Handler) Active(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	songs, err := database.SongsTableGetSongNameAndID(band.BandID, user.UserID)
+	songs, err := database.SongsTableGetSongNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get song names and IDs",
@@ -1182,7 +1167,7 @@ func (h *Handler) Active(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(band.BandID, user.UserID)
+	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get setlist names and IDs",
@@ -1192,7 +1177,7 @@ func (h *Handler) Active(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	events, err := database.EventsTableGetEventNameAndID(band.BandID, user.UserID)
+	events, err := database.EventsTableGetEventNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get event names and IDs",
@@ -1202,7 +1187,7 @@ func (h *Handler) Active(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	members, err := database.BandMembersGetMemberNameAndID(band.BandID, user.UserID)
+	members, err := database.BandMembersGetMemberNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get band member names and IDs",
@@ -1212,7 +1197,7 @@ func (h *Handler) Active(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	if err := loadToDoItemAssignees(r.Context(), list, band.BandID, listItems, members); err != nil {
+	if err := h.service.loadToDoItemAssignees(r.Context(), list, band.BandID, listItems, members); err != nil {
 		slog.Error(
 			"unable to load to-do item assignees",
 			"error", err,
@@ -1264,7 +1249,7 @@ func (h *Handler) Completed(w http.ResponseWriter, r *http.Request) {
 
 	todoListID := r.URL.Query().Get("todo-id")
 
-	list, err := database.TodoListsTableGetListByID(todoListID, band.BandID, user.UserID)
+	list, err := h.service.store.getListByID(r.Context(), todoListID, band.BandID, user.UserID)
 	if errors.Is(err, database.ErrTodoListNotFound) {
 		http.NotFound(w, r)
 		return
@@ -1281,7 +1266,7 @@ func (h *Handler) Completed(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	listItems, err := database.TodoItemsTableGetCompletedItemsByListID(list.ToDoListID)
+	listItems, err := h.service.store.getCompletedItemsByListID(r.Context(), list.ToDoListID)
 	if err != nil {
 		slog.Error(
 			"unable to get todo list items",
@@ -1294,7 +1279,7 @@ func (h *Handler) Completed(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	songs, err := database.SongsTableGetSongNameAndID(band.BandID, user.UserID)
+	songs, err := database.SongsTableGetSongNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get song names and IDs",
@@ -1304,7 +1289,7 @@ func (h *Handler) Completed(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(band.BandID, user.UserID)
+	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get setlist names and IDs",
@@ -1314,7 +1299,7 @@ func (h *Handler) Completed(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	events, err := database.EventsTableGetEventNameAndID(band.BandID, user.UserID)
+	events, err := database.EventsTableGetEventNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get event names and IDs",
@@ -1324,7 +1309,7 @@ func (h *Handler) Completed(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	members, err := database.BandMembersGetMemberNameAndID(band.BandID, user.UserID)
+	members, err := database.BandMembersGetMemberNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get band member names and IDs",
@@ -1334,7 +1319,7 @@ func (h *Handler) Completed(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	if err := loadToDoItemAssignees(r.Context(), list, band.BandID, listItems, members); err != nil {
+	if err := h.service.loadToDoItemAssignees(r.Context(), list, band.BandID, listItems, members); err != nil {
 		slog.Error(
 			"unable to load to-do item assignees",
 			"error", err,
@@ -1368,7 +1353,7 @@ func (h *Handler) Completed(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func loadToDoItemAssignees(
+func (s Service) loadToDoItemAssignees(
 	ctx context.Context,
 	list models.ToDoList,
 	bandID string,
@@ -1382,7 +1367,7 @@ func loadToDoItemAssignees(
 		}
 		return nil
 	}
-	assigneesByItem, err := database.ToDoItemAssigneesTableGetByListID(ctx, list.ToDoListID, bandID)
+	assigneesByItem, err := s.store.getItemAssigneesByListID(ctx, list.ToDoListID, bandID)
 	if err != nil {
 		return err
 	}

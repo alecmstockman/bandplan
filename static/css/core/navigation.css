@@ -15,7 +15,7 @@
     flex-direction: column;
 
     z-index: 1;
-    background-color: rgba(0, 0, 0, 1);
+    background-color: var(--bg-page);
 }
 
 /* An opaque sticky header gives iOS Safari a solid top edge. */
@@ -28,7 +28,7 @@
     flex-shrink: 0;
 
     flex-direction: row;
-    background-color: #000;
+    background-color: var(--bg-page);
     border-bottom: 1px solid #444444;
 }
 

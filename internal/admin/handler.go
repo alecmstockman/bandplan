@@ -17,11 +17,12 @@ import (
 )
 
 type Handler struct {
-	tmpl *template.Template
+	tmpl  *template.Template
+	store *Store
 }
 
-func NewHandler(tmpl *template.Template) *Handler {
-	return &Handler{tmpl: tmpl}
+func NewHandler(tmpl *template.Template, store *Store) *Handler {
+	return &Handler{tmpl: tmpl, store: store}
 }
 
 func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
@@ -50,7 +51,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	bandMembers, err := database.BandMembersGetMembersByBandID(band.BandID)
+	bandMembers, err := database.BandMembersGetMembersByBandID(r.Context(), h.store.db, band.BandID)
 	if err != nil {
 		slog.Error(
 			"Unable to get band members from database",
@@ -71,7 +72,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), band.BandID, user.UserID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), h.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",
@@ -121,7 +122,7 @@ func (h *Handler) UserPermissionsPage(w http.ResponseWriter, r *http.Request) {
 
 	memberID := r.URL.Query().Get("user-id")
 
-	member, err := database.BandMembersTableGetMemberByID(band.BandID, memberID)
+	member, err := database.BandMembersTableGetMemberByID(r.Context(), h.store.db, band.BandID, memberID)
 	if err != nil {
 		slog.Error(
 			"Unable to load band member",
@@ -221,7 +222,7 @@ func (h *Handler) UserPermissionsUpdate(w http.ResponseWriter, r *http.Request) 
 		DeleteTodos:    r.FormValue("delete-todos") == "on",
 	}
 
-	err = database.BandMembersTableUpdatePermissions(member, user.UserID)
+	err = h.store.updatePermissions(r.Context(), member, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to update user permissions",

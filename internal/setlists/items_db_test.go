@@ -1,7 +1,6 @@
 package setlists
 
 import (
-	"bandplan/internal/database"
 	"context"
 	"testing"
 
@@ -16,12 +15,7 @@ func TestSetlistItemsTableAddSongItemsAppendsSongs(t *testing.T) {
 		t.Fatalf("create database mock: %v", err)
 	}
 
-	originalDB := database.DB
-	database.DB = db
-	t.Cleanup(func() {
-		database.DB = originalDB
-		db.Close()
-	})
+	t.Cleanup(func() { db.Close() })
 
 	songIDs := []string{"song-one", "song-two"}
 
@@ -40,7 +34,7 @@ func TestSetlistItemsTableAddSongItemsAppendsSongs(t *testing.T) {
 		WillReturnResult(sqlmock.NewResult(0, 2))
 	mock.ExpectCommit()
 
-	err = SetlistItemsTableAddSongItems(
+	err = (Store{db: db}).SetlistItemsTableAddSongItems(
 		context.Background(),
 		"setlist-id",
 		songIDs,
@@ -61,12 +55,7 @@ func TestSetlistItemsTableAddSongItemsRollsBackWhenSongIsInvalid(t *testing.T) {
 		t.Fatalf("create database mock: %v", err)
 	}
 
-	originalDB := database.DB
-	database.DB = db
-	t.Cleanup(func() {
-		database.DB = originalDB
-		db.Close()
-	})
+	t.Cleanup(func() { db.Close() })
 
 	mock.ExpectBegin()
 	mock.ExpectQuery(`(?s)SELECT s\.setlist_id.*FOR UPDATE OF s`).
@@ -83,7 +72,7 @@ func TestSetlistItemsTableAddSongItemsRollsBackWhenSongIsInvalid(t *testing.T) {
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectRollback()
 
-	err = SetlistItemsTableAddSongItems(
+	err = (Store{db: db}).SetlistItemsTableAddSongItems(
 		context.Background(),
 		"setlist-id",
 		[]string{"song-one", "invalid-song"},
@@ -99,7 +88,7 @@ func TestSetlistItemsTableAddSongItemsRollsBackWhenSongIsInvalid(t *testing.T) {
 }
 
 func TestSetlistItemsTableAddSongItemsAllowsEmptySelection(t *testing.T) {
-	if err := SetlistItemsTableAddSongItems(
+	if err := (Store{}).SetlistItemsTableAddSongItems(
 		context.Background(),
 		"setlist-id",
 		nil,

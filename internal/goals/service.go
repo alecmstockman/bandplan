@@ -4,17 +4,32 @@ import (
 	"bandplan/internal/database"
 	"bandplan/internal/models"
 	"context"
+	"database/sql"
 	"fmt"
 )
 
-type Service struct{}
+type Service struct {
+	store *Store
+}
 
-func NewService() *Service {
-	return &Service{}
+type Store struct {
+	db *sql.DB
+}
+
+func NewService(store *Store) *Service {
+	return &Service{store: store}
+}
+
+func NewStore(db *sql.DB) *Store {
+	return &Store{db: db}
+}
+
+func (s *Store) notifications(ctx context.Context, bandID, userID string) ([]models.Notification, error) {
+	return database.NotifTableGetNotificationsByUserID(ctx, s.db, bandID, userID)
 }
 
 func (s *Service) Page(ctx context.Context, user models.User, band models.Band) (models.MenuPageData, error) {
-	notifications, err := database.NotifTableGetNotificationsByUserID(ctx, band.BandID, user.UserID)
+	notifications, err := s.store.notifications(ctx, band.BandID, user.UserID)
 	if err != nil {
 		return models.MenuPageData{}, fmt.Errorf("load notifications: %w", err)
 	}

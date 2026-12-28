@@ -1,4 +1,4 @@
-package database
+package notifications
 
 import (
 	"bandplan/internal/models"
@@ -7,9 +7,9 @@ import (
 	"fmt"
 )
 
-var ErrPushSubscriptionOwnedByAnotherUser = errors.New("push subscription belongs to another user")
+var errPushSubscriptionOwnedByAnotherUser = errors.New("push subscription belongs to another user")
 
-func PushSubscriptionsTableCreateSubscription(ctx context.Context, userID string, endpoint string, p256dh string, auth string) error {
+func (s *Store) createPushSubscription(ctx context.Context, userID string, endpoint string, p256dh string, auth string) error {
 
 	query := `
 		INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth)
@@ -20,7 +20,7 @@ func PushSubscriptionsTableCreateSubscription(ctx context.Context, userID string
 		WHERE push_subscriptions.user_id = EXCLUDED.user_id;
 	`
 
-	result, err := DB.ExecContext(
+	result, err := s.db.ExecContext(
 		ctx,
 		query,
 		userID,
@@ -37,24 +37,24 @@ func PushSubscriptionsTableCreateSubscription(ctx context.Context, userID string
 		return fmt.Errorf("PushSubscriptionsTableCreateSubscription - count saved subscriptions: %w", err)
 	}
 	if affected == 0 {
-		return ErrPushSubscriptionOwnedByAnotherUser
+		return errPushSubscriptionOwnedByAnotherUser
 	}
 
 	return nil
 }
 
-func PushSubscriptionsTableListPushSubscriptions(ctx context.Context, userID string) ([]models.PushSubscription, error) {
+func (s *Store) listPushSubscriptions(ctx context.Context, userID string) ([]models.PushSubscription, error) {
 
 	query := `
-		SELECT 
-			endpoint, 
-			p256dh, 
+		SELECT
+			endpoint,
+			p256dh,
 			auth
 		FROM push_subscriptions
 		WHERE user_id = $1
 	`
 
-	rows, err := DB.QueryContext(ctx, query, userID)
+	rows, err := s.db.QueryContext(ctx, query, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -83,7 +83,7 @@ func PushSubscriptionsTableListPushSubscriptions(ctx context.Context, userID str
 	return subscriptions, nil
 }
 
-func PushSubscriptionsTableBelongsToUser(ctx context.Context, userID, endpoint string) (bool, error) {
+func (s *Store) PushSubscriptionBelongsToUser(ctx context.Context, userID, endpoint string) (bool, error) {
 
 	query := `
 		SELECT EXISTS(
@@ -93,7 +93,7 @@ func PushSubscriptionsTableBelongsToUser(ctx context.Context, userID, endpoint s
 		)
 	`
 	var belongsToUser bool
-	err := DB.QueryRowContext(ctx, query, userID, endpoint).Scan(&belongsToUser)
+	err := s.db.QueryRowContext(ctx, query, userID, endpoint).Scan(&belongsToUser)
 	if err != nil {
 		return false, fmt.Errorf("PushSubscriptionsTableBelongsToUser - query: %w", err)
 	}

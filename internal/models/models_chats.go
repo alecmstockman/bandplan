@@ -33,6 +33,7 @@ type Message struct {
 	Reactions        []MessageReaction
 	CreatedAt        time.Time
 	EditedAt         *time.Time
+	IsUnread         bool
 }
 
 type ChatPreview struct {

@@ -2,7 +2,6 @@ package events
 
 import (
 	"bandplan/internal/auth"
-	"bandplan/internal/database"
 	"bandplan/internal/models"
 	"net/http"
 	"net/http/httptest"
@@ -39,14 +38,9 @@ func TestEventNotesDoNotExposeEventsOutsideCurrentBand(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	originalDB := database.DB
-	database.DB = db
-	t.Cleanup(func() {
-		database.DB = originalDB
-		db.Close()
-	})
+	t.Cleanup(func() { db.Close() })
 
-	h := Handler{}
+	h := Handler{service: &Service{store: NewStore(db)}}
 	for _, test := range []struct {
 		method, target, body string
 		handler              http.HandlerFunc

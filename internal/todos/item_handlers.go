@@ -54,7 +54,7 @@ func (h *Handler) ItemAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	list, err := database.TodoListsTableGetListByID(listID, band.BandID, user.UserID)
+	list, err := h.service.store.getListByID(r.Context(), listID, band.BandID, user.UserID)
 	if errors.Is(err, database.ErrTodoListNotFound) {
 		http.NotFound(w, r)
 		return
@@ -111,14 +111,14 @@ func (h *Handler) ItemAdd(w http.ResponseWriter, r *http.Request) {
 	}
 
 	assigneeIDs := postedBandItemAssignees(r, list)
-	itemID, err := database.TodoItemsTableCreateItem(
+	itemID, err := h.service.store.createItem(
 		r.Context(),
 		item,
 		band.BandID,
 		user.UserID,
 		assigneeIDs,
 	)
-	if errors.Is(err, database.ErrInvalidTodoItemReferences) {
+	if errors.Is(err, ErrInvalidTodoItemReferences) {
 		http.Error(w, "Invalid to do item selection", http.StatusBadRequest)
 		return
 	}
@@ -235,13 +235,14 @@ func (h *Handler) ItemPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	item, err := database.TodoItemsTableGetItemByID(
+	item, err := h.service.store.getItemByID(
+		r.Context(),
 		itemID,
 		listID,
 		authCtx.CurrentBand.BandID,
 		authCtx.User.UserID,
 	)
-	if errors.Is(err, database.ErrTodoItemNotFound) {
+	if errors.Is(err, ErrTodoItemNotFound) {
 		http.NotFound(w, r)
 		return
 	}
@@ -258,7 +259,7 @@ func (h *Handler) ItemPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data, err := loadToDoItemPageData(r, authCtx.User, authCtx.CurrentBand, item)
+	data, err := h.service.loadToDoItemPageData(r, authCtx.User, authCtx.CurrentBand, item)
 	if err != nil {
 		slog.Error(
 			"unable to load todo item page data",
@@ -273,6 +274,7 @@ func (h *Handler) ItemPage(w http.ResponseWriter, r *http.Request) {
 
 	data.Notifications, err = database.NotifTableGetNotificationsByUserID(
 		r.Context(),
+		h.service.store.db,
 		authCtx.CurrentBand.BandID,
 		authCtx.User.UserID,
 	)
@@ -329,13 +331,14 @@ func (h *Handler) ItemEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	item, err := database.TodoItemsTableGetItemByID(
+	item, err := h.service.store.getItemByID(
+		r.Context(),
 		itemID,
 		listID,
 		band.BandID,
 		user.UserID,
 	)
-	if errors.Is(err, database.ErrTodoItemNotFound) {
+	if errors.Is(err, ErrTodoItemNotFound) {
 		http.NotFound(w, r)
 		return
 	}
@@ -352,7 +355,7 @@ func (h *Handler) ItemEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	list, err := database.TodoListsTableGetListByID(listID, band.BandID, user.UserID)
+	list, err := h.service.store.getListByID(r.Context(), listID, band.BandID, user.UserID)
 	if errors.Is(err, database.ErrTodoListNotFound) {
 		http.NotFound(w, r)
 		return
@@ -366,7 +369,7 @@ func (h *Handler) ItemEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data, err := loadToDoItemPageData(r, user, band, item)
+	data, err := h.service.loadToDoItemPageData(r, user, band, item)
 	if err != nil {
 		slog.Error(
 			"unable to load todo item edit data",
@@ -467,7 +470,7 @@ func (h *Handler) ItemUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	list, err := database.TodoListsTableGetListByID(listID, band.BandID, user.UserID)
+	list, err := h.service.store.getListByID(r.Context(), listID, band.BandID, user.UserID)
 	if errors.Is(err, database.ErrTodoListNotFound) {
 		http.NotFound(w, r)
 		return
@@ -481,7 +484,7 @@ func (h *Handler) ItemUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	previousTask, err := database.TodoItemsTableGetItemByID(itemID, listID, authCtx.CurrentBand.BandID, authCtx.User.UserID)
+	previousTask, err := h.service.store.getItemByID(r.Context(), itemID, listID, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load previous task information",
@@ -491,7 +494,7 @@ func (h *Handler) ItemUpdate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
-	previousAssigneeIDs, err := todoItemAssigneeIDs(r.Context(), list, itemID, band.BandID)
+	previousAssigneeIDs, err := h.service.todoItemAssigneeIDs(r.Context(), list, itemID, band.BandID)
 	if err != nil {
 		slog.Error(
 			"unable to load previous task assignees",
@@ -526,7 +529,7 @@ func (h *Handler) ItemUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	assigneeIDs := postedBandItemAssignees(r, list)
-	updatedItem, err := database.TodoItemsTableUpdateItem(
+	updatedItem, err := h.service.store.updateItem(
 		r.Context(),
 		item,
 		authCtx.CurrentBand.BandID,
@@ -534,11 +537,11 @@ func (h *Handler) ItemUpdate(w http.ResponseWriter, r *http.Request) {
 		completion,
 		assigneeIDs,
 	)
-	if errors.Is(err, database.ErrTodoItemNotFound) {
+	if errors.Is(err, ErrTodoItemNotFound) {
 		http.NotFound(w, r)
 		return
 	}
-	if errors.Is(err, database.ErrInvalidTodoItemReferences) {
+	if errors.Is(err, ErrInvalidTodoItemReferences) {
 		http.Error(w, "Invalid to do item selection", http.StatusBadRequest)
 		return
 	}
@@ -650,7 +653,7 @@ func (h *Handler) ItemUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data, err := loadToDoItemPageData(r, authCtx.User, authCtx.CurrentBand, updatedItem)
+	data, err := h.service.loadToDoItemPageData(r, authCtx.User, authCtx.CurrentBand, updatedItem)
 	if err != nil {
 		slog.Error(
 			"unable to load updated todo item data",
@@ -708,7 +711,7 @@ func (h *Handler) ItemDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	list, err := database.TodoListsTableGetListByID(todoListID, band.BandID, user.UserID)
+	list, err := h.service.store.getListByID(r.Context(), todoListID, band.BandID, user.UserID)
 	if errors.Is(err, database.ErrTodoListNotFound) {
 		http.NotFound(w, r)
 		return
@@ -722,9 +725,9 @@ func (h *Handler) ItemDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = database.TodoItemsTableDeleteItem(todoItemID, todoListID, band.BandID, user.UserID)
+	err = h.service.store.deleteItem(r.Context(), todoItemID, todoListID, band.BandID, user.UserID)
 	if err != nil {
-		if errors.Is(err, database.ErrTodoItemNotFound) {
+		if errors.Is(err, ErrTodoItemNotFound) {
 			http.NotFound(w, r)
 			return
 		}
@@ -779,7 +782,7 @@ func (h *Handler) setToDoItemCompletion(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 
-	list, err := database.TodoListsTableGetListByID(todoListID, band.BandID, user.UserID)
+	list, err := h.service.store.getListByID(r.Context(), todoListID, band.BandID, user.UserID)
 	if errors.Is(err, database.ErrTodoListNotFound) {
 		http.NotFound(w, r)
 		return
@@ -793,9 +796,9 @@ func (h *Handler) setToDoItemCompletion(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 
-	err = database.TodoItemsTableSetItemCompletion(todoItemID, todoListID, band.BandID, user.UserID, complete)
+	err = h.service.store.setItemCompletion(r.Context(), todoItemID, todoListID, band.BandID, user.UserID, complete)
 	if err != nil {
-		if errors.Is(err, database.ErrTodoItemNotFound) {
+		if errors.Is(err, ErrTodoItemNotFound) {
 			http.NotFound(w, r)
 			return
 		}
@@ -822,32 +825,32 @@ func (h *Handler) setToDoItemCompletion(w http.ResponseWriter, r *http.Request, 
 	http.Redirect(w, r, redirectURL, http.StatusSeeOther)
 }
 
-func loadToDoItemPageData(r *http.Request, user models.User, band models.Band, item models.ToDoItem) (models.ToDoItemPage, error) {
-	list, err := database.TodoListsTableGetListByID(item.ToDoListID, band.BandID, user.UserID)
+func (s Service) loadToDoItemPageData(r *http.Request, user models.User, band models.Band, item models.ToDoItem) (models.ToDoItemPage, error) {
+	list, err := s.store.getListByID(r.Context(), item.ToDoListID, band.BandID, user.UserID)
 	if err != nil {
 		return models.ToDoItemPage{}, fmt.Errorf("load task list: %w", err)
 	}
 
-	songs, err := database.SongsTableGetSongNameAndID(band.BandID, user.UserID)
+	songs, err := database.SongsTableGetSongNameAndID(r.Context(), s.store.db, band.BandID, user.UserID)
 	if err != nil {
 		return models.ToDoItemPage{}, fmt.Errorf("load song options: %w", err)
 	}
 
-	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(band.BandID, user.UserID)
+	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(r.Context(), s.store.db, band.BandID, user.UserID)
 	if err != nil {
 		return models.ToDoItemPage{}, fmt.Errorf("load setlist options: %w", err)
 	}
 
-	events, err := database.EventsTableGetEventNameAndID(band.BandID, user.UserID)
+	events, err := database.EventsTableGetEventNameAndID(r.Context(), s.store.db, band.BandID, user.UserID)
 	if err != nil {
 		return models.ToDoItemPage{}, fmt.Errorf("load event options: %w", err)
 	}
 
-	members, err := database.BandMembersGetMemberNameAndID(band.BandID, user.UserID)
+	members, err := database.BandMembersGetMemberNameAndID(r.Context(), s.store.db, band.BandID, user.UserID)
 	if err != nil {
 		return models.ToDoItemPage{}, fmt.Errorf("load band member options: %w", err)
 	}
-	assigneeIDs, err := todoItemAssigneeIDs(r.Context(), list, item.ItemID, band.BandID)
+	assigneeIDs, err := s.todoItemAssigneeIDs(r.Context(), list, item.ItemID, band.BandID)
 	if err != nil {
 		return models.ToDoItemPage{}, fmt.Errorf("load task assignees: %w", err)
 	}
@@ -870,11 +873,11 @@ func loadToDoItemPageData(r *http.Request, user models.User, band models.Band, i
 	}, nil
 }
 
-func todoItemAssigneeIDs(ctx context.Context, list models.ToDoList, itemID, bandID string) (map[string]bool, error) {
+func (s Service) todoItemAssigneeIDs(ctx context.Context, list models.ToDoList, itemID, bandID string) (map[string]bool, error) {
 	if list.UserID != nil {
 		return map[string]bool{*list.UserID: true}, nil
 	}
-	return database.ToDoItemAssigneesTableGetAssigneeIDs(ctx, itemID, bandID)
+	return s.store.getItemAssigneeIDs(ctx, itemID, bandID)
 }
 
 func postedBandItemAssignees(r *http.Request, list models.ToDoList) []string {

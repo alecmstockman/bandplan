@@ -2,7 +2,6 @@ package middleware
 
 import (
 	"bandplan/internal/auth"
-	"bandplan/internal/database"
 	"bytes"
 	"context"
 	"database/sql"
@@ -38,7 +37,7 @@ func (h *panicIdentityHandler) Handle(ctx context.Context, r slog.Record) error 
 func TestAuthenticatedPanicRetainsUserIdentity(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
-		wrap     func(http.Handler) http.Handler
+		wrap     func(*auth.Service, http.Handler) http.Handler
 		withBand bool
 	}{
 		{"RequireAuth", RequireAuth, true},
@@ -49,9 +48,8 @@ func TestAuthenticatedPanicRetainsUserIdentity(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			oldDB := database.DB
-			database.DB = db
-			t.Cleanup(func() { database.DB = oldDB; _ = db.Close() })
+			defer db.Close()
+			service := auth.NewService(nil, auth.NewStore(db))
 			columns := []string{"id", "user_id", "name", "first_name", "last_name", "display_name",
 				"email", "slug", "password_hash", "is_admin", "edit_band", "manage_members",
 				"create_songs", "edit_songs", "delete_songs", "create_setlists", "edit_setlists",
@@ -83,7 +81,7 @@ func TestAuthenticatedPanicRetainsUserIdentity(t *testing.T) {
 			request := httptest.NewRequest(http.MethodGet, "/protected", nil)
 			request.AddCookie(&http.Cookie{Name: "session_token", Value: "test-token"})
 			response := httptest.NewRecorder()
-			MiddlewareRecover(tc.wrap(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+			MiddlewareRecover(tc.wrap(service, http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 				panic("private panic details")
 			}))).ServeHTTP(response, request)
 			if response.Code != http.StatusInternalServerError || handler.panics != 1 || handler.userID != "test-user" {
@@ -99,7 +97,7 @@ func TestAuthenticatedPanicRetainsUserIdentity(t *testing.T) {
 func TestAuthFailureLogLevels(t *testing.T) {
 	for _, middleware := range []struct {
 		name string
-		wrap func(http.Handler) http.Handler
+		wrap func(*auth.Service, http.Handler) http.Handler
 	}{
 		{"RequireAuth", RequireAuth},
 		{"RequireUser", RequireUser},
@@ -122,9 +120,7 @@ func TestAuthFailureLogLevels(t *testing.T) {
 						t.Fatal(err)
 					}
 					defer db.Close()
-					oldDB := database.DB
-					database.DB = db
-					t.Cleanup(func() { database.DB = oldDB })
+					service := auth.NewService(nil, auth.NewStore(db))
 
 					var logs bytes.Buffer
 					oldLogger := slog.Default()
@@ -140,7 +136,7 @@ func TestAuthFailureLogLevels(t *testing.T) {
 						r.Header.Set("HX-Request", "true")
 					}
 					w := httptest.NewRecorder()
-					middleware.wrap(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+					middleware.wrap(service, http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 						t.Error("unauthenticated request reached next handler")
 					})).ServeHTTP(w, r)
 

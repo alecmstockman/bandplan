@@ -2,7 +2,6 @@ package members
 
 import (
 	"bandplan/internal/auth"
-	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
 	"bandplan/internal/models"
 	"bandplan/internal/pages"
@@ -42,7 +41,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	bandMembers, err := database.BandMembersGetMembersByBandID(band.BandID)
+	bandMembers, err := h.service.store.bandMembers(r.Context(), band.BandID)
 	if err != nil {
 		slog.Error(
 			"Unable to get band members from database",
@@ -54,7 +53,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), band.BandID, user.UserID)
+	notifications, err := h.service.store.notifications(r.Context(), band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",

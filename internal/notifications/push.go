@@ -35,7 +35,7 @@ func (s *Service) SendPushToUserWithContent(ctx context.Context, bandID, userID 
 func (s *Service) sendPushToUserWithContent(ctx context.Context, bandID, userID string, pushType models.PushNotifType, itemID, title, message string) (time.Time, error) {
 	var sentAt = time.Time{}
 
-	if !database.UserNotificationsAllow(ctx, userID, "push") {
+	if !database.UserNotificationsAllow(ctx, s.store.db, userID, "push") {
 		slog.Info("push skipped", "user_id", userID, "reason", "preferences_disabled_or_unavailable")
 		return sentAt, nil
 	}
@@ -45,7 +45,7 @@ func (s *Service) sendPushToUserWithContent(ctx context.Context, bandID, userID 
 	}
 	logger := slog.With("user_id", userID, "push_type", pushType, "item_id", itemID)
 
-	subscriptions, err := database.PushSubscriptionsTableListPushSubscriptions(ctx, userID)
+	subscriptions, err := s.store.listPushSubscriptions(ctx, userID)
 	if err != nil {
 		slog.Error(
 			"unable to load push subscriptions",

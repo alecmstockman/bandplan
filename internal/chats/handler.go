@@ -2,7 +2,6 @@ package chats
 
 import (
 	"bandplan/internal/auth"
-	"bandplan/internal/database"
 	requestlog "bandplan/internal/logging"
 	"bandplan/internal/models"
 	"database/sql"
@@ -45,7 +44,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	chat, err := database.ChatsTableGetChatByChatIDForMember(r.Context(), chatID, band.BandID, user.UserID)
+	chat, err := h.service.store.chatForMember(r.Context(), chatID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load chat", "request_id",
@@ -63,7 +62,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	messages, err := database.MessagesTableGetAllMessagesByChatID(r.Context(), chatID, band.BandID, user.UserID)
+	messages, err := h.service.store.getChatMessages(r.Context(), chatID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load chat messages", "request_id",
@@ -75,12 +74,12 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), band.BandID, user.UserID)
+	notifications, err := h.service.store.notifications(r.Context(), band.BandID, user.UserID)
 	if err != nil {
 		return
 	}
 
-	members, err := database.ChatMembersTableGetMembersByChatID(r.Context(), chatID)
+	members, err := h.service.store.chatMembers(r.Context(), chatID)
 	if err != nil {
 		slog.Error(
 			"unable to load chat members", "request_id",
@@ -148,7 +147,7 @@ func (h *Handler) MessageReaction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err = database.MessageReactionsTableAddReaction(r.Context(), messageID, band.BandID, user.UserID, reaction)
+	_, err = h.service.store.toggleMessageReaction(r.Context(), messageID, band.BandID, user.UserID, reaction)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			http.NotFound(w, r)
@@ -164,7 +163,7 @@ func (h *Handler) MessageReaction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	reactions, err := database.MessageReactionsTableGetReactionsByMessageID(r.Context(), messageID, band.BandID, user.UserID)
+	reactions, err := h.service.store.getMessageReactions(r.Context(), messageID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load message reactions", "request_id",
@@ -247,7 +246,7 @@ func (h *Handler) MessagePin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	updated, err := database.MessagesTablePinMessage(r.Context(), messageID, chatID, band.BandID, user.UserID)
+	updated, err := h.service.store.pinMessage(r.Context(), messageID, chatID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to pin message", "request_id",
@@ -286,7 +285,7 @@ func (h *Handler) MessageUnpin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	updated, err := database.MessagesTableUnPinMessage(
+	updated, err := h.service.store.unpinMessage(
 		r.Context(),
 		messageID,
 		chatID,
@@ -309,7 +308,7 @@ func (h *Handler) MessageUnpin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	messages, err := database.MessagesTableGetPinnedMessagesByChatID(
+	messages, err := h.service.store.getPinnedMessages(
 		r.Context(),
 		chatID,
 		authCtx.CurrentBand.BandID,
@@ -369,7 +368,7 @@ func (h *Handler) PinnedMessages(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if _, err := database.ChatsTableGetChatByChatIDForMember(r.Context(), chatID, band.BandID, user.UserID); err != nil {
+	if _, err := h.service.store.chatForMember(r.Context(), chatID, band.BandID, user.UserID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			http.NotFound(w, r)
 			return
@@ -386,7 +385,7 @@ func (h *Handler) PinnedMessages(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	messages, err := database.MessagesTableGetPinnedMessagesByChatID(r.Context(), chatID, band.BandID, user.UserID)
+	messages, err := h.service.store.getPinnedMessages(r.Context(), chatID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load pinned messages", "request_id",

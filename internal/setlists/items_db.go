@@ -1,7 +1,6 @@
 package setlists
 
 import (
-	"bandplan/internal/database"
 	"bandplan/internal/models"
 	"context"
 	"database/sql"
@@ -12,7 +11,7 @@ import (
 )
 
 type queryRower interface {
-	QueryRow(query string, args ...any) *sql.Row
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
 }
 
 func setlistItemSource(itemType models.SetlistItemType) (string, string, error) {
@@ -28,7 +27,7 @@ func setlistItemSource(itemType models.SetlistItemType) (string, string, error) 
 	}
 }
 
-func lockAuthorizedSetlist(tx *sql.Tx, setlistID, bandID, userID string) error {
+func lockAuthorizedSetlist(ctx context.Context, tx *sql.Tx, setlistID, bandID, userID string) error {
 	query := `
 		SELECT s.setlist_id
 		FROM setlists s
@@ -41,14 +40,14 @@ func lockAuthorizedSetlist(tx *sql.Tx, setlistID, bandID, userID string) error {
 	`
 
 	var authorizedSetlistID string
-	if err := tx.QueryRow(query, setlistID, bandID, userID).Scan(&authorizedSetlistID); err != nil {
+	if err := tx.QueryRowContext(ctx, query, setlistID, bandID, userID).Scan(&authorizedSetlistID); err != nil {
 		return fmt.Errorf("lockAuthorizedSetlist - authorize setlist:  %w", err)
 	}
 
 	return nil
 }
 
-func setlistItemsTableSaveItem(q queryRower, itemType models.SetlistItemType, itemID, bandID, userID, setlistID string) (models.SetlistItem, error) {
+func setlistItemsTableSaveItem(ctx context.Context, q queryRower, itemType models.SetlistItemType, itemID, bandID, userID, setlistID string) (models.SetlistItem, error) {
 	itemTable, itemColumn, err := setlistItemSource(itemType)
 	if err != nil {
 		return models.SetlistItem{}, err
@@ -92,7 +91,8 @@ func setlistItemsTableSaveItem(q queryRower, itemType models.SetlistItemType, it
 	`, itemColumn, itemColumn, itemTable, itemColumn, itemColumn)
 
 	item := models.SetlistItem{ItemType: itemType}
-	err = q.QueryRow(
+	err = q.QueryRowContext(
+		ctx,
 		query,
 		setlistID,
 		itemID,
@@ -116,18 +116,18 @@ func setlistItemsTableSaveItem(q queryRower, itemType models.SetlistItemType, it
 	return item, nil
 }
 
-func SetlistItemsTableSaveItem(itemType models.SetlistItemType, itemID, bandID, userID, setlistID string) (models.SetlistItem, error) {
-	tx, err := database.DB.Begin()
+func (s Store) SetlistItemsTableSaveItem(ctx context.Context, itemType models.SetlistItemType, itemID, bandID, userID, setlistID string) (models.SetlistItem, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return models.SetlistItem{}, fmt.Errorf("SetlistItemsTableSaveItem - begin transaction:  %w", err)
 	}
 	defer tx.Rollback()
 
-	if err := lockAuthorizedSetlist(tx, setlistID, bandID, userID); err != nil {
+	if err := lockAuthorizedSetlist(ctx, tx, setlistID, bandID, userID); err != nil {
 		return models.SetlistItem{}, err
 	}
 
-	item, err := setlistItemsTableSaveItem(tx, itemType, itemID, bandID, userID, setlistID)
+	item, err := setlistItemsTableSaveItem(ctx, tx, itemType, itemID, bandID, userID, setlistID)
 	if err != nil {
 		return models.SetlistItem{}, err
 	}
@@ -139,19 +139,19 @@ func SetlistItemsTableSaveItem(itemType models.SetlistItemType, itemID, bandID, 
 	return item, nil
 }
 
-func setlistItemsTableDeleteItem(itemType models.SetlistItemType, itemID string, position int, setlistID, bandID, userID string) error {
+func (s Store) setlistItemsTableDeleteItem(ctx context.Context, itemType models.SetlistItemType, itemID string, position int, setlistID, bandID, userID string) error {
 	_, itemColumn, err := setlistItemSource(itemType)
 	if err != nil {
 		return err
 	}
 
-	tx, err := database.DB.Begin()
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("setlistItemsTableDeleteItem - begin transaction:  %w", err)
 	}
 	defer tx.Rollback()
 
-	if err := lockAuthorizedSetlist(tx, setlistID, bandID, userID); err != nil {
+	if err := lockAuthorizedSetlist(ctx, tx, setlistID, bandID, userID); err != nil {
 		return err
 	}
 
@@ -164,7 +164,7 @@ func setlistItemsTableDeleteItem(itemType models.SetlistItemType, itemID string,
 	`, itemColumn)
 
 	var deletedPosition int
-	if err := tx.QueryRow(deleteQuery, itemID, position, setlistID).Scan(&deletedPosition); err != nil {
+	if err := tx.QueryRowContext(ctx, deleteQuery, itemID, position, setlistID).Scan(&deletedPosition); err != nil {
 		return fmt.Errorf("setlistItemsTableDeleteItem - delete setlist item:  %w", err)
 	}
 
@@ -178,7 +178,7 @@ func setlistItemsTableDeleteItem(itemType models.SetlistItemType, itemID string,
 			AND position > $2
 	`
 
-	if _, err := tx.Exec(updateQuery, setlistID, deletedPosition, userID); err != nil {
+	if _, err := tx.ExecContext(ctx, updateQuery, setlistID, deletedPosition, userID); err != nil {
 		return fmt.Errorf("setlistItemsTableDeleteItem - compact setlist item positions:  %w", err)
 	}
 
@@ -188,22 +188,22 @@ func setlistItemsTableDeleteItem(itemType models.SetlistItemType, itemID string,
 	return nil
 }
 
-func SetlistItemsTableDeleteSong(songID string, position int, setlistID, bandID, userID string) error {
-	return setlistItemsTableDeleteItem(models.SetlistItemSong, songID, position, setlistID, bandID, userID)
+func (s Store) SetlistItemsTableDeleteSong(ctx context.Context, songID string, position int, setlistID, bandID, userID string) error {
+	return s.setlistItemsTableDeleteItem(ctx, models.SetlistItemSong, songID, position, setlistID, bandID, userID)
 }
 
-func SetlistItemsTableDeleteTransition(transitionID string, position int, setlistID, bandID, userID string) error {
-	return setlistItemsTableDeleteItem(models.SetlistItemTransition, transitionID, position, setlistID, bandID, userID)
+func (s Store) SetlistItemsTableDeleteTransition(ctx context.Context, transitionID string, position int, setlistID, bandID, userID string) error {
+	return s.setlistItemsTableDeleteItem(ctx, models.SetlistItemTransition, transitionID, position, setlistID, bandID, userID)
 }
 
-func SetlistItemsTableDeleteBreak(setlistItemID, setlistID, bandID, userID string) error {
-	tx, err := database.DB.Begin()
+func (s Store) SetlistItemsTableDeleteBreak(ctx context.Context, setlistItemID, setlistID, bandID, userID string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("SetlistItemsTableDeleteBreak - begin transaction:  %w", err)
 	}
 	defer tx.Rollback()
 
-	if err := lockAuthorizedSetlist(tx, setlistID, bandID, userID); err != nil {
+	if err := lockAuthorizedSetlist(ctx, tx, setlistID, bandID, userID); err != nil {
 		return err
 	}
 
@@ -216,7 +216,8 @@ func SetlistItemsTableDeleteBreak(setlistItemID, setlistID, bandID, userID strin
 	`
 
 	var deletedPosition int
-	if err := tx.QueryRow(
+	if err := tx.QueryRowContext(
+		ctx,
 		deleteQuery,
 		setlistItemID,
 		setlistID,
@@ -235,7 +236,7 @@ func SetlistItemsTableDeleteBreak(setlistItemID, setlistID, bandID, userID strin
 			AND position > $2
 	`
 
-	if _, err := tx.Exec(updateQuery, setlistID, deletedPosition, userID); err != nil {
+	if _, err := tx.ExecContext(ctx, updateQuery, setlistID, deletedPosition, userID); err != nil {
 		return fmt.Errorf("SetlistItemsTableDeleteBreak - compact setlist item positions:  %w", err)
 	}
 
@@ -245,7 +246,7 @@ func SetlistItemsTableDeleteBreak(setlistItemID, setlistID, bandID, userID strin
 	return nil
 }
 
-func SetlistItemsUpdateItem(setlistID string, itemType models.SetlistItemType, itemID string, pauseAfter int, bandID, userID string) error {
+func (s Store) SetlistItemsUpdateItem(ctx context.Context, setlistID string, itemType models.SetlistItemType, itemID string, pauseAfter int, bandID, userID string) error {
 	itemTable, itemColumn, err := setlistItemSource(itemType)
 	if err != nil {
 		return err
@@ -273,7 +274,7 @@ func SetlistItemsUpdateItem(setlistID string, itemType models.SetlistItemType, i
 			)
 	`, itemColumn, itemTable, itemColumn)
 
-	result, err := database.DB.Exec(query, pauseAfter, setlistID, itemID, bandID, userID)
+	result, err := s.db.ExecContext(ctx, query, pauseAfter, setlistID, itemID, bandID, userID)
 	if err != nil {
 		return fmt.Errorf("SetlistItemsUpdateItem - update setlist item:  %w", err)
 	}
@@ -289,19 +290,20 @@ func SetlistItemsUpdateItem(setlistID string, itemType models.SetlistItemType, i
 	return nil
 }
 
-func SetlistItemsUpdateOrder(setlistID string, newOrder []models.ReorderItem, bandID, userID string) error {
-	tx, err := database.DB.Begin()
+func (s Store) SetlistItemsUpdateOrder(ctx context.Context, setlistID string, newOrder []models.ReorderItem, bandID, userID string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("SetlistItemsUpdateOrder - begin transaction:  %w", err)
 	}
 	defer tx.Rollback()
 
-	if err := lockAuthorizedSetlist(tx, setlistID, bandID, userID); err != nil {
+	if err := lockAuthorizedSetlist(ctx, tx, setlistID, bandID, userID); err != nil {
 		return err
 	}
 
 	var itemCount int
-	if err := tx.QueryRow(
+	if err := tx.QueryRowContext(
+		ctx,
 		"SELECT COUNT(*) FROM setlist_items WHERE setlist_id = $1",
 		setlistID,
 	).Scan(&itemCount); err != nil {
@@ -338,7 +340,7 @@ func SetlistItemsUpdateOrder(setlistID string, newOrder []models.ReorderItem, ba
 	`
 
 	for i, item := range newOrder {
-		result, err := tx.Exec(updateQuery, -(i + 1), item.ItemID, setlistID, userID)
+		result, err := tx.ExecContext(ctx, updateQuery, -(i + 1), item.ItemID, setlistID, userID)
 		if err != nil {
 			return fmt.Errorf("SetlistItemsUpdateOrder - stage setlist item order:  %w", err)
 		}
@@ -352,7 +354,7 @@ func SetlistItemsUpdateOrder(setlistID string, newOrder []models.ReorderItem, ba
 	}
 
 	for _, item := range newOrder {
-		result, err := tx.Exec(updateQuery, item.Position, item.ItemID, setlistID, userID)
+		result, err := tx.ExecContext(ctx, updateQuery, item.Position, item.ItemID, setlistID, userID)
 		if err != nil {
 			return fmt.Errorf("SetlistItemsUpdateOrder - update setlist item order:  %w", err)
 		}
@@ -371,7 +373,7 @@ func SetlistItemsUpdateOrder(setlistID string, newOrder []models.ReorderItem, ba
 	return nil
 }
 
-func SetlistItemsGetItem(setlistID string, itemType models.SetlistItemType, itemID, bandID, userID string) (models.SetlistItem, error) {
+func (s Store) SetlistItemsGetItem(ctx context.Context, setlistID string, itemType models.SetlistItemType, itemID, bandID, userID string) (models.SetlistItem, error) {
 	itemTable, itemColumn, err := setlistItemSource(itemType)
 	if err != nil {
 		return models.SetlistItem{}, err
@@ -404,7 +406,7 @@ func SetlistItemsGetItem(setlistID string, itemType models.SetlistItemType, item
 	`, itemColumn, itemTable, itemColumn, itemColumn, itemColumn)
 
 	var item models.SetlistItem
-	err = database.DB.QueryRow(query, setlistID, itemID, bandID, userID).Scan(
+	err = s.db.QueryRowContext(ctx, query, setlistID, itemID, bandID, userID).Scan(
 		&item.ID,
 		&item.SetlistID,
 		&item.ItemType,
@@ -423,7 +425,7 @@ func SetlistItemsGetItem(setlistID string, itemType models.SetlistItemType, item
 	return item, nil
 }
 
-func SetlistItemsGetSetlistOrder(setlistID, bandID, userID string) ([]models.ReorderItem, error) {
+func (s Store) SetlistItemsGetSetlistOrder(ctx context.Context, setlistID, bandID, userID string) ([]models.ReorderItem, error) {
 	query := `
 		SELECT
 			si.id,
@@ -443,7 +445,7 @@ func SetlistItemsGetSetlistOrder(setlistID, bandID, userID string) ([]models.Reo
 		ORDER BY si.position
 	`
 
-	rows, err := database.DB.Query(query, setlistID, bandID, userID)
+	rows, err := s.db.QueryContext(ctx, query, setlistID, bandID, userID)
 	if err != nil {
 		return nil, fmt.Errorf("SetlistItemsGetSetlistOrder - get setlist order:  %w", err)
 	}
@@ -472,18 +474,18 @@ func SetlistItemsGetSetlistOrder(setlistID, bandID, userID string) ([]models.Reo
 	return order, nil
 }
 
-func SetlistItemsTableAddSongItems(ctx context.Context, setlistID string, songIDs []string, bandID, userID string) error {
+func (s Store) SetlistItemsTableAddSongItems(ctx context.Context, setlistID string, songIDs []string, bandID, userID string) error {
 	if len(songIDs) == 0 {
 		return nil
 	}
 
-	tx, err := database.DB.BeginTx(ctx, nil)
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("SetlistItemsTableAddSongItems - begin transaction:  %w", err)
 	}
 	defer tx.Rollback()
 
-	if err := lockAuthorizedSetlist(tx, setlistID, bandID, userID); err != nil {
+	if err := lockAuthorizedSetlist(ctx, tx, setlistID, bandID, userID); err != nil {
 		return err
 	}
 

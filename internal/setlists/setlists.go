@@ -36,7 +36,7 @@ func (h *Handler) SetlistsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data, err := loadSetlistsPage(r.Context(), authCtx.CurrentBand.BandID, authCtx.User.UserID)
+	data, err := h.service.loadSetlistsPage(r.Context(), authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load setlists page",
@@ -99,7 +99,7 @@ func (h *Handler) SetlistsAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), authCtx.CurrentBand.BandID, authCtx.User.UserID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), h.service.store.db, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		return
 	}
@@ -321,7 +321,7 @@ func (h *Handler) Edit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data, err := loadSetlistEditPage(r.Context(), setlistID, band.BandID, user.UserID)
+	data, err := h.service.loadSetlistEditPage(r.Context(), setlistID, band.BandID, user.UserID)
 	if err != nil {
 		if errors.Is(err, errSetlistBand) {
 			http.Error(w, "Setlist does not belong to the current band", http.StatusForbidden)
@@ -401,7 +401,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	existingSetlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, band.BandID, user.UserID)
+	existingSetlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), h.service.store.db, setlistID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load setlist for update", "request_id",
@@ -460,7 +460,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		UpdatedBy:   authCtx.User.UserID,
 	}
 
-	updated, err := database.SetlistsTableUpdateSetlist(setlist, user.UserID)
+	updated, err := h.service.store.updateSetlist(r.Context(), setlist, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to update setlist",
@@ -535,13 +535,13 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 
 	setlistID := r.FormValue("setlist-id")
 
-	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, band.BandID, user.UserID)
+	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), h.service.store.db, setlistID, band.BandID, user.UserID)
 	if err != nil {
 		http.Error(w, "Setlist not found", http.StatusNotFound)
 		return
 	}
 
-	err = database.SetlistsTableDeleteSetlist(setlistID, band.BandID, authCtx.User.UserID)
+	err = h.service.store.deleteSetlist(r.Context(), setlistID, band.BandID, authCtx.User.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to delete setlist", "request_id",
@@ -603,7 +603,7 @@ func (h *Handler) SongAdd(w http.ResponseWriter, r *http.Request) {
 
 	itemType := models.SetlistItemSong
 
-	item, err := SetlistItemsTableSaveItem(itemType, songID, band.BandID, user.UserID, setlistID)
+	item, err := h.service.store.SetlistItemsTableSaveItem(r.Context(), itemType, songID, band.BandID, user.UserID, setlistID)
 	if err != nil {
 		slog.Error(
 			"unable to add song to setlist", "request_id",
@@ -646,7 +646,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 	band := authCtx.CurrentBand
 	setlistID := r.URL.Query().Get("setlist-id")
 
-	data, err := loadSetlistPage(r.Context(), setlistID, band.BandID, user.UserID)
+	data, err := h.service.loadSetlistPage(r.Context(), setlistID, band.BandID, user.UserID)
 	if err != nil {
 		if errors.Is(err, context.Canceled) {
 			return
@@ -694,6 +694,7 @@ func (h *Handler) Info(w http.ResponseWriter, r *http.Request) {
 
 	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(
 		r.Context(),
+		h.service.store.db,
 		r.URL.Query().Get("setlist-id"),
 		authCtx.CurrentBand.BandID,
 		authCtx.User.UserID,
@@ -737,7 +738,7 @@ func (h *Handler) Reorder(w http.ResponseWriter, r *http.Request) {
 	band := authCtx.CurrentBand
 	setlistID := r.URL.Query().Get("setlist-id")
 
-	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), setlistID, band.BandID, user.UserID)
+	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), h.service.store.db, setlistID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load setlist for reordering", "request_id",
@@ -797,7 +798,7 @@ func (h *Handler) ReorderSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = SetlistItemsUpdateOrder(setlistID, order, authCtx.CurrentBand.BandID, authCtx.User.UserID)
+	err = h.service.store.SetlistItemsUpdateOrder(r.Context(), setlistID, order, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to update setlist order", "request_id",
@@ -844,7 +845,8 @@ func (h *Handler) RemoveSong(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = SetlistItemsTableDeleteSong(
+	err = h.service.store.SetlistItemsTableDeleteSong(
+		r.Context(),
 		songID,
 		position,
 		setlistID,
@@ -906,7 +908,7 @@ func (h *Handler) ExportPDF(w http.ResponseWriter, r *http.Request) {
 		Capo:        r.FormValue("capo") == "true",
 	}
 
-	pdfBytes, setlistName, err := buildSetlistPDF(r.Context(), setlistID, band, user.UserID, options)
+	pdfBytes, setlistName, err := h.service.buildSetlistPDF(r.Context(), setlistID, band, user.UserID, options)
 	if err != nil {
 		slog.Error(
 			"unable to export setlist PDF",
@@ -951,7 +953,7 @@ func (h *Handler) SongsAddPage(w http.ResponseWriter, r *http.Request) {
 
 	setlistID := r.URL.Query().Get("setlist-id")
 
-	data, err := loadAddSongPage(r.Context(), setlistID, authCtx.CurrentBand.BandID, authCtx.User.UserID)
+	data, err := h.service.loadAddSongPage(r.Context(), setlistID, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load add songs page",
@@ -1016,7 +1018,7 @@ func (h *Handler) SongsAdd(w http.ResponseWriter, r *http.Request) {
 	setlistID := r.FormValue("setlist-id")
 	songIDs := r.PostForm["song-ids"]
 
-	err = SetlistItemsTableAddSongItems(r.Context(), setlistID, songIDs, authCtx.CurrentBand.BandID, authCtx.User.UserID)
+	err = h.service.store.SetlistItemsTableAddSongItems(r.Context(), setlistID, songIDs, authCtx.CurrentBand.BandID, authCtx.User.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to load add song items to setlist",

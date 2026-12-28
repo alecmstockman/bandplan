@@ -3,7 +3,6 @@ package songs
 import (
 	"bandplan/internal/auth"
 	"bandplan/internal/clients"
-	"bandplan/internal/database"
 	"bandplan/internal/helpers"
 	requestlog "bandplan/internal/logging"
 	"bandplan/internal/models"
@@ -235,7 +234,7 @@ func (h *Handler) ITunesAddSong(w http.ResponseWriter, r *http.Request) {
 		UpdatedBy:      user.UserID,
 	}
 
-	_, err = database.SongsTableCreateSong(newSong)
+	_, err = h.service.store.createSong(r.Context(), newSong)
 	if err != nil {
 		log.Println("   Unable to to create song in database: ", err)
 		return

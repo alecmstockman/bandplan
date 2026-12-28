@@ -1,4 +1,4 @@
-package database
+package bands
 
 import (
 	"errors"
@@ -13,12 +13,8 @@ func TestBandMembersTableRemoveMemberByIDRemovesChatMemberships(t *testing.T) {
 		t.Fatalf("create database mock: %v", err)
 	}
 
-	originalDB := DB
-	DB = db
-	t.Cleanup(func() {
-		DB = originalDB
-		db.Close()
-	})
+	t.Cleanup(func() { db.Close() })
+	store := NewStore(db)
 
 	memberID := "member-id"
 	bandID := "band-id"
@@ -32,7 +28,7 @@ func TestBandMembersTableRemoveMemberByIDRemovesChatMemberships(t *testing.T) {
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectCommit()
 
-	if err := BandMembersTableRemoveMemberByID(t.Context(), memberID, bandID); err != nil {
+	if err := store.removeMemberByID(t.Context(), memberID, bandID); err != nil {
 		t.Fatalf("remove band member: %v", err)
 	}
 
@@ -47,12 +43,8 @@ func TestBandMembersTableRemoveMemberByIDRollsBackOnFailure(t *testing.T) {
 		t.Fatalf("create database mock: %v", err)
 	}
 
-	originalDB := DB
-	DB = db
-	t.Cleanup(func() {
-		DB = originalDB
-		db.Close()
-	})
+	t.Cleanup(func() { db.Close() })
+	store := NewStore(db)
 
 	memberID := "member-id"
 	bandID := "band-id"
@@ -67,7 +59,7 @@ func TestBandMembersTableRemoveMemberByIDRollsBackOnFailure(t *testing.T) {
 		WillReturnError(removeErr)
 	mock.ExpectRollback()
 
-	err = BandMembersTableRemoveMemberByID(t.Context(), memberID, bandID)
+	err = store.removeMemberByID(t.Context(), memberID, bandID)
 	if !errors.Is(err, removeErr) {
 		t.Fatalf("remove band member error = %v; want %v", err, removeErr)
 	}

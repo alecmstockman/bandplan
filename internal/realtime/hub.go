@@ -2,6 +2,7 @@ package realtime
 
 import (
 	"bandplan/internal/database"
+	"bandplan/internal/notifications"
 	"context"
 	"log/slog"
 	"sync/atomic"
@@ -22,16 +23,20 @@ type Hub struct {
 	register            chan *Client
 	unregister          chan *Client
 	PushPresence        *PushPresence
+	store               *Store
+	notificationStore   *notifications.Store
 	abnormalDisconnects atomic.Uint64
 }
 
-func NewHub() *Hub {
+func NewHub(store *Store, notificationStore *notifications.Store) *Hub {
 	return &Hub{
-		clients:      make(map[*Client]bool),
-		broadcast:    make(chan BroadcastMessage),
-		register:     make(chan *Client),
-		unregister:   make(chan *Client),
-		PushPresence: NewPushPresence(),
+		clients:           make(map[*Client]bool),
+		broadcast:         make(chan BroadcastMessage),
+		register:          make(chan *Client),
+		unregister:        make(chan *Client),
+		PushPresence:      NewPushPresence(),
+		store:             store,
+		notificationStore: notificationStore,
 	}
 }
 
@@ -92,7 +97,7 @@ func (h *Hub) Run() {
 func (h *Hub) PublishNotification(bandID, recipientUserID string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	if !database.UserNotificationsAllow(ctx, recipientUserID, "app") {
+	if !database.UserNotificationsAllow(ctx, h.store.db, recipientUserID, "app") {
 		return
 	}
 	h.broadcast <- BroadcastMessage{

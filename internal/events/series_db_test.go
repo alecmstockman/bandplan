@@ -1,4 +1,4 @@
-package database
+package events
 
 import (
 	"bandplan/internal/models"

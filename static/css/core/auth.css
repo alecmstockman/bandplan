@@ -19,7 +19,7 @@ body {
     background-repeat: no-repeat;
     background-attachment: fixed;
 
-    background-color: black;
+    background-color: var(--bg-page);
     color: var(--text-primary);
 }
 

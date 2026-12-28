@@ -20,7 +20,7 @@ body {
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
-    background-color: black;
+    background-color: var(--bg-page);
     color: var(--text-primary);
 
     /* border: 1px solid rgb(248, 5, 5); */

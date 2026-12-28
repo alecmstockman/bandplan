@@ -11,10 +11,24 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
-type Service struct{}
+type Service struct {
+	store *Store
+}
 
-func NewService() *Service {
-	return &Service{}
+type Store struct {
+	db *sql.DB
+}
+
+func NewService(store *Store) *Service {
+	return &Service{store: store}
+}
+
+func NewStore(db *sql.DB) *Store {
+	return &Store{db: db}
+}
+
+func (s *Store) notifications(ctx context.Context, bandID, userID string) ([]models.Notification, error) {
+	return database.NotifTableGetNotificationsByUserID(ctx, s.db, bandID, userID)
 }
 
 func (s *Service) Page(ctx context.Context, user models.User, band models.Band) (models.HomePageData, error) {
@@ -29,7 +43,7 @@ func (s *Service) Page(ctx context.Context, user models.User, band models.Band) 
 	group, groupCTX := errgroup.WithContext(ctx)
 
 	group.Go(func() error {
-		result, err := database.ChatsTableGetThreeRecentChats(groupCTX, band.BandID, user.UserID)
+		result, err := s.store.recentChats(groupCTX, band.BandID, user.UserID)
 		if err != nil {
 			return fmt.Errorf("load recent chats: %w", err)
 		}
@@ -39,7 +53,7 @@ func (s *Service) Page(ctx context.Context, user models.User, band models.Band) 
 	})
 
 	group.Go(func() error {
-		result, err := database.EventsTableGetNextEvent(groupCTX, band.BandID, user.UserID)
+		result, err := s.store.nextEvent(groupCTX, band.BandID, user.UserID)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return fmt.Errorf("load next event: %w", err)
 		}
@@ -49,7 +63,7 @@ func (s *Service) Page(ctx context.Context, user models.User, band models.Band) 
 	})
 
 	group.Go(func() error {
-		result, err := database.TodoItemsTableGetNextItemsByUser(groupCTX, band.BandID, user.UserID)
+		result, err := s.store.nextTasks(groupCTX, band.BandID, user.UserID)
 		if err != nil {
 			return fmt.Errorf("load next tasks: %w", err)
 		}
@@ -59,7 +73,7 @@ func (s *Service) Page(ctx context.Context, user models.User, band models.Band) 
 	})
 
 	group.Go(func() error {
-		result, err := database.NotifTableGetNotificationsByUserID(groupCTX, band.BandID, user.UserID)
+		result, err := s.store.notifications(groupCTX, band.BandID, user.UserID)
 		if err != nil {
 			return fmt.Errorf("load notifications: %w", err)
 		}

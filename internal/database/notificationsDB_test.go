@@ -13,12 +13,7 @@ func TestNotifTableCreateUserNotificationIncludesBandAndBody(t *testing.T) {
 		t.Fatalf("create database mock: %v", err)
 	}
 
-	originalDB := DB
-	DB = db
-	t.Cleanup(func() {
-		DB = originalDB
-		db.Close()
-	})
+	t.Cleanup(func() { db.Close() })
 
 	bandID := "band-id"
 	notification := models.Notification{
@@ -47,7 +42,7 @@ func TestNotifTableCreateUserNotificationIncludesBandAndBody(t *testing.T) {
 		).
 		WillReturnResult(sqlmock.NewResult(1, 1))
 
-	if _, err := NotifTableCreateUserNotification(t.Context(), notification); err != nil {
+	if _, err := NotifTableCreateUserNotification(t.Context(), db, notification); err != nil {
 		t.Fatalf("create user notification: %v", err)
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {
@@ -61,7 +56,7 @@ func TestNotifTableCreateUserNotificationRequiresBand(t *testing.T) {
 		CreatedBy: "assigning-user-id",
 	}
 
-	_, err := NotifTableCreateUserNotification(t.Context(), notification)
+	_, err := NotifTableCreateUserNotification(t.Context(), nil, notification)
 	if err == nil {
 		t.Fatal("create user notification without band: expected error")
 	}

@@ -22,7 +22,20 @@
     text-decoration: none;
     transition: transform 0.2s ease;
 }
-.songs-import-button {
+.page-list-toolbar > .songs-count {
+    font-size: 18px;
+}
+
+.songs-import-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 4px;
+    color: var(--text-primary);
+    text-decoration: none;
+}
+
+.songs-import-link svg {
     color: var(--color-primary);
 }
 
@@ -70,16 +83,16 @@
 .songs-search-header {
     display: flex;
     flex-direction: row;
-    height: 56px;
+    height: 48px;
 
-    background-color: rgba(0, 0, 0, 1);
+    background-color: var(--bg-page);
 }
 
 .songs-search-bar-left {
     display: flex;
     justify-content: center;
     margin-left: 0px;
-    min-height: 36px; 
+    min-height: 36px;
     width: 20px;
 }
 
@@ -98,7 +111,7 @@
     padding-top: 4px;
     padding-bottom: 4px;
 
-    border-radius: 12px;
+    border-radius: 8px;
 
     font-size: 20px;
     outline: none;
@@ -116,7 +129,7 @@
     display: flex;
     justify-content: center;
     margin-left: 0px;
-    min-height: 36px; 
+    min-height: 36px;
     width: 20px;
 }
 
@@ -125,7 +138,7 @@
     justify-content: center;
     align-items: center;
     margin-right: 0px;
-    min-height: 36px; 
+    min-height: 36px;
     width: 96px;
 }
 
@@ -144,31 +157,17 @@
 .songs-search-right-button:hover {
     cursor: pointer;
     transform: scale(1.1);
-    transition: 
-        transform 0.15s ease, 
+    transition:
+        transform 0.15s ease,
         background-color 120ms ease;
 }
 .songs-search-right-button:active {
     transform: scale(0.9);
-    transition: 
-        transform 0.15s ease, 
+    transition:
+        transform 0.15s ease,
         background-color 120ms ease;
 }
 
-
-.songs-count-bar {
-    display: flex;
-    align-items: center;
-
-    padding: 4px;
-    margin-bottom: 4px;
-    height: 24px;
-    width: 100%;
-
-    margin-left: 24px;
-    font-size: 14;
-    color: var(--text-muted);
-}
 
 .songs-list-page {
     display: flex;
@@ -178,18 +177,13 @@
     margin: 0;
 }
 
-.songs-header {
-    display: flex;
-    align-items: center;
-
-    width: 100%;
-    height: 64px;
+.songs-list-page > .chat-main-header {
     flex-shrink: 0;
+}
 
+.songs-list-page h1.chat-main-header-center {
     margin: 0;
-    padding: 4px 16px;
-
-    box-sizing: border-box;
+    font-weight: 400;
 }
 
 .songs-list {
@@ -202,13 +196,13 @@
 
     margin: 0;
     padding: 16px;
-    padding-top: 8px;
+    padding-top: 4px;
     padding-bottom: 32px;
-    gap: 10px;
+    /*gap: 10px;*/
 
     list-style-type: none;
     font-size: 40px;
-    background-color: rgba(0, 0, 0, 1);
+    background-color: var(--bg-page);
 
     overflow-y: auto;
     min-height: 0;
@@ -220,28 +214,29 @@
     justify-content: center;
     align-items: center;
 
-    min-height: 78px;
+    min-height: 82px;
     padding-top: 8px;
     padding-bottom: 8px;
     box-sizing: border-box;
 
-    border-radius: 12px;
     text-decoration: none;
 
-    background-color: var(--bg-card);
-    border: 1px solid #333333;
+    background-color: var(--bg-page);
     color: var(--text-primary);
 
-    transition: 
-        transform 0.1s ease, 
+    transition:
+        transform 0.1s ease,
         background-color 120ms ease;
 }
 
+.songs-list > li + li {
+    border-top: 1px solid rgb(255 255 255 / 8%);
+}
+
 .song-card:hover {
-    border: 1px solid rgba(51,51,51,.08);
-    transform: scale(1.02);
-    transition: 
-        transform 0.15s ease, 
+    transform: scale(1.005);
+    transition:
+        transform 0.15s ease,
         background-color 120ms ease;
 }
 
@@ -259,29 +254,11 @@
     margin-left: 0px;
     padding-left: 0px;
     min-width: 0px;
-    
+
     background: transparent;
 
     text-decoration: none;
     color: var(--text-primary);
-}
-
-.song-index {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    
-    padding: 0;
-    margin-left: 4px;
-    margin-right: 4px;
-
-    height: 54px;
-    width: 28px;
-    flex-shrink: 0;
-    line-height: 1;
-
-    font-size: 28px;
-    color: var(--text-muted);
 }
 
 .song-artwork {
@@ -295,7 +272,7 @@
     width: 60px;
     height: 60px;
     flex-shrink: 0;
-    
+
     border-radius: 16px;
     background: #c22d22;
 }
@@ -304,7 +281,7 @@
     justify-content: center;
     align-items: center;
 
-    border-radius: 16px;
+    border-radius: 8px;
     width: 64px;
     height: 64px;
 
@@ -327,7 +304,7 @@
     flex-direction: column;
     justify-content: center;
 
-    padding-left: 8px;
+    padding-left: 6px;
 
     flex: 1;
     min-width: 0;
@@ -371,7 +348,7 @@
     white-space: nowrap;
     overflow: hidden;
 }
-    
+
 
 .song-card-bottom-row {
     display: flex;
@@ -390,8 +367,8 @@
     margin: 0;
     margin-left: 8px;
 
-    font-size: 22px;
-    font-weight: 600;
+    font-size: 18px;
+    font-weight: 500;
 
     white-space: nowrap;
     overflow: hidden;
@@ -403,7 +380,7 @@
     margin-left: 8px;
     min-width: 0;
 
-    font-size: 16px;
+    font-size: 15px;
     color: #c3bdbd;
 
     white-space: nowrap;
@@ -431,15 +408,14 @@
     text-overflow: ellipsis;
 }
 
-.length {
-    margin: 0;
-    min-width: 0;
-
-    color: #c3bdbd;
-
+.song-card-duration {
+    flex: 0 0 7ch;
+    margin-inline-start: 8px;
+    color: var(--text-secondary);
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 .musical-key {
@@ -448,7 +424,7 @@
 
     white-space: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis; 
+    text-overflow: ellipsis;
 }
 
 .empty-songs-message {
@@ -504,7 +480,7 @@
     margin-left: auto;
     margin-right: 0px;
 
-    width: 54px;
+    width: 48px;
     height: 54px;
     flex-shrink: 0;
     background: transparent;
@@ -534,7 +510,7 @@
 
 .song-setlists-popup-menu {
     display: none;
-    
+
     position: fixed;
     z-index: 1000;
 }
@@ -614,7 +590,7 @@
 
     margin-left: auto;
     margin-right: 0px;
-    
+
     width: 54px;
     height: 54px;
     flex-shrink: 0;

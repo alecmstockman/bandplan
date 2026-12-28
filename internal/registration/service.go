@@ -14,11 +14,19 @@ import (
 )
 
 type Service struct {
+	store *Store
+}
+
+type Store struct {
 	db *sql.DB
 }
 
-func NewService(db *sql.DB) *Service {
-	return &Service{db: db}
+func NewService(store *Store) *Service {
+	return &Service{store: store}
+}
+
+func NewStore(db *sql.DB) *Store {
+	return &Store{db: db}
 }
 
 func (s Service) RegistrationLoadAccessData(ctx context.Context, registrationToken, accessCode string) (RegistrationPages, error) {
@@ -27,7 +35,7 @@ func (s Service) RegistrationLoadAccessData(ctx context.Context, registrationTok
 
 		accessCodeHash := tokens.HashRegistrationCode(accessCode)
 
-		_, err := s.AccessCodesTableValidateCodeReturnBandID(ctx, accessCodeHash)
+		_, err := s.store.AccessCodesTableValidateCodeReturnBandID(ctx, accessCodeHash)
 		if err != nil {
 			return RegistrationPages{}, classifyRegistrationError(err)
 		}
@@ -44,7 +52,7 @@ func (s Service) RegistrationLoadAccessData(ctx context.Context, registrationTok
 
 		registrationTokenHash := tokens.HashRegistrationCode(registrationToken)
 
-		registeredUser, err := s.UsersRegTableGetRegistrationToken(registrationTokenHash)
+		registeredUser, err := s.store.UsersRegTableGetRegistrationToken(ctx, registrationTokenHash)
 		if err != nil {
 			return RegistrationPages{}, classifyRegistrationError(err)
 		}
@@ -61,7 +69,7 @@ func (s Service) RegistrationLoadAccessData(ctx context.Context, registrationTok
 	return data, nil
 }
 
-func (s Service) RegistrationSaveUserProfile(user UserRegistration) (UserRegistration, error) {
+func (s Service) RegistrationSaveUserProfile(ctx context.Context, user UserRegistration) (UserRegistration, error) {
 	log.Println("- RegistrationSaveUserProfile")
 
 	if user.RegistrationToken != "" {
@@ -73,14 +81,14 @@ func (s Service) RegistrationSaveUserProfile(user UserRegistration) (UserRegistr
 		registrationToken := user.RegistrationToken
 		user.RegistrationTokenHash = tokens.HashRegistrationCode(registrationToken)
 
-		existingUser, err := s.UsersRegTableGetRegistrationToken(user.RegistrationTokenHash)
+		existingUser, err := s.store.UsersRegTableGetRegistrationToken(ctx, user.RegistrationTokenHash)
 		if err != nil {
 			return UserRegistration{}, classifyRegistrationError(err)
 		}
 		user.AccessCodeHash = existingUser.AccessCodeHash
 		user.BandID = existingUser.BandID
 
-		updatedUser, err := s.UsersRegTableUpdateInitialUser(user)
+		updatedUser, err := s.store.UsersRegTableUpdateInitialUser(ctx, user)
 		if err != nil {
 			log.Println("   Unable to update initial user registration")
 			return UserRegistration{}, classifyRegistrationError(err)
@@ -98,12 +106,12 @@ func (s Service) RegistrationSaveUserProfile(user UserRegistration) (UserRegistr
 
 	user.RegistrationTokenHash = newRegistrationTokenHash
 
-	err = s.UsersRegTableDeleteExpiredUserByEmail(user.Email)
+	err = s.store.UsersRegTableDeleteExpiredUserByEmail(ctx, user.Email)
 	if err != nil {
 		return UserRegistration{}, classifyRegistrationError(err)
 	}
 
-	newUser, err := s.UsersRegTableCreateInititialUser(user)
+	newUser, err := s.store.UsersRegTableCreateInititialUser(ctx, user)
 	if err != nil {
 		log.Println("   Unable to create initial user registration")
 		return UserRegistration{}, classifyRegistrationError(err)
@@ -114,7 +122,7 @@ func (s Service) RegistrationSaveUserProfile(user UserRegistration) (UserRegistr
 	return newUser, nil
 }
 
-func (s Service) RegistrationSavePassword(registrationToken, password string) (UserRegistration, error) {
+func (s Service) RegistrationSavePassword(ctx context.Context, registrationToken, password string) (UserRegistration, error) {
 	log.Println("- RegistrationSavePassword")
 
 	valid := tokens.ValidateTokenLength(registrationToken)
@@ -124,7 +132,7 @@ func (s Service) RegistrationSavePassword(registrationToken, password string) (U
 
 	registrationTokenHash := tokens.HashRegistrationCode(registrationToken)
 
-	user, err := s.UsersRegTableGetRegistrationToken(registrationTokenHash)
+	user, err := s.store.UsersRegTableGetRegistrationToken(ctx, registrationTokenHash)
 	if err != nil {
 		return UserRegistration{}, classifyRegistrationError(err)
 	}
@@ -148,7 +156,7 @@ func (s Service) RegistrationBandPageSubmit(ctx context.Context, registrationTok
 
 	registrationTokenHash := tokens.HashRegistrationCode(registrationToken)
 
-	valid, err := s.UserRegTableValidateRegistrationToken(registrationTokenHash)
+	valid, err := s.store.UserRegTableValidateRegistrationToken(ctx, registrationTokenHash)
 	if err != nil {
 		return RegistrationPages{}, classifyRegistrationError(err)
 	}
@@ -179,7 +187,7 @@ func (s Service) RegistrationCreateAccessCode(ctx context.Context, user models.U
 
 	expiresAt := time.Now().Add(24 * time.Hour).UTC()
 
-	err := s.AccessCodesTablesCreateCode(band.BandID, user.UserID, codeHash, expiresAt)
+	err := s.store.AccessCodesTablesCreateCode(ctx, band.BandID, user.UserID, codeHash, expiresAt)
 	if err != nil {
 		return "", classifyRegistrationError(err)
 	}

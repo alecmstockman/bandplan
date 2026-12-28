@@ -41,12 +41,12 @@ func LimitChecklistForms(next http.Handler) http.Handler {
 	})
 }
 
-func RequireAuth(next http.Handler) http.Handler {
+func RequireAuth(service *auth.Service, next http.Handler) http.Handler {
 	// Recover handler panics with the authenticated request context. The outer
 	// route recovery still handles panics raised while authenticating.
 	next = MiddlewareRecover(next)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		user, band, err := auth.AuthenticatedUserAndBand(r)
+		user, band, err := service.AuthenticatedUserAndBand(r)
 		if err != nil {
 			if errors.Is(err, auth.ErrNoBand) {
 				if r.Header.Get("HX-Request") == "true" {
@@ -85,10 +85,10 @@ func RequireAuth(next http.Handler) http.Handler {
 	})
 }
 
-func RequireUser(next http.Handler) http.Handler {
+func RequireUser(service *auth.Service, next http.Handler) http.Handler {
 	next = MiddlewareRecover(next)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		user, err := auth.AuthenticatedUser(r)
+		user, err := service.AuthenticatedUser(r)
 		if err != nil {
 			logAuthFailure(r, err,
 				"middleware - RequireUser",

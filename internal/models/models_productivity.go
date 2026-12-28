@@ -136,6 +136,7 @@ type ToDoList struct {
 	IsPrimaryUser   bool
 	Items           []ToDoItem
 	IncompleteCount int
+	OverdueCount    int
 
 	SongID    *string
 	SetlistID *string

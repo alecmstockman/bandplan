@@ -52,7 +52,7 @@ func (h *Handler) SongsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), band.BandID, user.UserID)
+	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), h.service.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to get notifications by user id",
@@ -527,7 +527,7 @@ func (h *Handler) Save(w http.ResponseWriter, r *http.Request) {
 		UpdatedBy:   user.UserID,
 	}
 
-	_, err = database.SongsTableCreateSong(song)
+	_, err = h.service.store.createSong(r.Context(), song)
 	if err != nil {
 		slog.Error(
 			"unable to save song",
@@ -717,7 +717,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	song, err := database.SongsTableGetSongBySongID(songID, band.BandID)
+	song, err := h.service.store.getSongBySongID(r.Context(), songID, band.BandID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			http.NotFound(w, r)
@@ -907,7 +907,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	song.Notes = notes
 	song.UpdatedBy = user.UserID
 
-	err = database.SongsTableUpdateSong(song, band.BandID)
+	err = h.service.store.updateSong(r.Context(), song, band.BandID)
 	if err != nil {
 		if newArtworkCreated {
 			if deleteErr := h.images.ServiceDeleteArtworkImageVersions(r.Context(), song.ArtworkID, band.Slug); deleteErr != nil {
@@ -1017,7 +1017,7 @@ func (h *Handler) Search(w http.ResponseWriter, r *http.Request) {
 
 	query := r.FormValue("q")
 
-	songs, err := database.SongsTableSearchByBandID(band.BandID, query)
+	songs, err := h.service.store.searchByBandID(r.Context(), band.BandID, query)
 	if err != nil {
 		slog.Error(
 			"unable to search songs by band ID",

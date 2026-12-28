@@ -167,7 +167,7 @@ func (h *Handler) Save(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Adding checklists requires event-edit and checklist-create permission", http.StatusForbidden)
 		return
 	}
-	inviteeIDs, ok := readEventInvitees(w, r, band.BandID, user.UserID, user.UserID, r.PostFormValue("invite-band") == "true")
+	inviteeIDs, ok := h.readEventInvitees(w, r, band.BandID, user.UserID, user.UserID, r.PostFormValue("invite-band") == "true")
 	if !ok {
 		return
 	}
@@ -299,11 +299,11 @@ func (h *Handler) Save(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-		if errors.Is(err, database.ErrEventChecklistForbidden) {
-			http.Error(w, database.ErrEventChecklistForbidden.Error(), http.StatusForbidden)
+		if errors.Is(err, ErrEventChecklistForbidden) {
+			http.Error(w, ErrEventChecklistForbidden.Error(), http.StatusForbidden)
 			return
 		}
-		if errors.Is(err, database.ErrInvalidEventChecklist) {
+		if errors.Is(err, ErrInvalidEventChecklist) {
 			http.Error(w, "A selected band template is no longer available", http.StatusBadRequest)
 			return
 		}
@@ -416,7 +416,7 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 
 	eventID := r.URL.Query().Get("event-id")
 
-	err = database.EventsTableDeleteEvent(r.Context(), eventID, band.BandID, user.UserID)
+	err = h.service.store.deleteEvent(r.Context(), eventID, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
 			"unable to delete event",
@@ -459,7 +459,7 @@ func (h *Handler) DeleteSeriesFuture(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = database.EventsTableDeleteEventSeriesFuture(
+	err = h.service.store.deleteEventSeriesFuture(
 		r.Context(),
 		eventID,
 		authCtx.CurrentBand.BandID,
@@ -507,7 +507,7 @@ func (h *Handler) DeleteSeriesAll(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = database.EventsTableDeleteEventSeriesAll(
+	err = h.service.store.deleteEventSeriesAll(
 		r.Context(),
 		eventID,
 		authCtx.CurrentBand.BandID,
@@ -550,7 +550,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 	eventID := r.URL.Query().Get("event-id")
 	returnTo := r.URL.Query().Get("return")
 
-	event, err := database.EventsTableGetEventByEventIDAndBandID(eventID, band.BandID)
+	event, err := h.service.store.getEventByEventIDAndBandID(r.Context(), eventID, band.BandID)
 	if errors.Is(err, sql.ErrNoRows) {
 		slog.Error(
 			"unable to get event",
@@ -575,7 +575,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	attendance, err := database.EventAttendanceGetByEventID(r.Context(), eventID, band.BandID)
+	attendance, err := h.service.store.eventAttendanceGetByEventID(r.Context(), eventID, band.BandID)
 	if err != nil {
 		slog.Error(
 			"unable to get event attendance",
@@ -615,12 +615,12 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		ConfirmedCount:    confirmedCount,
 		AttendanceCount:   len(attendance),
 	}
-	data.EventChecklists, err = database.EventChecklistsGet(eventID, band.BandID)
+	data.EventChecklists, err = h.service.store.eventChecklistsGet(r.Context(), eventID, band.BandID)
 	if err == nil {
-		data.Checklists, err = database.EventChecklistTemplatesGetBand(band.BandID)
+		data.Checklists, err = h.service.store.eventChecklistTemplatesGetBand(r.Context(), band.BandID)
 	}
 	if err == nil && event.SeriesID != "" {
-		data.SeriesChecklistTemplates, err = database.EventSeriesChecklistTemplatesGet(band.BandID, event.SeriesID)
+		data.SeriesChecklistTemplates, err = h.service.store.eventSeriesChecklistTemplatesGet(r.Context(), band.BandID, event.SeriesID)
 	}
 	if err != nil {
 		slog.Error(
@@ -692,7 +692,7 @@ func (h *Handler) EventAttendanceUpdate(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	updated, allConfirmed, err := database.EventAttendanceUpdateStatus(
+	updated, allConfirmed, err := h.service.store.eventAttendanceUpdateStatus(
 		r.Context(),
 		eventID,
 		authCtx.CurrentBand.BandID,
@@ -725,7 +725,7 @@ func (h *Handler) EventAttendanceUpdate(w http.ResponseWriter, r *http.Request) 
 			CreatedBy: user.UserID,
 		}
 
-		event, err := database.EventsTableGetEventByEventIDAndBandID(eventID, band.BandID)
+		event, err := h.service.store.getEventByEventIDAndBandID(r.Context(), eventID, band.BandID)
 		if err != nil {
 			slog.Error(
 				"unable to load event details for all-confirmed notification",
@@ -875,7 +875,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 
 	band := authCtx.CurrentBand
 
-	event, err := database.EventsTableGetEventByEventIDAndBandID(eventID, band.BandID)
+	event, err := h.service.store.getEventByEventIDAndBandID(r.Context(), eventID, band.BandID)
 	if errors.Is(err, sql.ErrNoRows) {
 		http.NotFound(w, r)
 		return
@@ -894,7 +894,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	var inviteeIDs []string
 	if editAttendance {
 		var ok bool
-		inviteeIDs, ok = readEventInvitees(w, r, band.BandID, user.UserID, "", false)
+		inviteeIDs, ok = h.readEventInvitees(w, r, band.BandID, user.UserID, "", false)
 		if !ok {
 			return
 		}
@@ -1013,11 +1013,11 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-		if errors.Is(err, database.ErrEventChecklistForbidden) {
-			http.Error(w, database.ErrEventChecklistForbidden.Error(), http.StatusForbidden)
+		if errors.Is(err, ErrEventChecklistForbidden) {
+			http.Error(w, ErrEventChecklistForbidden.Error(), http.StatusForbidden)
 			return
 		}
-		if errors.Is(err, database.ErrInvalidEventChecklist) {
+		if errors.Is(err, ErrInvalidEventChecklist) {
 			http.Error(w, "A selected band template is no longer available", http.StatusBadRequest)
 			return
 		}
@@ -1038,7 +1038,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if imageChanged && oldImageID != "" {
-		imageInUse, imageUseErr := database.EventsTableEventImageInUse(r.Context(), oldImageID)
+		imageInUse, imageUseErr := h.service.store.eventImageInUse(r.Context(), oldImageID)
 		if imageUseErr != nil {
 			slog.Error(
 				"unable to check old event image references",
@@ -1285,7 +1285,8 @@ func (h *Handler) EmailShare(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	event, err := database.EventsTableGetEventByEventIDAndBandID(
+	event, err := h.service.store.getEventByEventIDAndBandID(
+		r.Context(),
 		r.URL.Query().Get("event-id"),
 		authCtx.CurrentBand.BandID,
 	)
@@ -1299,7 +1300,7 @@ func (h *Handler) EmailShare(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	band, err := database.BandsTableGetBandByBandID(authCtx.CurrentBand.BandID)
+	band, err := database.BandsTableGetBandByBandID(r.Context(), h.service.store.db, authCtx.CurrentBand.BandID)
 	if err != nil {
 		slog.Error(
 			"unable to load band for event email options",
@@ -1312,6 +1313,8 @@ func (h *Handler) EmailShare(w http.ResponseWriter, r *http.Request) {
 	}
 
 	members, err := database.BandMembersGetMemberNameAndID(
+		r.Context(),
+		h.service.store.db,
 		authCtx.CurrentBand.BandID,
 		authCtx.User.UserID,
 	)
@@ -1360,7 +1363,7 @@ func (h *Handler) Email(w http.ResponseWriter, r *http.Request) {
 	user := authCtx.User
 	band := authCtx.CurrentBand
 
-	members, err := database.BandMembersGetMembersByBandID(band.BandID)
+	members, err := database.BandMembersGetMembersByBandID(r.Context(), h.service.store.db, band.BandID)
 	if err != nil {
 		slog.Error(
 			"unable to load band members",
@@ -1371,7 +1374,7 @@ func (h *Handler) Email(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	bandDB, err := database.BandsTableGetBandByBandID(band.BandID)
+	bandDB, err := database.BandsTableGetBandByBandID(r.Context(), h.service.store.db, band.BandID)
 	if err != nil {
 		slog.Error(
 			"unable to load band",
@@ -1384,7 +1387,7 @@ func (h *Handler) Email(w http.ResponseWriter, r *http.Request) {
 
 	eventID := r.FormValue("event-id")
 
-	event, err := database.EventsTableGetEventByEventIDAndBandID(eventID, bandDB.BandID)
+	event, err := h.service.store.getEventByEventIDAndBandID(r.Context(), eventID, bandDB.BandID)
 	if err != nil {
 		slog.Error(
 			"unable to load event",
@@ -1399,6 +1402,7 @@ func (h *Handler) Email(w http.ResponseWriter, r *http.Request) {
 	if event.SetlistID != "" {
 		eventSetlist, err := database.SetlistsTableGetSetlistByIDAndUserID(
 			r.Context(),
+			h.service.store.db,
 			event.SetlistID,
 			bandDB.BandID,
 			user.UserID,
@@ -1442,7 +1446,7 @@ func (h *Handler) Email(w http.ResponseWriter, r *http.Request) {
 
 		for _, m := range members {
 			if userID == m.UserID {
-				if database.UserNotificationsAllow(r.Context(), m.UserID, "email") {
+				if database.UserNotificationsAllow(r.Context(), h.service.store.db, m.UserID, "email") {
 					addEmail(m.Email)
 				}
 			}
@@ -1454,7 +1458,7 @@ func (h *Handler) Email(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	checklists, err := database.EventChecklistsGet(event.EventID, bandDB.BandID)
+	checklists, err := h.service.store.eventChecklistsGet(r.Context(), event.EventID, bandDB.BandID)
 	if err != nil {
 		slog.Error(
 			"unable to load event email checklists",

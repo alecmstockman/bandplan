@@ -1,4 +1,4 @@
-package database
+package chats
 
 import (
 	"bandplan/internal/models"
@@ -7,83 +7,9 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	_ "github.com/lib/pq"
 )
 
-func MessagesTableCreateMessage(ctx context.Context, bandID, userID, userName, chatID, messageID, body, replyToMessageID, timeZone string) (models.Message, error) {
-
-	var message models.Message
-
-	query := `
-		WITH reply_target AS (
-			SELECT message_id
-			FROM messages
-			WHERE message_id = NULLIF($6, '')
-				AND chat_id = $3
-				AND band_id = $1
-		),
-		inserted AS (
-			INSERT INTO messages(
-				band_id,
-				user_id,
-				chat_id,
-				message_id,
-				body,
-				reply_to_message_id
-			)
-			SELECT $1, $2, $3, $4, $5, NULLIF($6, '')
-			WHERE $6 = ''
-				OR EXISTS (SELECT 1 FROM reply_target)
-			RETURNING id, message_id, band_id, user_id, chat_id, body,
-				reply_to_message_id, created_at
-		)
-		SELECT
-			i.id,
-			i.message_id,
-			i.band_id,
-			i.user_id,
-			i.chat_id,
-			i.body,
-			i.reply_to_message_id,
-			COALESCE(reply_user.name, ''),
-			COALESCE(reply_message.body, ''),
-			i.created_at
-		FROM inserted i
-		LEFT JOIN messages reply_message
-			ON reply_message.message_id = i.reply_to_message_id
-		LEFT JOIN users reply_user
-			ON reply_user.user_id = reply_message.user_id
-	`
-	err := DB.QueryRowContext(
-		ctx,
-		query,
-		bandID,
-		userID,
-		chatID,
-		messageID,
-		body,
-		replyToMessageID,
-	).Scan(
-		&message.ID,
-		&message.MessageID,
-		&message.BandID,
-		&message.UserID,
-		&message.ChatID,
-		&message.Body,
-		&message.ReplyToMessageID,
-		&message.ReplyToUserName,
-		&message.ReplyToBody,
-		&message.CreatedAt,
-	)
-	if err != nil {
-		return models.Message{}, fmt.Errorf("MessagesTableCreateMessage - create:  %w", err)
-	}
-	message.UserName = userName
-
-	return message, nil
-}
-
-func MessagesTableGetAllMessagesByChatID(ctx context.Context, chatID, bandID, userID string) ([]models.Message, error) {
+func (s *Store) getChatMessages(ctx context.Context, chatID, bandID, userID string) ([]models.Message, error) {
 
 	query := `
 		WITH latest_messages AS (
@@ -138,9 +64,9 @@ func MessagesTableGetAllMessagesByChatID(ctx context.Context, chatID, bandID, us
 		ORDER BY m.created_at ASC, m.id ASC
 	`
 
-	rows, err := DB.QueryContext(ctx, query, chatID, bandID, userID)
+	rows, err := s.db.QueryContext(ctx, query, chatID, bandID, userID)
 	if err != nil {
-		return nil, fmt.Errorf("MessagesTableGetAllMessagesByChatID - query:  %w", err)
+		return nil, fmt.Errorf("getChatMessages - query:  %w", err)
 	}
 	defer rows.Close()
 
@@ -164,22 +90,22 @@ func MessagesTableGetAllMessagesByChatID(ctx context.Context, chatID, bandID, us
 			&reactionsJSON,
 		)
 		if err != nil {
-			return nil, fmt.Errorf("MessagesTableGetAllMessagesByChatID - scan:  %w", err)
+			return nil, fmt.Errorf("getChatMessages - scan:  %w", err)
 		}
 		err = json.Unmarshal(reactionsJSON, &message.Reactions)
 		if err != nil {
-			return nil, fmt.Errorf("MessagesTableGetAllMessagesByChatID - unmarshal:  %w", err)
+			return nil, fmt.Errorf("getChatMessages - unmarshal:  %w", err)
 		}
 		messages = append(messages, message)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("MessagesTableGetAllMessagesByChatID - rows:  %w", err)
+		return nil, fmt.Errorf("getChatMessages - rows:  %w", err)
 	}
 
 	return messages, nil
 }
 
-func MessageReactionsTableAddReaction(ctx context.Context, messageID, bandID, userID, reaction string) (string, error) {
+func (s *Store) toggleMessageReaction(ctx context.Context, messageID, bandID, userID, reaction string) (string, error) {
 
 	reactionID := uuid.New().String()
 
@@ -239,7 +165,7 @@ func MessageReactionsTableAddReaction(ctx context.Context, messageID, bandID, us
 	`
 
 	var action string
-	err := DB.QueryRowContext(
+	err := s.db.QueryRowContext(
 		ctx,
 		query,
 		messageID,
@@ -250,13 +176,13 @@ func MessageReactionsTableAddReaction(ctx context.Context, messageID, bandID, us
 	).Scan(&action)
 
 	if err != nil {
-		return "", fmt.Errorf("MessageReactionsTableAddReaction - add:  %w", err)
+		return "", fmt.Errorf("toggleMessageReaction - add:  %w", err)
 	}
 
 	return action, nil
 }
 
-func MessageReactionsTableGetReactionsByMessageID(ctx context.Context, messageID, bandID, userID string) ([]models.MessageReaction, error) {
+func (s *Store) getMessageReactions(ctx context.Context, messageID, bandID, userID string) ([]models.MessageReaction, error) {
 
 	query := `
 		SELECT
@@ -285,9 +211,9 @@ func MessageReactionsTableGetReactionsByMessageID(ctx context.Context, messageID
 			AND c.band_id = $3
 	`
 
-	rows, err := DB.QueryContext(ctx, query, messageID, userID, bandID)
+	rows, err := s.db.QueryContext(ctx, query, messageID, userID, bandID)
 	if err != nil {
-		return []models.MessageReaction{}, fmt.Errorf("MessageReactionsTableGetReactionsByMessageID - query:  %w", err)
+		return []models.MessageReaction{}, fmt.Errorf("getMessageReactions - query:  %w", err)
 	}
 
 	defer rows.Close()
@@ -307,20 +233,20 @@ func MessageReactionsTableGetReactionsByMessageID(ctx context.Context, messageID
 			&reaction.CreatedAt,
 		)
 		if err != nil {
-			return []models.MessageReaction{}, fmt.Errorf("MessageReactionsTableGetReactionsByMessageID - scan:  %w", err)
+			return []models.MessageReaction{}, fmt.Errorf("getMessageReactions - scan:  %w", err)
 		}
 
 		reactions = append(reactions, reaction)
 	}
 
 	if err := rows.Err(); err != nil {
-		return []models.MessageReaction{}, fmt.Errorf("MessageReactionsTableGetReactionsByMessageID - rows:  %w", err)
+		return []models.MessageReaction{}, fmt.Errorf("getMessageReactions - rows:  %w", err)
 	}
 
 	return reactions, nil
 }
 
-func MessagesTablePinMessage(ctx context.Context, messageID, chatID, bandID, userID string) (bool, error) {
+func (s *Store) pinMessage(ctx context.Context, messageID, chatID, bandID, userID string) (bool, error) {
 
 	query := `
 		UPDATE messages AS m
@@ -340,18 +266,18 @@ func MessagesTablePinMessage(ctx context.Context, messageID, chatID, bandID, use
 			AND m.band_id = c.band_id
 	`
 
-	result, err := DB.ExecContext(ctx, query, messageID, chatID, bandID, userID)
+	result, err := s.db.ExecContext(ctx, query, messageID, chatID, bandID, userID)
 	if err != nil {
-		return false, fmt.Errorf("MessagesTablePinMessage - update:  %w", err)
+		return false, fmt.Errorf("pinMessage - update:  %w", err)
 	}
 	rowsAffected, err := result.RowsAffected()
 	if err != nil {
-		return false, fmt.Errorf("MessagesTablePinMessage - rows affected:  %w", err)
+		return false, fmt.Errorf("pinMessage - rows affected:  %w", err)
 	}
 	return rowsAffected == 1, nil
 }
 
-func MessagesTableUnPinMessage(ctx context.Context, messageID, chatID, bandID, userID string) (bool, error) {
+func (s *Store) unpinMessage(ctx context.Context, messageID, chatID, bandID, userID string) (bool, error) {
 
 	query := `
 		UPDATE messages AS m
@@ -370,18 +296,18 @@ func MessagesTableUnPinMessage(ctx context.Context, messageID, chatID, bandID, u
 			AND c.band_id = $3
 			AND m.band_id = c.band_id
 	`
-	result, err := DB.ExecContext(ctx, query, messageID, chatID, bandID, userID)
+	result, err := s.db.ExecContext(ctx, query, messageID, chatID, bandID, userID)
 	if err != nil {
-		return false, fmt.Errorf("MessagesTableUnPinMessage - update:  %w", err)
+		return false, fmt.Errorf("unpinMessage - update:  %w", err)
 	}
 	rowsAffected, err := result.RowsAffected()
 	if err != nil {
-		return false, fmt.Errorf("MessagesTableUnPinMessage - rows affected:  %w", err)
+		return false, fmt.Errorf("unpinMessage - rows affected:  %w", err)
 	}
 	return rowsAffected == 1, nil
 }
 
-func MessagesTableGetPinnedMessagesByChatID(ctx context.Context, chatID, bandID, userID string) ([]models.Message, error) {
+func (s *Store) getPinnedMessages(ctx context.Context, chatID, bandID, userID string) ([]models.Message, error) {
 
 	query := `
         SELECT
@@ -412,9 +338,9 @@ func MessagesTableGetPinnedMessagesByChatID(ctx context.Context, chatID, bandID,
 		ORDER BY m.pinned_at DESC
 	`
 
-	rows, err := DB.QueryContext(ctx, query, chatID, bandID, userID)
+	rows, err := s.db.QueryContext(ctx, query, chatID, bandID, userID)
 	if err != nil {
-		return nil, fmt.Errorf("MessagesTableGetPinnedMessagesByChatID - query:  %w", err)
+		return nil, fmt.Errorf("getPinnedMessages - query:  %w", err)
 	}
 	defer rows.Close()
 
@@ -438,14 +364,14 @@ func MessagesTableGetPinnedMessagesByChatID(ctx context.Context, chatID, bandID,
 			&message.EditedAt,
 		)
 		if err != nil {
-			return nil, fmt.Errorf("MessagesTableGetPinnedMessagesByChatID - scan:  %w", err)
+			return nil, fmt.Errorf("getPinnedMessages - scan:  %w", err)
 		}
 
 		pinnedMessages = append(pinnedMessages, message)
 	}
 
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("MessagesTableGetPinnedMessagesByChatID - rows:  %w", err)
+		return nil, fmt.Errorf("getPinnedMessages - rows:  %w", err)
 	}
 
 	return pinnedMessages, nil
