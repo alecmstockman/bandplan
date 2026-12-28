@@ -56,6 +56,16 @@
         posthog.init('phc_uzQHgSz7n978fXG2cxE4duwspf9Pe4zErrBfaDSzCTe3', {
             api_host: 'https://us.i.posthog.com',
             defaults: '2026-08-30',
+            capture_pageview: 'history_change',
+            loaded: function (ph) {
+                const userID = document.querySelector('meta[name="bandplan-user-id"]')?.content;
+                if (userID) {
+                    ph.identify(userID);
+                } else if (window.location.pathname === '/login' && ph.get_property('$user_id')) {
+                    // The server only renders the login page for signed-out users.
+                    ph.reset();
+                }
+            },
         })
   </script>
 {{ end }}
