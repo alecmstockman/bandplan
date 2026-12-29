@@ -1,25 +1,19 @@
 package todos
 
 import (
-	"bandplan/internal/analytics"
 	"bandplan/internal/auth"
 	"bandplan/internal/database"
 	"bandplan/internal/helpers"
 	requestlog "bandplan/internal/logging"
 	"bandplan/internal/models"
 	"bandplan/internal/pages"
-	"context"
-	"database/sql"
 	"errors"
-	"log"
 	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
-	"time"
 	"unicode/utf8"
 
-	"github.com/google/uuid"
 	"github.com/gorilla/csrf"
 )
 
@@ -34,11 +28,8 @@ func (h *Handler) ListsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user := authCtx.User
-	band := authCtx.CurrentBand
-
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), h.service.store.db, band.BandID, user.UserID)
-	if err != nil {
+	data, err := h.service.listsPage(r.Context(), authCtx.CurrentBand, authCtx.User)
+	if errors.Is(err, errLoadTodoNotifications) {
 		slog.Error(
 			"unable to load notifications",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -47,36 +38,19 @@ func (h *Handler) ListsPage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to load notifications", http.StatusInternalServerError)
 		return
 	}
-
-	lists, err := h.service.store.getTodoListOverview(r.Context(), band, user)
 	if err != nil {
 		slog.Error(
-			"unable to load user todo lists",
+			"unable to load todo lists page data",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"path", r.URL.Path,
+			"user_id", authCtx.User.UserID,
+			"band_id", authCtx.CurrentBand.BandID,
 			"error", err,
 		)
-		http.Error(w, "Unable to load todo lists", http.StatusInternalServerError)
+		http.Error(w, "Unable to load todo lists page", http.StatusInternalServerError)
 		return
 	}
-
-	data := models.ToDoListsPageData{
-		CSRFToken:     csrf.Token(r),
-		User:          user,
-		Band:          band,
-		ListCount:     len(lists),
-		Notifications: notifications,
-	}
-	for _, list := range lists {
-		switch {
-		case list.IsPrimaryBand:
-			data.PrimaryBandList = list
-		case list.IsPrimaryUser:
-			data.PrimaryUserList = list
-		default:
-			data.Items = append(data.Items, list)
-		}
-	}
+	data.CSRFToken = csrf.Token(r)
 
 	err = h.tmpl.ExecuteTemplate(w, "todo-lists.html", data)
 	if err != nil {
@@ -89,7 +63,7 @@ func (h *Handler) ListsPage(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h *Handler) CreatePage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) ListCreate(w http.ResponseWriter, r *http.Request) {
 	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error("unable to load auth context",
@@ -100,10 +74,7 @@ func (h *Handler) CreatePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user := authCtx.User
-	band := authCtx.CurrentBand
-
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), h.service.store.db, band.BandID, user.UserID)
+	data, err := h.service.listCreate(r.Context(), authCtx.CurrentBand, authCtx.User)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",
@@ -114,57 +85,7 @@ func (h *Handler) CreatePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	songs, err := database.SongsTableGetSongNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
-	if err != nil {
-		slog.Error(
-			"unable to get song names and IDs",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-	}
-
-	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(r.Context(), h.service.store.db, band.BandID, user.UserID)
-	if err != nil {
-		slog.Error(
-			"unable to get setlist names and IDs",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-	}
-
-	events, err := database.EventsTableGetEventNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
-	if err != nil {
-		slog.Error(
-			"unable to get event names and IDs",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-	}
-
-	members, err := database.BandMembersGetMemberNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
-	if err != nil {
-		slog.Error(
-			"unable to get band member names and IDs",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-	}
-
-	data := models.ToDoListCreatePageData{
-		CSRFToken:     csrf.Token(r),
-		User:          user,
-		Band:          band,
-		ToDoList:      models.ToDoList{},
-		Songs:         songs,
-		Setlists:      setlists,
-		Events:        events,
-		Members:       members,
-		Notifications: notifications,
-	}
+	data.CSRFToken = csrf.Token(r)
 
 	err = h.tmpl.ExecuteTemplate(w, "todo-create.html", data)
 	if err != nil {
@@ -190,9 +111,6 @@ func (h *Handler) ListAdd(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
-
-	user := authCtx.User
-	band := authCtx.CurrentBand
 
 	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
 
@@ -234,14 +152,11 @@ func (h *Handler) ListAdd(w http.ResponseWriter, r *http.Request) {
 	description := strings.TrimSpace(r.FormValue("todo-list-description"))
 
 	newToDoList := models.ToDoList{
-		ToDoListID:  uuid.New().String(),
 		Name:        name,
 		Description: &description,
 		DueDate:     dueDate,
 		DueTime:     dueTime,
 		DueTimezone: dueTimezone,
-		CreatedBy:   authCtx.User.UserID,
-		UpdatedBy:   authCtx.User.UserID,
 	}
 
 	switch strings.TrimSpace(r.FormValue("to-do-list-owner")) {
@@ -266,32 +181,12 @@ func (h *Handler) ListAdd(w http.ResponseWriter, r *http.Request) {
 	newToDoList.SetlistID = optionalValue("to-do-setlist")
 	newToDoList.EventID = optionalValue("to-do-event")
 
-	if newToDoList.BandID != nil && !authCtx.User.Permissions.CreateTodos {
+	err = h.service.listAdd(r.Context(), authCtx.User, authCtx.CurrentBand, newToDoList, r.PostForm["todo-assignee-user-id"])
+	if errors.Is(err, errCreateTodoListForbidden) {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 
-	assigneeIDs := []string{}
-	if newToDoList.BandID != nil {
-		seenAssigneeIDs := make(map[string]bool)
-		for _, rawAssigneeID := range r.PostForm["todo-assignee-user-id"] {
-			assigneeID := strings.TrimSpace(rawAssigneeID)
-			if assigneeID == "" || seenAssigneeIDs[assigneeID] {
-				continue
-			}
-
-			seenAssigneeIDs[assigneeID] = true
-			assigneeIDs = append(assigneeIDs, assigneeID)
-		}
-	}
-
-	err = h.service.store.createTodoList(
-		r.Context(),
-		newToDoList,
-		authCtx.CurrentBand.BandID,
-		authCtx.User.UserID,
-		assigneeIDs,
-	)
 	if errors.Is(err, ErrInvalidTodoListReferences) {
 		slog.Error(
 			"unable to assign todo list",
@@ -312,96 +207,6 @@ func (h *Handler) ListAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	analytics.Capture(r.Context(), "todo_list_created", map[string]any{
-		"band_id":        band.BandID,
-		"todo_list_id":   newToDoList.ToDoListID,
-		"is_personal":    newToDoList.UserID != nil,
-		"assignee_count": len(assigneeIDs),
-		"has_due_date":   newToDoList.DueDate != nil,
-	})
-
-	parentType := "todo_list"
-	notification := models.Notification{
-		BandID:     &band.BandID,
-		ItemID:     newToDoList.ToDoListID,
-		Type:       models.NotificationTodoListAssigned,
-		Body:       models.NotifBodyListAssigned,
-		Message:    newToDoList.Description,
-		ParentID:   &newToDoList.ToDoListID,
-		ParentType: &parentType,
-		ParentName: newToDoList.Name,
-		DueDate:    newToDoList.DueDate,
-		CreatedBy:  user.UserID,
-	}
-
-	if newToDoList.BandID != nil && len(assigneeIDs) > 0 {
-		recipientIDs, err := h.service.notifications.CreateMemberNotifications(r.Context(), notification, assigneeIDs)
-		if err != nil {
-			slog.Error(
-				"unable to create notification",
-				"request_id", requestlog.GetRequestID(r.Context()),
-				"type", notification.Type,
-				"error", err,
-			)
-		} else {
-			for _, recipientID := range recipientIDs {
-				if h.service.hub != nil {
-					h.service.hub.PublishNotification(band.BandID, recipientID)
-				}
-			}
-
-			go func(userIDs []string) {
-				ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-				defer cancel()
-
-				for _, userID := range userIDs {
-					_, err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushTodoAssigned, newToDoList.ToDoListID)
-					if err != nil {
-						slog.Warn(
-							"unable to send to-do assignment push",
-							"user_id", userID,
-							"error", err,
-						)
-					}
-				}
-			}(recipientIDs)
-		}
-
-	} else if newToDoList.BandID != nil {
-
-		notification.BandID = newToDoList.BandID
-
-		recipientIDs, err := h.service.notifications.CreateBandNotification(r.Context(), notification)
-		if err != nil {
-			slog.Error(
-				"unable to create notification",
-				"request_id", requestlog.GetRequestID(r.Context()),
-				"type", notification.Type,
-				"error", err,
-			)
-		}
-		for _, recipientID := range recipientIDs {
-			if h.service.hub != nil {
-				h.service.hub.PublishNotification(band.BandID, recipientID)
-			}
-		}
-
-		go func(userIDs []string) {
-			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-			defer cancel()
-
-			for _, userID := range userIDs {
-				_, err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushTodoAssigned, newToDoList.ToDoListID)
-				if err != nil {
-					slog.Warn(
-						"unable to send to-do assignment push",
-						"user_id", userID,
-						"error", err,
-					)
-				}
-			}
-		}(recipientIDs)
-	}
 	http.Redirect(w, r, "/todos", http.StatusSeeOther)
 }
 
@@ -422,98 +227,27 @@ func (h *Handler) ListEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user := authCtx.User
-	band := authCtx.CurrentBand
-	list, err := h.service.store.getListByID(r.Context(), listID, band.BandID, user.UserID)
-	if errors.Is(err, database.ErrTodoListNotFound) {
-		http.NotFound(w, r)
+	data, err := h.service.listEdit(r.Context(), authCtx.User, authCtx.CurrentBand, listID)
+	if err != nil {
+		logger := slog.With("request_id", requestlog.GetRequestID(r.Context()), "list_id", listID)
+		switch {
+		case errors.Is(err, database.ErrTodoListNotFound):
+			http.NotFound(w, r)
+		case errors.Is(err, errEditTodoListForbidden):
+			http.Error(w, "Forbidden", http.StatusForbidden)
+		case errors.Is(err, errLoadTodoNotifications):
+			logger.ErrorContext(r.Context(), "unable to load notifications", "error", err)
+			http.Error(w, "Unable to load notifications", http.StatusInternalServerError)
+		case errors.Is(err, errLoadTodoListAssignments):
+			logger.ErrorContext(r.Context(), "unable to get to-do list assignees", "error", err)
+			http.Error(w, "Unable to load to-do list assignees", http.StatusInternalServerError)
+		default:
+			logger.ErrorContext(r.Context(), "unable to get todo list for editing", "path", r.URL.Path, "error", err)
+			http.Error(w, "Unable to load to do list", http.StatusInternalServerError)
+		}
 		return
 	}
-	if err != nil {
-		slog.Error(
-			"unable to get todo list for editing",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"list_id", listID,
-			"error", err,
-		)
-		http.Error(w, "Unable to load to do list", http.StatusInternalServerError)
-		return
-	}
-
-	if list.BandID != nil && !authCtx.User.Permissions.EditTodos {
-		http.Error(w, "Forbidden", http.StatusForbidden)
-		return
-	}
-
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), h.service.store.db, band.BandID, user.UserID)
-	if err != nil {
-		slog.Error(
-			"unable to load notifications", "request_id",
-			requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "Unable to load notifications", http.StatusInternalServerError)
-		return
-	}
-
-	songs, err := database.SongsTableGetSongNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
-	if err != nil {
-		slog.Error(
-			"unable to get song names and IDs", "request_id",
-			requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-	}
-	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(r.Context(), h.service.store.db, band.BandID, user.UserID)
-	if err != nil {
-		slog.Error(
-			"unable to get setlist names and IDs", "request_id",
-			requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-	}
-	events, err := database.EventsTableGetEventNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
-	if err != nil {
-		slog.Error(
-			"unable to get event names and IDs", "request_id",
-			requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-	}
-	members, err := database.BandMembersGetMemberNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
-	if err != nil {
-		slog.Error(
-			"unable to get band member names and IDs", "request_id",
-			requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-	}
-
-	assigneeIDs, err := h.service.store.getListAssigneeIDs(r.Context(), listID, band.BandID)
-	if err != nil {
-		slog.Error(
-			"unable to get to-do list assignees",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"list_id", listID,
-			"error", err,
-		)
-		http.Error(w, "Unable to load to-do list assignees", http.StatusInternalServerError)
-		return
-	}
-
-	data := models.ToDoListCreatePageData{
-		CSRFToken:     csrf.Token(r),
-		User:          user,
-		Band:          band,
-		ToDoList:      list,
-		AssigneeIDs:   assigneeIDs,
-		Songs:         songs,
-		Setlists:      setlists,
-		Events:        events,
-		Members:       members,
-		Notifications: notifications,
-	}
+	data.CSRFToken = csrf.Token(r)
 
 	if err := h.tmpl.ExecuteTemplate(w, "todo-edit.html", data); err != nil {
 		slog.Error(
@@ -523,112 +257,6 @@ func (h *Handler) ListEdit(w http.ResponseWriter, r *http.Request) {
 			"error", err,
 		)
 		http.Error(w, "Unable to load to do list edit page", http.StatusInternalServerError)
-	}
-}
-
-func (h *Handler) Info(w http.ResponseWriter, r *http.Request) {
-	authCtx, err := auth.FromContext(r.Context())
-	if err != nil {
-		slog.Error("unable to load auth context",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
-		return
-	}
-
-	listID := strings.TrimSpace(r.URL.Query().Get("todo-id"))
-	if listID == "" {
-		http.Error(w, "To do list is required", http.StatusBadRequest)
-		return
-	}
-
-	list, err := h.service.store.getListByID(r.Context(),
-		listID,
-		authCtx.CurrentBand.BandID,
-		authCtx.User.UserID,
-	)
-	if errors.Is(err, database.ErrTodoListNotFound) {
-		http.NotFound(w, r)
-		return
-	}
-	if err != nil {
-		slog.Error(
-			"unable to load to-do list info",
-			"error", err,
-		)
-		http.Error(w, "Unable to load to do list", http.StatusInternalServerError)
-		return
-	}
-
-	songs, err := database.SongsTableGetSongNameAndID(r.Context(), h.service.store.db, authCtx.CurrentBand.BandID, authCtx.User.UserID)
-	if err != nil {
-		http.Error(w, "Unable to load song information", http.StatusInternalServerError)
-		return
-	}
-	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(r.Context(), h.service.store.db, authCtx.CurrentBand.BandID, authCtx.User.UserID)
-	if err != nil {
-		http.Error(w, "Unable to load setlist information", http.StatusInternalServerError)
-		return
-	}
-	events, err := database.EventsTableGetEventNameAndID(r.Context(), h.service.store.db, authCtx.CurrentBand.BandID, authCtx.User.UserID)
-	if err != nil {
-		http.Error(w, "Unable to load event information", http.StatusInternalServerError)
-		return
-	}
-	members, err := database.BandMembersGetMemberNameAndID(r.Context(), h.service.store.db, authCtx.CurrentBand.BandID, authCtx.User.UserID)
-	if err != nil {
-		http.Error(w, "Unable to load member information", http.StatusInternalServerError)
-		return
-	}
-	assigneeIDs, err := h.service.store.getListAssigneeIDs(
-		r.Context(),
-		listID,
-		authCtx.CurrentBand.BandID,
-	)
-	if err != nil {
-		http.Error(w, "Unable to load to-do list assignees", http.StatusInternalServerError)
-		return
-	}
-	notifications, err := database.NotifTableGetNotificationsByUserID(
-		r.Context(),
-		h.service.store.db,
-		authCtx.CurrentBand.BandID,
-		authCtx.User.UserID,
-	)
-	if err != nil {
-		http.Error(w, "Unable to load notifications", http.StatusInternalServerError)
-		return
-	}
-
-	assigneeLabel := "Personal"
-	if list.UserID == nil {
-		assigneeLabel = todoAssigneeLabel(assigneeIDs, members)
-	}
-
-	returnTo := pages.InternalBackURL(r.URL.Query().Get("return"), "/todos")
-	detailQuery := url.Values{"todo-id": {listID}, "return": {returnTo}}
-	infoQuery := url.Values{"todo-id": {listID}, "return": {returnTo}}
-
-	data := models.ToDoListInfoPageData{
-		User:             authCtx.User,
-		Band:             authCtx.CurrentBand,
-		ToDoList:         list,
-		AssigneeLabel:    assigneeLabel,
-		Songs:            songs,
-		Setlists:         setlists,
-		Events:           events,
-		BackURL:          "/todo?" + detailQuery.Encode(),
-		RelatedReturnURL: "/todo/info?" + infoQuery.Encode(),
-		Notifications:    notifications,
-	}
-
-	if err := h.tmpl.ExecuteTemplate(w, "todo-info.html", data); err != nil {
-		slog.Error(
-			"unable to render to-do list info",
-			"error", err,
-		)
-		http.Error(w, "Unable to load to do list info", http.StatusInternalServerError)
 	}
 }
 
@@ -643,9 +271,6 @@ func (h *Handler) ListUpdate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
-
-	user := authCtx.User
-	band := authCtx.CurrentBand
 
 	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
 	if err := r.ParseForm(); err != nil {
@@ -693,7 +318,6 @@ func (h *Handler) ListUpdate(w http.ResponseWriter, r *http.Request) {
 		DueDate:     dueDate,
 		DueTime:     dueTime,
 		DueTimezone: dueTimezone,
-		UpdatedBy:   authCtx.User.UserID,
 	}
 
 	switch strings.TrimSpace(r.FormValue("to-do-list-owner")) {
@@ -718,16 +342,23 @@ func (h *Handler) ListUpdate(w http.ResponseWriter, r *http.Request) {
 	updatedList.SetlistID = optionalValue("to-do-setlist")
 	updatedList.EventID = optionalValue("to-do-event")
 
-	existingList, err := h.service.store.getListByID(r.Context(),
-		listID,
-		authCtx.CurrentBand.BandID,
-		authCtx.User.UserID,
-	)
+	err = h.service.listUpdate(r.Context(), authCtx.User, authCtx.CurrentBand, updatedList, r.PostForm["todo-assignee-user-id"])
+	if errors.Is(err, errEditTodoListForbidden) || errors.Is(err, errCreateTodoListForbidden) {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
 	if errors.Is(err, database.ErrTodoListNotFound) {
+		if !errors.Is(err, errLoadTodoList) {
+			slog.Error(
+				"todo list not found",
+				"request_id", requestlog.GetRequestID(r.Context()),
+				"error", err,
+			)
+		}
 		http.NotFound(w, r)
 		return
 	}
-	if err != nil {
+	if errors.Is(err, errLoadTodoList) {
 		slog.Error(
 			"unable to load todo list for update",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -735,55 +366,6 @@ func (h *Handler) ListUpdate(w http.ResponseWriter, r *http.Request) {
 			"error", err,
 		)
 		http.Error(w, "Unable to update to do list", http.StatusInternalServerError)
-		return
-	}
-
-	assigneeIDs := []string{}
-	if existingList.BandID != nil && !authCtx.User.Permissions.EditTodos {
-		http.Error(w, "Forbidden", http.StatusForbidden)
-		return
-	}
-	if updatedList.BandID != nil && existingList.BandID == nil && !authCtx.User.Permissions.CreateTodos {
-		http.Error(w, "Forbidden", http.StatusForbidden)
-		return
-	}
-
-	if updatedList.BandID != nil && !existingList.IsPrimaryBand {
-		seenAssigneeIDs := make(map[string]bool)
-		for _, rawAssigneeID := range r.PostForm["todo-assignee-user-id"] {
-			assigneeID := strings.TrimSpace(rawAssigneeID)
-			if assigneeID == "" || seenAssigneeIDs[assigneeID] {
-				continue
-			}
-
-			seenAssigneeIDs[assigneeID] = true
-			assigneeIDs = append(assigneeIDs, assigneeID)
-		}
-	}
-
-	if existingList.IsPrimaryUser {
-		err = h.service.store.updatePrimaryUserTodoList(
-			r.Context(),
-			updatedList,
-			authCtx.CurrentBand.BandID,
-			authCtx.User.UserID,
-		)
-	} else {
-		err = h.service.store.updateTodoList(
-			r.Context(),
-			updatedList,
-			authCtx.CurrentBand.BandID,
-			authCtx.User.UserID,
-			assigneeIDs,
-		)
-	}
-	if errors.Is(err, database.ErrTodoListNotFound) {
-		slog.Error(
-			"todo list not found",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.NotFound(w, r)
 		return
 	}
 	if errors.Is(err, ErrPrimaryTodoListOwnerChange) {
@@ -814,89 +396,6 @@ func (h *Handler) ListUpdate(w http.ResponseWriter, r *http.Request) {
 		)
 		http.Error(w, "Unable to update to do list", http.StatusInternalServerError)
 		return
-	}
-
-	parentType := "todo_list"
-	notification := models.Notification{
-		BandID:     &band.BandID,
-		ItemID:     updatedList.ToDoListID,
-		Type:       models.NotificationTodoListUpdated,
-		Body:       models.NotifBodyTodoListUpdated,
-		Message:    updatedList.Description,
-		ParentID:   &updatedList.ToDoListID,
-		ParentType: &parentType,
-		ParentName: updatedList.Name,
-		DueDate:    updatedList.DueDate,
-		CreatedBy:  user.UserID,
-	}
-
-	if updatedList.BandID != nil && len(assigneeIDs) > 0 {
-		recipientIDs, err := h.service.notifications.CreateMemberNotifications(r.Context(), notification, assigneeIDs)
-		if err != nil {
-			slog.Error(
-				"unable to create update todo list notification",
-				"request_id", requestlog.GetRequestID(r.Context()),
-				"type", notification.Type,
-				"error", err,
-			)
-		} else {
-			for _, recipientID := range recipientIDs {
-				if h.service.hub != nil {
-					h.service.hub.PublishNotification(band.BandID, recipientID)
-				}
-			}
-
-			go func(userIDs []string) {
-				ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-				defer cancel()
-
-				for _, userID := range userIDs {
-					_, err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushTodoAssigned, updatedList.ToDoListID)
-					if err != nil {
-						slog.Warn(
-							"unable to send to-do assignment push",
-							"user_id", userID,
-							"error", err,
-						)
-					}
-				}
-			}(recipientIDs)
-		}
-
-	} else if updatedList.BandID != nil {
-
-		notification.BandID = updatedList.BandID
-
-		recipientIDs, err := h.service.notifications.CreateBandNotification(r.Context(), notification)
-		if err != nil {
-			slog.Error(
-				"unable to create update todo list notification",
-				"request_id", requestlog.GetRequestID(r.Context()),
-				"type", notification.Type,
-				"error", err,
-			)
-		}
-		for _, recipientID := range recipientIDs {
-			if h.service.hub != nil {
-				h.service.hub.PublishNotification(band.BandID, recipientID)
-			}
-		}
-
-		go func(userIDs []string) {
-			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-			defer cancel()
-
-			for _, userID := range userIDs {
-				_, err := h.service.notifications.SendPushToUser(ctx, band.BandID, userID, models.PushTodoListUpdated, updatedList.ToDoListID)
-				if err != nil {
-					slog.Warn(
-						"unable to send to-do assignment push",
-						"user_id", userID,
-						"error", err,
-					)
-				}
-			}
-		}(recipientIDs)
 	}
 
 	redirectURL := "/todo?todo-id=" + url.QueryEscape(listID)
@@ -931,52 +430,34 @@ func (h *Handler) ListDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	list, err := h.service.store.getListByID(r.Context(), listID, authCtx.CurrentBand.BandID, authCtx.User.UserID)
-	if errors.Is(err, database.ErrTodoListNotFound) {
-		http.NotFound(w, r)
-		return
-	}
+	err = h.service.listDelete(r.Context(), authCtx.User, authCtx.CurrentBand, listID)
 	if err != nil {
-		http.Error(w, "Unable to load to do list", http.StatusInternalServerError)
-		return
-	}
-	if list.BandID != nil && !authCtx.User.Permissions.DeleteTodos {
-		http.Error(w, "Forbidden", http.StatusForbidden)
-		return
-	}
-
-	err = h.service.store.deleteList(
-		r.Context(),
-		listID,
-		authCtx.CurrentBand.BandID,
-		authCtx.User.UserID,
-	)
-	if errors.Is(err, ErrPrimaryTodoList) {
-		http.Error(w, "Primary to do lists cannot be deleted", http.StatusForbidden)
-		return
-	}
-	if errors.Is(err, database.ErrTodoListNotFound) {
-		http.NotFound(w, r)
-		return
-	}
-	if err != nil {
-		slog.Error(
-			"unable to delete todo list",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"list_id", listID,
-			"error", err,
-		)
-		http.Error(w, "Unable to delete to do list", http.StatusInternalServerError)
+		switch {
+		case errors.Is(err, database.ErrTodoListNotFound):
+			http.NotFound(w, r)
+		case errors.Is(err, errLoadTodoList):
+			http.Error(w, "Unable to load to do list", http.StatusInternalServerError)
+		case errors.Is(err, errDeleteTodoListForbidden):
+			http.Error(w, "Forbidden", http.StatusForbidden)
+		case errors.Is(err, ErrPrimaryTodoList):
+			http.Error(w, "Primary to do lists cannot be deleted", http.StatusForbidden)
+		default:
+			slog.Error(
+				"unable to delete todo list",
+				"request_id", requestlog.GetRequestID(r.Context()),
+				"path", r.URL.Path,
+				"list_id", listID,
+				"error", err,
+			)
+			http.Error(w, "Unable to delete to do list", http.StatusInternalServerError)
+		}
 		return
 	}
 
 	http.Redirect(w, r, "/todos", http.StatusSeeOther)
 }
 
-func (h *Handler) All(w http.ResponseWriter, r *http.Request) {
-	log.Print("- HandlerToDoListPageAll")
-
+func (h *Handler) Info(w http.ResponseWriter, r *http.Request) {
 	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error("unable to load auth context",
@@ -987,393 +468,97 @@ func (h *Handler) All(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user := authCtx.User
-	band := authCtx.CurrentBand
-
-	todoListID := r.URL.Query().Get("todo-id")
-
-	list, err := h.service.store.getListByID(r.Context(), todoListID, band.BandID, user.UserID)
-	if errors.Is(err, database.ErrTodoListNotFound) {
-		http.NotFound(w, r)
-		return
-	}
-	if err != nil {
-		slog.Error(
-			"unable to get todo list",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"list_id", list.ToDoListID,
-			"error", err,
-		)
-		http.Error(w, "Unable to load todo list", http.StatusInternalServerError)
+	listID := strings.TrimSpace(r.URL.Query().Get("todo-id"))
+	if listID == "" {
+		http.Error(w, "To do list is required", http.StatusBadRequest)
 		return
 	}
 
-	listItems, err := h.service.store.getItemsByListID(r.Context(), list.ToDoListID)
+	data, err := h.service.listInfo(r.Context(), authCtx.User, authCtx.CurrentBand, listID)
 	if err != nil {
-		slog.Error(
-			"unable to get todo list items",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"list_id", list.ToDoListID,
-			"error", err,
-		)
-		http.Error(w, "Unable to load todo list", http.StatusInternalServerError)
+		var lookupErr *todoListInfoLookupError
+		switch {
+		case errors.Is(err, database.ErrTodoListNotFound):
+			http.NotFound(w, r)
+		case errors.Is(err, errLoadTodoNotifications):
+			http.Error(w, "Unable to load notifications", http.StatusInternalServerError)
+		case errors.As(err, &lookupErr):
+			http.Error(w, "Unable to load "+lookupErr.resource, http.StatusInternalServerError)
+		default:
+			slog.Error("unable to load to-do list info", "error", err)
+			http.Error(w, "Unable to load to do list", http.StatusInternalServerError)
+		}
 		return
 	}
 
-	songs, err := database.SongsTableGetSongNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
-	if err != nil {
+	returnTo := pages.InternalBackURL(r.URL.Query().Get("return"), "/todos")
+	query := url.Values{"todo-id": {listID}, "return": {returnTo}}.Encode()
+	data.BackURL = "/todo?" + query
+	data.RelatedReturnURL = "/todo/info?" + query
+
+	if err := h.tmpl.ExecuteTemplate(w, "todo-info.html", data); err != nil {
 		slog.Error(
-			"unable to get song names and IDs",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
+			"unable to render to-do list info",
 			"error", err,
 		)
+		http.Error(w, "Unable to load to do list info", http.StatusInternalServerError)
 	}
+}
 
-	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(r.Context(), h.service.store.db, band.BandID, user.UserID)
-	if err != nil {
-		slog.Error(
-			"unable to get setlist names and IDs",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-	}
-
-	events, err := database.EventsTableGetEventNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
-	if err != nil {
-		slog.Error(
-			"unable to get event names and IDs",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-	}
-
-	members, err := database.BandMembersGetMemberNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
-	if err != nil {
-		slog.Error(
-			"unable to get band member names and IDs",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-	}
-
-	if err := h.service.loadToDoItemAssignees(r.Context(), list, band.BandID, listItems, members); err != nil {
-		slog.Error(
-			"unable to load to-do item assignees",
-			"error", err,
-		)
-		http.Error(w, "Unable to load to-do item assignees", http.StatusInternalServerError)
-		return
-	}
-	list.Items = listItems
-
-	data := models.ToDoListPage{
-		CSRFToken: csrf.Token(r),
-		BackURL:   pages.InternalBackURL(r.URL.Query().Get("return"), "/todos"),
-		View:      models.TodoViewAll,
-		User:      user,
-		Band:      band,
-		List:      list,
-		Songs:     songs,
-		Setlists:  setlists,
-		Events:    events,
-		Members:   members,
-	}
-
-	err = h.tmpl.ExecuteTemplate(w, "todo.html", data)
-	if err != nil {
-		slog.Error(
-			"unable to load todo.html",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-	}
+func (h *Handler) All(w http.ResponseWriter, r *http.Request) {
+	h.renderTodoList(w, r, TodoViewAll)
 }
 
 func (h *Handler) Active(w http.ResponseWriter, r *http.Request) {
-	log.Print("- HandlerToDoListPageActive")
-
-	authCtx, err := auth.FromContext(r.Context())
-	if err != nil {
-		slog.Error("unable to load auth context",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
-		return
-	}
-
-	user := authCtx.User
-	band := authCtx.CurrentBand
-
-	query := r.URL.Query()
-	todoListID := query.Get("todo-id")
-
-	var list models.ToDoList
-	if todoListID == "" && query.Get("add-task") == "1" {
-		list, err = h.service.store.getPrimaryBandListByBandID(r.Context(), band.BandID)
-		if errors.Is(err, sql.ErrNoRows) {
-			list, err = h.service.store.getPrimaryUserListByUserID(r.Context(), user.UserID)
-		}
-		if errors.Is(err, sql.ErrNoRows) {
-			http.Redirect(w, r, "/todo/create", http.StatusSeeOther)
-			return
-		}
-	} else {
-		list, err = h.service.store.getListByID(r.Context(), todoListID, band.BandID, user.UserID)
-	}
-	if errors.Is(err, database.ErrTodoListNotFound) {
-		http.NotFound(w, r)
-		return
-	}
-	if err != nil {
-		slog.Error(
-			"unable to get todo list",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"list_id", list.ToDoListID,
-			"error", err,
-		)
-		http.Error(w, "Unable to load todo list", http.StatusInternalServerError)
-		return
-	}
-
-	listItems, err := h.service.store.getActiveItemsByListID(r.Context(), list.ToDoListID)
-	if err != nil {
-		slog.Error(
-			"unable to get todo list items",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"list_id", list.ToDoListID,
-			"error", err,
-		)
-		http.Error(w, "Unable to load todo list", http.StatusInternalServerError)
-		return
-	}
-
-	songs, err := database.SongsTableGetSongNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
-	if err != nil {
-		slog.Error(
-			"unable to get song names and IDs",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-	}
-
-	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(r.Context(), h.service.store.db, band.BandID, user.UserID)
-	if err != nil {
-		slog.Error(
-			"unable to get setlist names and IDs",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-	}
-
-	events, err := database.EventsTableGetEventNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
-	if err != nil {
-		slog.Error(
-			"unable to get event names and IDs",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-	}
-
-	members, err := database.BandMembersGetMemberNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
-	if err != nil {
-		slog.Error(
-			"unable to get band member names and IDs",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-	}
-
-	if err := h.service.loadToDoItemAssignees(r.Context(), list, band.BandID, listItems, members); err != nil {
-		slog.Error(
-			"unable to load to-do item assignees",
-			"error", err,
-		)
-		http.Error(w, "Unable to load to-do item assignees", http.StatusInternalServerError)
-		return
-	}
-	list.Items = listItems
-
-	data := models.ToDoListPage{
-		CSRFToken: csrf.Token(r),
-		BackURL:   pages.InternalBackURL(r.URL.Query().Get("return"), "/todos"),
-		View:      models.TodoViewActive,
-		User:      user,
-		Band:      band,
-		List:      list,
-		Songs:     songs,
-		Setlists:  setlists,
-		Events:    events,
-		Members:   members,
-	}
-
-	err = h.tmpl.ExecuteTemplate(w, "todo.html", data)
-	if err != nil {
-		slog.Error(
-			"unable to load todo.html",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-	}
+	h.renderTodoList(w, r, TodoViewActive)
 }
 
 func (h *Handler) Completed(w http.ResponseWriter, r *http.Request) {
-	log.Print("- HandlerToDoListPageCompleted")
+	h.renderTodoList(w, r, TodoViewCompleted)
+}
 
-	authCtx, err := auth.FromContext(r.Context())
+func (h *Handler) renderTodoList(w http.ResponseWriter, r *http.Request, view TodoListView) {
+	ctx := r.Context()
+	authCtx, err := auth.FromContext(ctx)
 	if err != nil {
 		slog.Error("unable to load auth context",
-			"request_id", requestlog.GetRequestID(r.Context()),
+			"request_id", requestlog.GetRequestID(ctx),
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
 
-	user := authCtx.User
-	band := authCtx.CurrentBand
+	query := r.URL.Query()
+	listID := query.Get("todo-id")
 
-	todoListID := r.URL.Query().Get("todo-id")
+	data, err := h.service.loadToDoListData(ctx, authCtx.CurrentBand, authCtx.User, listID, view, query.Get("add-task") == "1")
+	if errors.Is(err, errNoPrimaryTodoList) {
+		http.Redirect(w, r, "/todo/create", http.StatusSeeOther)
+		return
+	}
 
-	list, err := h.service.store.getListByID(r.Context(), todoListID, band.BandID, user.UserID)
 	if errors.Is(err, database.ErrTodoListNotFound) {
 		http.NotFound(w, r)
 		return
 	}
-	if err != nil {
-		slog.Error(
-			"unable to get todo list",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"list_id", list.ToDoListID,
-			"error", err,
-		)
-		http.Error(w, "Unable to load todo list", http.StatusInternalServerError)
-		return
-	}
 
-	listItems, err := h.service.store.getCompletedItemsByListID(r.Context(), list.ToDoListID)
-	if err != nil {
-		slog.Error(
-			"unable to get todo list items",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"list_id", list.ToDoListID,
-			"error", err,
-		)
-		http.Error(w, "Unable to load todo list", http.StatusInternalServerError)
-		return
-	}
+	logger := slog.With("request_id", requestlog.GetRequestID(ctx), "path", r.URL.Path)
 
-	songs, err := database.SongsTableGetSongNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
-	if err != nil {
-		slog.Error(
-			"unable to get song names and IDs",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-	}
-
-	setlists, err := database.SetlistsTableGetSetlistNamesAndIDs(r.Context(), h.service.store.db, band.BandID, user.UserID)
-	if err != nil {
-		slog.Error(
-			"unable to get setlist names and IDs",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-	}
-
-	events, err := database.EventsTableGetEventNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
-	if err != nil {
-		slog.Error(
-			"unable to get event names and IDs",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-	}
-
-	members, err := database.BandMembersGetMemberNameAndID(r.Context(), h.service.store.db, band.BandID, user.UserID)
-	if err != nil {
-		slog.Error(
-			"unable to get band member names and IDs",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
-	}
-
-	if err := h.service.loadToDoItemAssignees(r.Context(), list, band.BandID, listItems, members); err != nil {
-		slog.Error(
-			"unable to load to-do item assignees",
-			"error", err,
-		)
+	if errors.Is(err, errLoadTodoListAssignees) {
+		logger.ErrorContext(ctx, "unable to load to-do item assignees", "error", err)
 		http.Error(w, "Unable to load to-do item assignees", http.StatusInternalServerError)
 		return
 	}
-	list.Items = listItems
-
-	data := models.ToDoListPage{
-		CSRFToken: csrf.Token(r),
-		BackURL:   pages.InternalBackURL(r.URL.Query().Get("return"), "/todos"),
-		View:      models.TodoViewCompleted,
-		User:      user,
-		Band:      band,
-		List:      list,
-		Songs:     songs,
-		Setlists:  setlists,
-		Events:    events,
-		Members:   members,
-	}
-
-	err = h.tmpl.ExecuteTemplate(w, "todo.html", data)
 	if err != nil {
-		slog.Error(
-			"unable to load todo.html",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
+		logger.ErrorContext(ctx, "unable to load todo list", "list_id", listID, "error", err)
+		http.Error(w, "Unable to load todo list", http.StatusInternalServerError)
+		return
 	}
-}
 
-func (s Service) loadToDoItemAssignees(
-	ctx context.Context,
-	list models.ToDoList,
-	bandID string,
-	items []models.ToDoItem,
-	members []models.User,
-) error {
-	if list.UserID != nil {
-		for i := range items {
-			items[i].AssigneeIDs = map[string]bool{*list.UserID: true}
-			items[i].AssigneeLabel = "Personal"
-		}
-		return nil
+	data.CSRFToken = csrf.Token(r)
+	data.BackURL = pages.InternalBackURL(query.Get("return"), "/todos")
+	if err := h.tmpl.ExecuteTemplate(w, "todo.html", data); err != nil {
+		logger.ErrorContext(ctx, "unable to load todo.html", "error", err)
 	}
-	assigneesByItem, err := s.store.getItemAssigneesByListID(ctx, list.ToDoListID, bandID)
-	if err != nil {
-		return err
-	}
-	for i := range items {
-		items[i].AssigneeIDs = assigneesByItem[items[i].ItemID]
-		items[i].AssigneeLabel = todoAssigneeLabel(items[i].AssigneeIDs, members)
-	}
-	return nil
 }

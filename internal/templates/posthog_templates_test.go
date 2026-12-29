@@ -5,6 +5,7 @@ import (
 	"bandplan/internal/files"
 	"bandplan/internal/models"
 	"bandplan/internal/templates"
+	"bandplan/internal/todos"
 	"bytes"
 	"strings"
 	"testing"
@@ -71,7 +72,7 @@ func TestPostHogIDOnlyPages(t *testing.T) {
 		{"calendar.html", models.CalendarPageData{User: user}},
 		{"events.html", events.EventsPageData{User: user}},
 		{"event-notes.html", events.EventNotesPageData{UserID: user.UserID}},
-		{"todo-lists.html", models.ToDoListsPageData{User: user}},
+		{"todo-lists.html", todos.ToDoListsPageData{User: user}},
 		{"checklists.html", models.ChecklistsPageData{User: user}},
 		{"notifications.html", notifications},
 		{"files.html", files.FilesPageData{MenuPageData: menu}},

@@ -414,7 +414,7 @@ func main() {
 	handleAuth(mux, "GET  /todo/all", todosHandler.All)
 	handleAuth(mux, "GET  /todo/active", todosHandler.Active)
 	handleAuth(mux, "GET  /todo/completed", todosHandler.Completed)
-	handleAuth(mux, "GET  /todo/create", todosHandler.CreatePage)
+	handleAuth(mux, "GET  /todo/create", todosHandler.ListCreate)
 	handleAuth(mux, "POST /todo/add", todosHandler.ListAdd)
 	handleAuth(mux, "GET  /todo/info", todosHandler.Info)
 	handleAuth(mux, "GET  /todo/edit", todosHandler.ListEdit)

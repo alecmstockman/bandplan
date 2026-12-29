@@ -194,7 +194,7 @@ func (s Store) updateTodoList(
 	defer tx.Rollback()
 
 	lockQuery := `
-		SELECT 
+		SELECT
 			user_id,
 			band_id,
 			is_primary
