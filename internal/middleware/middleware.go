@@ -81,7 +81,9 @@ func RequireAuth(service *auth.Service, next http.Handler) http.Handler {
 		// Carry the stable user id so PostHog captures made during this request
 		// can be attributed to the signed-in user.
 		ctx = analytics.WithDistinctID(ctx, user.UserID)
-		next.ServeHTTP(w, r.WithContext(ctx))
+		observeBandPage(w, r.WithContext(ctx), next, func() {
+			analytics.Capture(ctx, "band_page_viewed", map[string]any{"band_id": band.BandID})
+		})
 	})
 }
 
