@@ -9,8 +9,8 @@ import (
 func TestObserveBandPage(t *testing.T) {
 	for _, tc := range []struct {
 		name, method, accept, hx, dest, purpose, contentType string
-		status                                              int
-		want                                                bool
+		status                                               int
+		want                                                 bool
 	}{
 		{"HTML navigation", "GET", "text/html", "", "document", "", "text/html", 200, true},
 		{"implicit HTML", "GET", "text/html", "", "", "", "", 200, true},
