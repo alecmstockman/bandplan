@@ -2,8 +2,8 @@
 <html lang="en">
 
   <head>
-    {{ template "head_common" }}
-    {{ template "setlist_options_assets" }}
+    {{ template "head_authenticated" .User }}
+    {{ template "setlist_options_assets" . }}
     <script src="/static/js/copy-link-feedback.js" defer></script>
 
     <link rel="stylesheet" href="/static/css/pages/setlists/setlists.css">
@@ -18,10 +18,10 @@
   <body>
     <div class="content-box">
 
-    <section class="setlist-header">    
+    <section class="setlist-header">
 
-      <a 
-        class="setlist-header-back-button" 
+      <a
+        class="setlist-header-back-button"
         href="{{ .BackURL }}"
         onclick="document.getElementById('left-menu').classList.remove('toggle')"
         type="button">
@@ -51,10 +51,10 @@
 
     <section class="setlist-content-header">
       <div class="setlist-content-header-background">
-        <div 
+        <div
           class="setlist-content-header-section"
           id="setlist-content-header-section-count">
-          <button 
+          <button
             class="setlist-content-header-box bp-button"
             hx-get="/setlist/songs?setlist-id={{ .Setlist.SetlistID }}"
             hx-target=".setlist-content-box"
@@ -71,7 +71,7 @@
 
         <div class="setlist-content-header-divider"></div>
 
-        <div 
+        <div
           class="setlist-content-header-section"
           id="setlist-content-header-section-time">
           <button
@@ -142,33 +142,33 @@
     <form id="setlist-popup-menu-add"
       class="setlist-popup-menu-add ">
       <div class="setlist-popup-menu-add-header">Add Setlist Items:</div>
-      <a 
+      <a
         type="button"
         class="setlist-popup-add-button"
         href="/setlist/add/songs?setlist-id={{ $.Setlist.SetlistID }}"
         method="get">
         Add Songs
       </a>
-      <a 
+      <a
         type="button"
         class="setlist-popup-add-button"
         href="/song/create"
         method="get">
         Create Song
       </a>
-      <!-- <a 
+      <!-- <a
         type="button" disabled
         class="setlist-popup-add-button"
         disabled>
         Add Transiton
       </a> -->
-      <a 
+      <a
         type="button"
         class="setlist-popup-add-button"
         href="/transition/create?setlist-id={{ .Setlist.SetlistID }}">
         Create Transition
       </a>
-      <!-- <button 
+      <!-- <button
         type="button" disabled
         class="setlist-popup-add-button">
         Add Break
@@ -185,8 +185,8 @@
       {{ template "setlist_items" . }}
     </div>
 
-    <div 
-      id="setlist-backdrop" 
+    <div
+      id="setlist-backdrop"
       class="setlist-backdrop">
     </div>
 
@@ -536,7 +536,7 @@
 
 
     <script>
-      
+
       const sideMenuBackdrop = document.getElementById("side-menu-backdrop");
       const addMenuButton = document.getElementById("setlist-button-add");
       const addMenu = document.getElementById("setlist-popup-menu-add");
@@ -578,7 +578,7 @@
 
     <script>
       const songsBackdrop = document.getElementById("setlist-backdrop");
-    
+
       function closeItemCardMenu() {
         console.log("closeItemCardMenu")
         document
@@ -610,7 +610,7 @@
 
         closeItemCardMenu();
         event.currentTarget.closest(".setlist-card-dialog")?.close();
-        
+
 
         if (!isAlreadyOpen) {
           console.log("opening setlist menu: ", isAlreadyOpen)

@@ -103,6 +103,8 @@ func (h *Handler) EmailVerificationResend(w http.ResponseWriter, r *http.Request
 }
 
 func (h *Handler) EmailVerificationPage(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	w.Header().Set("Cache-Control", "no-store")
 	data := models.BandVerificationPage{
 		CSRFToken: csrf.Token(r),
 		Token:     r.URL.Query().Get("token"),

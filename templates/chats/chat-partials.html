@@ -1,6 +1,6 @@
 {{ define "chats_head" }}
   <head>
-    {{ template "head_common" . }}
+    {{ template "head_authenticated" .User }}
     {{ template "setlist_options_assets" }}
     <link rel="stylesheet" href="/static/css/components/artwork-dialog.css">
     <link rel="stylesheet" href="/static/css/components/dialog.css">

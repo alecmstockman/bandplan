@@ -161,6 +161,15 @@ func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
 		MaxAge:   -1,
 		Expires:  time.Unix(1, 0).UTC(),
 	})
+	// The next page with browser analytics clears the previous user's identity.
+	http.SetCookie(w, &http.Cookie{
+		Name:     "bandplan_analytics_reset",
+		Value:    "1",
+		Path:     "/",
+		Secure:   h.sessionCookieSecure,
+		SameSite: http.SameSiteLaxMode,
+		MaxAge:   365 * 24 * 60 * 60,
+	})
 
 	if r.Header.Get("HX-Request") == "true" {
 		w.Header().Set("HX-Redirect", "/login")

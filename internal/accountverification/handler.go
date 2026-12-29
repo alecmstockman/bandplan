@@ -53,8 +53,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Cache-Control", "no-store")
-	// w.Header().Set("Referrer-Policy", "no-referrer")
-	w.Header().Set("Referrer-Policy", "strict-origin")
+	w.Header().Set("Referrer-Policy", "no-referrer")
 	err := h.tmpl.ExecuteTemplate(w, "email-verification.html", data)
 	if err != nil {
 		slog.Error(

@@ -2,7 +2,7 @@
 <html lang="en">
 
   <head>
-    {{ template "head_common" }}
+    {{ template "head_authenticated" .User }}
     <link rel="stylesheet" href="/static/css/pages/setlists/setlists.css">
     <link rel="stylesheet" href="/static/css/pages/setlists/setlist-add.css?v=2">
     <link rel="stylesheet" href="/static/css/pages/setlists/setlist-edit.css">

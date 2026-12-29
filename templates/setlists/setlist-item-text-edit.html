@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
-    {{ template "head_common" }}
+    {{ template "head_authenticated" .User }}
     <link rel="stylesheet" href="/static/css/pages/setlists/setlist-item-text-edit.css">
     <script src="/static/js/song-text.js" defer></script>
   </head>

@@ -1,6 +1,8 @@
 package help
 
 import (
+	"bandplan/internal/auth"
+	"bandplan/internal/models"
 	"bytes"
 	"html/template"
 	"log/slog"
@@ -116,7 +118,9 @@ func NewHandler(tmpl *template.Template) *Handler {
 }
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	authCtx, _ := auth.FromContext(r.Context())
 	data := struct {
+		User          models.User
 		BackToFeature bool
 		BackURL       string
 		HelpURL       string
@@ -124,6 +128,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		Topics        []helpTopic
 		Topic         *helpTopic
 	}{
+		User:    authCtx.User,
 		BackURL: "/",
 		HelpURL: "/help",
 		Topics:  helpTopics,

@@ -4,26 +4,40 @@
   <link rel="stylesheet" href="/static/css/components/dialog.css">
 {{ end }}
 
-{{ define "posthog_user_info" }}
-  <script>
-    const firstName = {{ .User.FirstName }};
-    const lastName = {{ .User.LastName }};
+{{ define "head_authenticated" }}
+  {{ template "posthog_user_info" . }}
+  {{ template "head_common" }}
+{{ end }}
 
-    window.bandplanPostHogUser = {
-      id: {{ .User.UserID }},
-      properties: {
-        first_name: firstName,
-        last_name: lastName,
-        name: `${firstName} ${lastName}`.trim(),
-        email: {{ .User.Email }},
-        band_names: [{{ range .User.Bands }}{{ .Name }},{{ end }}],
-      },
-    };
-  </script>
+{{ define "posthog_user_info" }}
+  {{ if .UserID }}
+    <script>
+      window.bandplanPostHogUser = {
+        id: {{ .UserID }},
+        properties: {
+          first_name: {{ .FirstName }},
+          last_name: {{ .LastName }},
+          name: [{{ .FirstName }}, {{ .LastName }}].join(" ").trim(),
+          email: {{ .Email }},
+          band_names: [{{ range .Bands }}{{ .Name }},{{ end }}],
+        },
+      };
+    </script>
+  {{ end }}
 {{ end }}
 
 {{ define "head_common" }}
+  {{ template "head_assets" . }}
+  {{/* Optional BandPlan user UUID. Never serialize page data here. */}}
+  {{ if and . (eq (printf "%T" .) "string") }}
+    <script>
+      window.bandplanPostHogUser = { id: {{ . }} };
+    </script>
+  {{ end }}
+  {{ template "posthog_browser" . }}
+{{ end }}
 
+{{ define "head_assets" }}
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -54,7 +68,6 @@
   <script src="/static/js/notifications-websocket.js?v=0.5" defer></script>
 
   {{ template "service_worker" . }}
-  {{ template "posthog_browser" . }}
 
 {{ end }}
 
@@ -75,13 +88,21 @@
             api_host: 'https://us.i.posthog.com',
             defaults: '2026-08-30',
             capture_pageview: 'history_change',
+            autocapture: false,
+            rageclick: false,
+            disable_session_recording: true,
             loaded: function (ph) {
                 const user = window.bandplanPostHogUser;
-                if (user?.id) {
-                  ph.identify(user.id, user.properties)
-                } else if (window.location.pathname === '/login' && ph.get_property('$user_id')) {
-                    // The server only renders the login page for signed-out users.
+                const previousUserID = ph.get_property('$user_id');
+                const needsReset = document.cookie.split(/;\s*/).includes('bandplan_analytics_reset=1');
+                if (needsReset || (user?.id && previousUserID && previousUserID !== user.id)) {
                     ph.reset();
+                    if (needsReset) {
+                        document.cookie = 'bandplan_analytics_reset=; Max-Age=0; Path=/; SameSite=Lax';
+                    }
+                }
+                if (user?.id) {
+                    ph.identify(user.id, user.properties);
                 }
             },
         })

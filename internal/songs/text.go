@@ -68,6 +68,7 @@ func (h *Handler) Text(w http.ResponseWriter, r *http.Request, field string) {
 		return
 	}
 
+	pageData.User = authCtx.User
 	pageData.CanEdit = authCtx.User.Permissions.EditSongs
 	if err := h.tmpl.ExecuteTemplate(w, "lyrics.html", pageData); err != nil {
 		slog.Error(
@@ -231,6 +232,7 @@ func (h *Handler) TextUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("HX-Replace-Url", pageURL)
 	pageData.Value = value
+	pageData.User = authCtx.User
 	pageData.CanEdit = authCtx.User.Permissions.EditSongs
 	if err := h.tmpl.ExecuteTemplate(w, "lyrics.html", pageData); err != nil {
 		slog.Error(

@@ -1,6 +1,10 @@
 {{ define "profile_head" }}
   <head>
-    {{ template "head_common" }}
+    {{ if . }}
+      {{ template "head_authenticated" . }}
+    {{ else }}
+      {{ template "head_assets" }}
+    {{ end }}
     {{ template "setlist_options_assets" }}
     <script src="/static/js/copy-link-feedback.js" defer></script>
     <link rel="stylesheet" href="/static/css/components/artwork-dialog.css">

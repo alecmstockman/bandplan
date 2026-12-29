@@ -2,7 +2,7 @@
 <html lang="en">
 
   <head>
-    {{ template "head_common" }}
+    {{ template "head_authenticated" .User }}
     {{ template "setlist_options_assets" }}
     <script src="/static/js/copy-link-feedback.js" defer></script>
 
