@@ -1,284 +1,222 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="en">
   <head>
-    {{ template "head_authenticated" .User }}
+    {{ template "posthog_user_info" .User }}
+    {{ template "head_assets" true }}
+    {{ template "posthog_browser" }}
     <link rel="stylesheet" href="/static/css/pages/home/home.css">
   </head>
 
   <body>
-    <div id="content-box" class="content-box">
-
+    <div id="content-box" class="content-box home-page">
       {{ template "bandplan_header" . }}
 
-      <div class="home-content-box">
+      <main class="home-content-box">
+        <section class="home-section" aria-labelledby="home-event-heading">
+          <header class="home-section-header">
+            <h2 id="home-event-heading">
+              <span aria-hidden="true">{{ template "svg_calendar_small" }}</span>
+              Next Event
+            </h2>
+            <a class="home-view-all" href="/events" aria-label="View all events">
+              View All <span aria-hidden="true">{{ template "svg_chevron_right" }}</span>
+            </a>
+          </header>
 
-        <div id="home-row-one"
-          class="home-row">
-          <div id="home-box-event" class="home-box">
-            <div class="home-box-header-row">
-              <h2 class="home-box-header-label">
-                <span>{{ template "svg_calendar_small" . }}</span>
-                Next Event
-              </h2>
-              <a
-                class="home-box-header-view"
-                href="/events">
-                View All
-              </a>
-            </div>
-
-              {{ if .Event.Name }}
-
-              <a id="home-event-card"
-                class="home-event-card"
-                href="/event?event-id={{ .Event.EventID }}&return=/home">
-
-                {{ if .Event.ImagePath }}
-                  <div id="home-event-image">
-                    <img
-                      src="{{ mediumImagePath .Event.ImagePath }}">
-                  </div>
-                {{ else if .Band.ProfileImagePath }}
-                  <div id="home-event-image">
-                    <img
-                      src="{{ mediumImagePath .Band.ProfileImagePath }}">
-                  </div>
-                {{ else }}
-                  <div
-                    id="home-event-image"
-                    class="home-event-image-placeholder"
-                    aria-hidden="true">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-search preview-icon"><path d="M16 2v3"/><path d="M21 10.69V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h7.25"/><path d="m22 21-1.875-1.875"/><path d="M3 9h18"/><path d="M8 2v3"/><circle cx="18" cy="17" r="3"/></svg>
-                  </div>
-                {{ end }}
-
-                <div id="home-event-details">
-                  <h1>{{ .Event.Name }}</h1>
-                  <h2>
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar preview-icon"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>
-                    {{ eventDateRange .Event.EventDate .Event.EndDate }}
-                  </h2>
-
-                  {{ if and .Event.StartTime .Event.EndTime }}
-                    <h2>
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clock preview-icon"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                      {{ eventStartEndTime .Event.StartTime .Event.EndTime .Event.Timezone }}
-                    </h2>
-                  {{ else if .Event.StartTime }}
-                    <h2>
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clock preview-icon"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                      {{ eventStartTime .Event.StartTime .Event.Timezone }}
-                    </h2>
-                  {{ else if .Event.EndTime }}
-                    <h2>
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clock preview-icon"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                      Ends {{ eventEndTime .Event.EndTime .Event.Timezone }}
-                    </h2>
-                  {{ else }}
-                    <h2>
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clock preview-icon"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                      All day
-                    </h2>
-                  {{ end }}
-
-                  {{ if .Event.VenueName }}
-                    <h2>
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-house preview-icon"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-                      {{ .Event.VenueName }}
-                    </h2>
-                  {{ end }}
-
-                  {{ if .Event.City }}
-                    <h2>
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-pin preview-icon"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
-                      {{ formatEventLocation .Event.City .Event.State }}
-                    </h2>
-                  {{ end }}
-                </div>
-
-                <div id="home-event-button">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right preview-icon"><path d="m9 18 6-6-6-6"/></svg>
-                </div>
-              </a>
-
-            {{ else }}
-
-              <a
-                href="/events/create?return=/home"
-                class="home-empty-card">
-                <h1>No events yet...</h1>
-                <h2>Click here to create one!</h2>
-              </a>
-
-            {{ end }}
-
-          </div>
-        </div>
-
-        <section id="home-row-chats"
-          class="home-row">
-          <div class="home-box">
-            <div class="home-box-header-row">
-              <h2 class="home-box-header-label">
-                <span>{{ template "svg_chat" . }}</span>
-                Chats
-              </h2>
-              <a
-                class="home-box-header-view"
-                href="/chats">
-                View All
-              </a>
-            </div>
-
-            <div class="home-chats">
-              {{ range .Messages }}
-                <a
-                  class="home-message-card"
-                  href="/chat?chat-id={{ .ChatID }}&return=/home">
-                  {{ if .ProfileImagePath }}
-                    <img src="{{ smallImagePath .ProfileImagePath }}" alt="">
-                  {{ else }}
-                    {{ template "svg_user_default_image" "home-message-profile-image" }}
-                  {{ end }}
-
-                  <div class="home-message-card-center">
-                    <h2>{{ capitalizeBandName .ChatName }}</h2>
-                    <p>
-                      <span>{{ .UserName }}: </span>
-                      <span>{{ .Body }}</span>
-                    </p>
-                  </div>
-
-                  <div class="home-message-card-time">
-                    <span>{{ formatTimeRelative .CreatedAt $.User.TimeZone }}</span>
-                    {{ if .IsUnread }}
-                      <span class="home-message-card-unread-dot" role="img" aria-label="Unread"></span>
-                    {{ end }}
-                  </div>
-
-                </a>
-
+          {{ if .Event.Name }}
+            <a class="home-event-card" href="/event?event-id={{ .Event.EventID }}&return=/home">
+              {{ if or .Event.ImagePath .Band.ProfileImagePath }}
+                <img class="home-event-image" src="{{ mediumImagePath (or .Event.ImagePath .Band.ProfileImagePath) }}" alt="">
+              {{ else }}
+                <span class="home-event-image home-event-image-placeholder" aria-hidden="true">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 2v3"/><path d="M21 10.69V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h7.25"/><path d="m22 21-1.875-1.875"/><path d="M3 9h18"/><path d="M8 2v3"/><circle cx="18" cy="17" r="3"/></svg>
+                </span>
               {{ end }}
-            </div>
-          </div>
+
+              <div class="home-event-details">
+                <h3>{{ .Event.Name }}</h3>
+                <p>
+                  <span aria-hidden="true">{{ template "svg_event_calendar" }}</span>
+                  <span>{{ homeEventDate .Event .User.TimeZone }}</span>
+                </p>
+                <p>
+                  <span aria-hidden="true">{{ template "svg_clock" }}</span>
+                  <span>
+                    {{ if and .Event.StartTime .Event.EndTime }}
+                      {{ eventStartEndTime .Event.StartTime .Event.EndTime .Event.Timezone }}
+                    {{ else if .Event.StartTime }}
+                      {{ eventStartTime .Event.StartTime .Event.Timezone }}
+                    {{ else if .Event.EndTime }}
+                      Ends {{ eventEndTime .Event.EndTime .Event.Timezone }}
+                    {{ else }}
+                      All day
+                    {{ end }}
+                  </span>
+                </p>
+                {{ if .Event.VenueName }}
+                  <p>
+                    <span aria-hidden="true">{{ template "svg_home" }}</span>
+                    <span>{{ .Event.VenueName }}</span>
+                  </p>
+                {{ end }}
+                {{ if .Event.City }}
+                  <p>
+                    <span aria-hidden="true">{{ template "svg_event_location" }}</span>
+                    <span>{{ formatEventLocation .Event.City .Event.State }}</span>
+                  </p>
+                {{ end }}
+              </div>
+
+              <span class="home-event-chevron" aria-hidden="true">{{ template "svg_chevron_right" }}</span>
+            </a>
+          {{ else }}
+            <a class="home-empty-card home-event-empty" href="/events/create?return=/home">
+              <strong>No events yet...</strong>
+              <span>Click here to create one!</span>
+            </a>
+          {{ end }}
         </section>
 
-        <section
-          class="home-row"
-          id="home-row-three">
-          <div class="home-box">
-            <div class="home-box-header-row">
+        <section class="home-section" aria-labelledby="home-chats-heading">
+          <header class="home-section-header home-list-header">
+            <h2 id="home-chats-heading">
+              <span aria-hidden="true">{{ template "svg_chat" }}</span>
+              Chats
+            </h2>
+            <a class="home-view-all" href="/chats" aria-label="View all chats">
+              View All <span aria-hidden="true">{{ template "svg_chevron_right" }}</span>
+            </a>
+          </header>
 
-              <h2 class="home-box-header-label">
-                <span>
-                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-list-todo preview-icon"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><rect x="3" y="4" width="6" height="6" rx="1"/></svg>
-                </span>
-                Tasks
-              </h2>
-
-              <a
-                class="home-box-header-view"
-                href="/todos">
-                View All
-              </a>
-            </div>
-
-            {{ if .ToDoItems }}
-              <div class="home-chats">
-                {{ range .ToDoItems }}
-                  <a
-                    class="home-todo-item-card"
-                    href="/todo?todo-id={{ .ToDoListID }}">
+          {{ if .Messages }}
+            <ul class="home-list" role="list">
+              {{ range .Messages }}
+                <li class="home-chat-row">
+                  <a class="home-message-card" href="/chat?chat-id={{ .ChatID }}&return=/home">
+                    {{ if .ProfileImagePath }}
+                      <img class="home-message-profile-image" src="{{ smallImagePath .ProfileImagePath }}" alt="">
+                    {{ else }}
+                      <span aria-hidden="true">{{ template "svg_user_default_image" "home-message-profile-image" }}</span>
+                    {{ end }}
 
                     <div class="home-message-card-center">
-                      <h2>{{ capitalizeBandName .Name }}</h2>
-                      <p>
-                        <span></span>
-                        <span>{{ .Body }}</span>
-                      </p>
+                      <h3>{{ capitalizeBandName .ChatName }}</h3>
+                      <p>{{ .UserName }}: {{ .Body }}</p>
                     </div>
 
-                    {{ template "todo-item-card-due" . }}
+                    <div class="home-message-card-time">
+                      <time datetime="{{ .CreatedAt.Format "2006-01-02T15:04:05Z07:00" }}">{{ formatTimeRelative .CreatedAt $.User.TimeZone }}</time>
+                      {{ if .IsUnread }}
+                        <span class="home-message-card-unread-dot" role="img" aria-label="Unread"></span>
+                      {{ end }}
+                    </div>
                   </a>
-                {{ end }}
-              </div>
-            {{ else }}
-              <a class="home-empty-card" href="/todo?add-task=1">
-                <h1>No active tasks</h1>
-                <h2>Create a task</h2>
-              </a>
-            {{ end }}
-
-
-          </div>
+                </li>
+              {{ end }}
+            </ul>
+          {{ end }}
         </section>
 
-        <section
-          class="home-row"
-          id="home-row-four">
-
-          <div class="home-bottom-row">
-            <a
-              class="home-bottom-row-section bp-button"
-              href="/setlists">
-              <div class="home-bottom-button">
-                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-list-plus preview-icon"><path d="M16 5H3"/><path d="M11 12H3"/><path d="M16 19H3"/><path d="M18 9v6"/><path d="M21 12h-6"/></svg>
-              </div>
+        <section class="home-section" aria-labelledby="home-tasks-heading">
+          <header class="home-section-header home-list-header">
+            <h2 id="home-tasks-heading">
+              <span aria-hidden="true">{{ template "home-tasks-icon" }}</span>
+              Tasks
+            </h2>
+            <a class="home-view-all" href="/todos" aria-label="View all tasks">
+              View All <span aria-hidden="true">{{ template "svg_chevron_right" }}</span>
             </a>
+          </header>
 
-            <a
-              class="home-bottom-row-section bp-button"
-              href="/songs">
-              <div class="home-bottom-button">
-                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-audio-lines preview-icon"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>
-              </div>
-            </a>
-
-            <a
-              class="home-bottom-row-section bp-button"
-              href="/todos">
-              <div class="home-bottom-button">
-                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-list-todo preview-icon"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><rect x="3" y="4" width="6" height="6" rx="1"/></svg>
-              </div>
-            </a>
-
-            <a
-              class="home-bottom-row-section bp-button"
-              href="/calendar">
-              <div class="home-bottom-button">
-                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar preview-icon"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>
-              </div>
-            </a>
-
-            <a
-              class="home-bottom-row-section bp-button"
-              href="/chats">
-              <div class="home-bottom-button">
-                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-messages-square preview-icon"><path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/><path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"/></svg>
-              </div>
-            </a>
+          <div aria-live="polite">
+            {{ template "home-tasks" . }}
           </div>
         </section>
+      </main>
 
-        <!-- <section
-          class="home-row"
-          id="home-row-four">
-          <div class="home-box">
-            <div class="home-box-header-row">
-              <div class="home-box-header-label">Quick Links:</div>
-              <button class="home-box-header-view">View All</button>
-            </div>
-          </div>
-        </section> -->
-
-      </div>
+      <nav class="home-bottom-nav" aria-label="BandPlan shortcuts">
+        <a href="/setlists">
+          <span aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5H3"/><path d="M11 12H3"/><path d="M16 19H3"/><path d="M18 9v6"/><path d="M21 12h-6"/></svg>
+          </span>
+          Setlists
+        </a>
+        <a href="/songs">
+          <span aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>
+          </span>
+          Songs
+        </a>
+        <a href="/todos">
+          <span aria-hidden="true">{{ template "home-tasks-icon" }}</span>
+          Tasks
+        </a>
+        <a href="/calendar">
+          <span aria-hidden="true">{{ template "svg_event_calendar" }}</span>
+          Calendar
+        </a>
+        <a href="/chats">
+          <span aria-hidden="true">{{ template "svg_chat" }}</span>
+          Chats
+        </a>
+      </nav>
     </div>
 
-    {{ template "left_sidebar_menu" .}}
+    {{ template "left_sidebar_menu" . }}
     {{ template "right-sidebar" . }}
     {{ template "backdrop" . }}
     {{ template "sidebar_scripts" . }}
-
+    {{ template "toast_container" }}
   </body>
 </html>
+
+{{ define "home-tasks" }}
+  <div id="home-task-list">
+    {{ if .ToDoItems }}
+      <ul class="home-list" role="list">
+        {{ range .ToDoItems }}
+          <li class="home-task-row">
+            <form
+              class="home-task-completion"
+              method="post"
+              action="/todo/item/complete?item-id={{ .ItemID }}&list-id={{ .ToDoListID }}&return=home"
+              hx-boost="true"
+              hx-target="#home-task-list"
+              hx-select="#home-task-list"
+              hx-swap="outerHTML show:none"
+              hx-push-url="false"
+              hx-sync="#home-task-list:drop"
+              hx-disabled-elt="#home-task-list button:enabled"
+              hx-on::after-request="if (event.detail.failed) showToast('Unable to complete task. Try again.')">
+              <input type="hidden" name="gorilla.csrf.Token" value="{{ $.CSRFToken }}">
+              <fieldset {{ if and .BandID (not $.User.Permissions.EditTodos) }}disabled{{ end }}>
+                {{ template "todo-item-completion-button" . }}
+              </fieldset>
+            </form>
+
+            <a class="home-task-link" href="/todo/item/page?item-id={{ .ItemID }}&list-id={{ .ToDoListID }}">
+              <h3>{{ capitalizeBandName .Name }}</h3>
+              {{ if or .DueDate .DueTime }}
+                {{ $overdue := homeTaskOverdue . $.User.TimeZone $.Band.Timezone }}
+                <p class="home-task-due{{ if $overdue }} home-task-overdue{{ end }}">
+                  {{ if $overdue }}Overdue · {{ end }}
+                  {{ with .DueDate }}<time datetime="{{ .Format "2006-01-02" }}">{{ .Format "Jan 2, 2006" }}</time>{{ end }}
+                  {{ with .DueTime }}<time datetime="{{ .Format "15:04" }}">{{ .Format "3:04 PM" }}</time>{{ end }}
+                </p>
+              {{ end }}
+            </a>
+          </li>
+        {{ end }}
+      </ul>
+    {{ else }}
+      <a class="home-empty-card" href="/todo?add-task=1">
+        <strong>No active tasks</strong>
+        <span>Create a task</span>
+      </a>
+    {{ end }}
+  </div>
+{{ end }}
+
+{{ define "home-tasks-icon" }}
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><rect x="3" y="4" width="6" height="6" rx="1"/></svg>
+{{ end }}

@@ -15,71 +15,29 @@ import (
 	"github.com/gorilla/csrf"
 )
 
-func (h *Handler) ItemAdd(w http.ResponseWriter, r *http.Request) {
-	authCtx, err := auth.FromContext(r.Context())
-	if err != nil {
-		slog.Error("unable to load auth context",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
-		return
-	}
-
-	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
-	if err := r.ParseForm(); err != nil {
-		var sizeErr *http.MaxBytesError
-		if errors.As(err, &sizeErr) {
-			http.Error(w, "Request too large", http.StatusRequestEntityTooLarge)
-		} else {
-			http.Error(w, "Invalid form", http.StatusBadRequest)
+func readItemWriteInput(r *http.Request, itemID, listID, name string) itemWriteInput {
+	optionalValue := func(field string) *string {
+		value := strings.TrimSpace(r.FormValue(field))
+		if value == "" || value == "none" {
+			return nil
 		}
-		return
+		return &value
 	}
 
-	listID := strings.TrimSpace(r.FormValue("todo-list-id"))
-	if listID == "" {
-		http.Error(w, "To do list is required", http.StatusBadRequest)
-		return
-	}
-
-	name := strings.TrimSpace(r.FormValue("todo-item-name"))
-	if name == "" {
-		http.Error(w, "To do item name is required", http.StatusBadRequest)
-		return
-	}
-	if utf8.RuneCountInString(name) > 120 {
-		http.Error(w, "To do item name is too long", http.StatusBadRequest)
-		return
-	}
-
-	input := readItemWriteInput(r, "", listID, name)
-	err = h.service.itemAdd(r.Context(), authCtx.User, authCtx.CurrentBand, input)
-	var dueErr invalidTodoItemDueFields
-	switch {
-	case err == nil:
-		redirectURL := "/todo?todo-id=" + url.QueryEscape(listID) + "&toast=todo-task-created"
-		http.Redirect(w, r, redirectURL, http.StatusSeeOther)
-	case errors.Is(err, database.ErrTodoListNotFound):
-		http.NotFound(w, r)
-	case errors.Is(err, errLoadTodoItemList):
-		http.Error(w, "Unable to load to do list", http.StatusInternalServerError)
-	case errors.Is(err, errCreateTodoItemForbidden):
-		http.Error(w, "Forbidden", http.StatusForbidden)
-	case errors.As(err, &dueErr):
-		http.Error(w, dueErr.Error(), http.StatusBadRequest)
-	case errors.Is(err, ErrInvalidTodoItemReferences):
-		http.Error(w, "Invalid to do item selection", http.StatusBadRequest)
-	default:
-		slog.Error(
-			"unable to create todo item",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"user_id", authCtx.User.UserID,
-			"list_id", listID,
-			"error", err,
-		)
-		http.Error(w, "Unable to create to do item", http.StatusInternalServerError)
+	return itemWriteInput{
+		item: models.ToDoItem{
+			ItemID:     itemID,
+			ToDoListID: listID,
+			Name:       name,
+			Body:       strings.TrimSpace(r.FormValue("todo-item-description")),
+			SongID:     optionalValue("todo-item-song"),
+			SetlistID:  optionalValue("todo-item-setlist"),
+			EventID:    optionalValue("todo-item-event"),
+		},
+		assigneeIDs: r.PostForm["todo-item-assignee-user-id"],
+		dueDate:     strings.TrimSpace(r.FormValue("todo-item-due-date")),
+		dueTime:     strings.TrimSpace(r.FormValue("todo-item-due-time")),
+		dueTimezone: strings.TrimSpace(r.FormValue("todo-item-due-timezone")),
 	}
 }
 
@@ -157,6 +115,74 @@ func (h *Handler) ItemPage(w http.ResponseWriter, r *http.Request) {
 			"path", r.URL.Path,
 			"error", err,
 		)
+	}
+}
+
+func (h *Handler) ItemAdd(w http.ResponseWriter, r *http.Request) {
+	authCtx, err := auth.FromContext(r.Context())
+	if err != nil {
+		slog.Error("unable to load auth context",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"error", err,
+		)
+		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+
+	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
+	if err := r.ParseForm(); err != nil {
+		var sizeErr *http.MaxBytesError
+		if errors.As(err, &sizeErr) {
+			http.Error(w, "Request too large", http.StatusRequestEntityTooLarge)
+		} else {
+			http.Error(w, "Invalid form", http.StatusBadRequest)
+		}
+		return
+	}
+
+	listID := strings.TrimSpace(r.FormValue("todo-list-id"))
+	if listID == "" {
+		http.Error(w, "To do list is required", http.StatusBadRequest)
+		return
+	}
+
+	name := strings.TrimSpace(r.FormValue("todo-item-name"))
+	if name == "" {
+		http.Error(w, "To do item name is required", http.StatusBadRequest)
+		return
+	}
+	if utf8.RuneCountInString(name) > 120 {
+		http.Error(w, "To do item name is too long", http.StatusBadRequest)
+		return
+	}
+
+	input := readItemWriteInput(r, "", listID, name)
+	err = h.service.itemAdd(r.Context(), authCtx.User, authCtx.CurrentBand, input)
+	var dueErr invalidTodoItemDueFields
+	switch {
+	case err == nil:
+		redirectURL := "/todo?todo-id=" + url.QueryEscape(listID) + "&toast=todo-task-created"
+		http.Redirect(w, r, redirectURL, http.StatusSeeOther)
+	case errors.Is(err, database.ErrTodoListNotFound):
+		http.NotFound(w, r)
+	case errors.Is(err, errLoadTodoItemList):
+		http.Error(w, "Unable to load to do list", http.StatusInternalServerError)
+	case errors.Is(err, errCreateTodoItemForbidden):
+		http.Error(w, "Forbidden", http.StatusForbidden)
+	case errors.As(err, &dueErr):
+		http.Error(w, dueErr.Error(), http.StatusBadRequest)
+	case errors.Is(err, ErrInvalidTodoItemReferences):
+		http.Error(w, "Invalid to do item selection", http.StatusBadRequest)
+	default:
+		slog.Error(
+			"unable to create todo item",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"path", r.URL.Path,
+			"user_id", authCtx.User.UserID,
+			"list_id", listID,
+			"error", err,
+		)
+		http.Error(w, "Unable to create to do item", http.StatusInternalServerError)
 	}
 }
 
@@ -381,32 +407,6 @@ func (h *Handler) ItemUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func readItemWriteInput(r *http.Request, itemID, listID, name string) itemWriteInput {
-	optionalValue := func(field string) *string {
-		value := strings.TrimSpace(r.FormValue(field))
-		if value == "" || value == "none" {
-			return nil
-		}
-		return &value
-	}
-
-	return itemWriteInput{
-		item: models.ToDoItem{
-			ItemID:     itemID,
-			ToDoListID: listID,
-			Name:       name,
-			Body:       strings.TrimSpace(r.FormValue("todo-item-description")),
-			SongID:     optionalValue("todo-item-song"),
-			SetlistID:  optionalValue("todo-item-setlist"),
-			EventID:    optionalValue("todo-item-event"),
-		},
-		assigneeIDs: r.PostForm["todo-item-assignee-user-id"],
-		dueDate:     strings.TrimSpace(r.FormValue("todo-item-due-date")),
-		dueTime:     strings.TrimSpace(r.FormValue("todo-item-due-time")),
-		dueTimezone: strings.TrimSpace(r.FormValue("todo-item-due-timezone")),
-	}
-}
-
 func (h *Handler) ItemDelete(w http.ResponseWriter, r *http.Request) {
 	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
@@ -517,5 +517,11 @@ func (h *Handler) setToDoItemCompletion(w http.ResponseWriter, r *http.Request, 
 	}
 
 	redirectURL := "/todo?todo-id=" + url.QueryEscape(todoListID)
+	if complete && r.URL.Query().Get("return") == "home" {
+		redirectURL = "/home"
+		if r.Header.Get("HX-Request") == "true" {
+			redirectURL = "/home?section=tasks"
+		}
+	}
 	http.Redirect(w, r, redirectURL, http.StatusSeeOther)
 }

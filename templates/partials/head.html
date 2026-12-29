@@ -27,7 +27,7 @@
 {{ end }}
 
 {{ define "head_common" }}
-  {{ template "head_assets" . }}
+  {{ template "head_assets" }}
   {{/* Optional BandPlan user UUID. Never serialize page data here. */}}
   {{ if and . (eq (printf "%T" .) "string") }}
     <script>
@@ -39,7 +39,7 @@
 
 {{ define "head_assets" }}
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0{{ if . }}, viewport-fit=cover{{ end }}">
 
   <link rel="manifest" href="/static/manifest.webmanifest">
   <meta name="theme-color" content="#BA2322">
