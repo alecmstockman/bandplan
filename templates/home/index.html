@@ -2,7 +2,7 @@
 <html>
 
   <head>
-    <meta name="bandplan-user-id" content="{{ .User.UserID }}">
+    {{ template "posthog_user_info" . }}
     {{ template "head_common" . }}
     <link rel="stylesheet" href="/static/css/pages/home/home.css">
   </head>
@@ -11,7 +11,7 @@
     <div id="content-box" class="content-box">
 
       {{ template "bandplan_header" . }}
-      
+
       <div class="home-content-box">
 
         <div id="home-row-one"
@@ -22,7 +22,7 @@
                 <span>{{ template "svg_calendar_small" . }}</span>
                 Next Event
               </h2>
-              <a 
+              <a
                 class="home-box-header-view"
                 href="/events">
                 View All
@@ -97,7 +97,7 @@
                     </h2>
                   {{ end }}
                 </div>
-                
+
                 <div id="home-event-button">
                   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right preview-icon"><path d="m9 18 6-6-6-6"/></svg>
                 </div>
@@ -105,7 +105,7 @@
 
             {{ else }}
 
-              <a 
+              <a
                 href="/events/create?return=/home"
                 class="home-empty-card">
                 <h1>No events yet...</h1>
@@ -125,7 +125,7 @@
                 <span>{{ template "svg_chat" . }}</span>
                 Chats
               </h2>
-              <a 
+              <a
                 class="home-box-header-view"
                 href="/chats">
                 View All
@@ -134,7 +134,7 @@
 
             <div class="home-chats">
               {{ range .Messages }}
-                <a 
+                <a
                   class="home-message-card"
                   href="/chat?chat-id={{ .ChatID }}&return=/home">
                   {{ if .ProfileImagePath }}
@@ -157,15 +157,15 @@
                       <span class="home-message-card-unread-dot" role="img" aria-label="Unread"></span>
                     {{ end }}
                   </div>
-                  
+
                 </a>
 
               {{ end }}
             </div>
           </div>
         </section>
-          
-        <section 
+
+        <section
           class="home-row"
           id="home-row-three">
           <div class="home-box">
@@ -178,7 +178,7 @@
                 Tasks
               </h2>
 
-              <a 
+              <a
                 class="home-box-header-view"
                 href="/todos">
                 View All
@@ -215,12 +215,12 @@
           </div>
         </section>
 
-        <section 
+        <section
           class="home-row"
           id="home-row-four">
 
           <div class="home-bottom-row">
-            <a 
+            <a
               class="home-bottom-row-section bp-button"
               href="/setlists">
               <div class="home-bottom-button">
@@ -228,7 +228,7 @@
               </div>
             </a>
 
-            <a 
+            <a
               class="home-bottom-row-section bp-button"
               href="/songs">
               <div class="home-bottom-button">
@@ -236,7 +236,7 @@
               </div>
             </a>
 
-            <a 
+            <a
               class="home-bottom-row-section bp-button"
               href="/todos">
               <div class="home-bottom-button">
@@ -244,7 +244,7 @@
               </div>
             </a>
 
-            <a 
+            <a
               class="home-bottom-row-section bp-button"
               href="/calendar">
               <div class="home-bottom-button">
@@ -252,7 +252,7 @@
               </div>
             </a>
 
-            <a 
+            <a
               class="home-bottom-row-section bp-button"
               href="/chats">
               <div class="home-bottom-button">
@@ -262,7 +262,7 @@
           </div>
         </section>
 
-        <!-- <section 
+        <!-- <section
           class="home-row"
           id="home-row-four">
           <div class="home-box">
@@ -280,6 +280,6 @@
     {{ template "right-sidebar" . }}
     {{ template "backdrop" . }}
     {{ template "sidebar_scripts" . }}
-    
+
   </body>
 </html>

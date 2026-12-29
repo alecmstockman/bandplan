@@ -4,6 +4,24 @@
   <link rel="stylesheet" href="/static/css/components/dialog.css">
 {{ end }}
 
+{{ define "posthog_user_info" }}
+  <script>
+    const firstName = {{ .User.FirstName }};
+    const lastName = {{ .User.LastName }};
+
+    window.bandplanPostHogUser = {
+      id: {{ .User.UserID }},
+      properties: {
+        first_name: firstName,
+        last_name: lastName,
+        name: `${firstName} ${lastName}`.trim(),
+        email: {{ .User.Email }},
+        band_names: [{{ range .User.Bands }}{{ .Name }},{{ end }}],
+      },
+    };
+  </script>
+{{ end }}
+
 {{ define "head_common" }}
 
   <meta charset="UTF-8">
@@ -58,9 +76,9 @@
             defaults: '2026-08-30',
             capture_pageview: 'history_change',
             loaded: function (ph) {
-                const userID = document.querySelector('meta[name="bandplan-user-id"]')?.content;
-                if (userID) {
-                    ph.identify(userID);
+                const user = window.bandplanPostHogUser;
+                if (user?.id) {
+                  ph.identify(user.id, user.properties)
                 } else if (window.location.pathname === '/login' && ph.get_property('$user_id')) {
                     // The server only renders the login page for signed-out users.
                     ph.reset();
