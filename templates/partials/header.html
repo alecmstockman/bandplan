@@ -2,8 +2,7 @@
 
 {{ define "bandplan_header" }}
 
-  <section id="bandplan-header"
-    class="header">
+  <section id="bandplan-header">
     <div class="menu">
       <button 
         class="open-side-menu-button"
@@ -17,7 +16,7 @@
 
     <button 
       id="header-center-button"
-      class="header-center bp-button">
+      class="header-center">
       <h1 class="title">
         <span id="header-center-band">Band</span><span id="header-center-plan">Plan</span>
       </h1>
@@ -53,7 +52,7 @@
         <input type="hidden" name="band-id" value="{{ .BandID }}">
         <input type="hidden" name="return-to" value="home">
         <button
-          class="bands-card bands-current-button"
+          class="bands-current-button"
           type="submit"
           {{ if eq .BandID $.Band.BandID }}disabled{{ end }}>
         {{ template "bands_row_avatar" . }}

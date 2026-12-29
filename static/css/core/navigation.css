@@ -18,44 +18,6 @@
     background-color: var(--bg-page);
 }
 
-/* An opaque sticky header gives iOS Safari a solid top edge. */
-.header {
-    position: sticky;
-    top: 0;
-
-    display: grid;
-    grid-template-columns: 60px 56px minmax(0, 1fr) 56px 60px;
-    flex-shrink: 0;
-
-    flex-direction: row;
-    background-color: var(--bg-page);
-    border-bottom: 1px solid #444444;
-}
-
-.menu{
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.open-side-menu-button {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    border: none;
-    background: transparent;
-    color: var(--text-primary);
-}
-.open-side-menu-button:hover {
-    cursor: pointer;
-    transform: scale(1.02);
-}
-.open-side-menu-button:active {
-    transform: scale(0.98);
-    opacity: 0.9;
-}
-
 .side-menu {
     display: flex;
     flex-direction: column;
@@ -292,24 +254,7 @@
     transform: translateX(-100%);
 }
 
-.header-center {
-    min-width: 0;
-    max-width: 100%;
-    height: 64px;
-    flex: 1;
-    margin-left: auto;
-    margin-right: auto;
-
-    border: none;
-    background: transparent;
-
-    transition: 
-        transform 0.2 ease,
-        background-color 120ms ease
-        opacity 120ms ease;
-}
-
-/* Shared band switcher styles used by the header and profile page. */
+/* Band cards and rows on the Bands and Add Band pages. */
 .bands-card {
     display: flex;
     flex-direction: column;
@@ -320,7 +265,7 @@
     background: var(--bg-card);
 }
 
-.bands-current-button {
+:where(.bands-content) .bands-current-button {
     display: grid;
     grid-template-columns: 40px minmax(0, 1fr) 24px;
     align-items: center;
@@ -339,21 +284,21 @@
     transition: background-color 150ms ease, transform 150ms ease;
 }
 
-.bands-current-button:hover {
+:where(.bands-content) .bands-current-button:hover {
     background: #22252b;
     transform: scale(1.01);
 }
 
-.bands-current-button:active {
+:where(.bands-content) .bands-current-button:active {
     transform: scale(0.99);
 }
 
-.bands-current-button:focus-visible {
+:where(.bands-content) .bands-current-button:focus-visible {
     outline: 2px solid var(--color-secondary-light);
     outline-offset: 2px;
 }
 
-.bands-row-details {
+:where(.bands-content) .bands-row-details {
     display: flex;
     flex-direction: column;
 
@@ -362,12 +307,12 @@
     gap: 3px;
 }
 
-.bands-row-details small {
+:where(.bands-content) .bands-row-details small {
     color: var(--text-secondary);
     font-size: 13px;
 }
 
-.bands-current-chevron {
+:where(.bands-content, #bands-switch-dialog) .bands-current-chevron {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -375,26 +320,26 @@
     color: var(--text-secondary);
 }
 
-.bands-current-chevron svg {
+:where(.bands-content, #bands-switch-dialog) .bands-current-chevron svg {
     width: 20px;
     height: 20px;
 }
 
-.bands-list-icon {
+:where(.bands-content, #bands-switch-dialog) .bands-list-icon {
     display: flex;
     align-items: center;
     justify-content: center;
     color: var(--color-primary);
 }
 
-.bands-row-avatar {
+:where(.bands-content, #bands-switch-dialog) .bands-row-avatar {
     width: 40px;
     height: 40px;
     border-radius: 50%;
     object-fit: cover;
 }
 
-.bands-row-name {
+:where(.bands-content) .bands-row-name {
     overflow: hidden;
     color: var(--text-primary);
     font-size: 17px;
@@ -404,160 +349,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .bands-current-button {
+    :where(.bands-content) .bands-current-button {
         transition: none;
     }
 }
 
-#header-center-dialog {
-    display: none;
-    box-sizing: border-box;
-    border: 0;
-    border-radius: 12px;
-    overflow: hidden;
-    
-    position: fixed;
-    inset: calc(env(safe-area-inset-top) + 64px) 0 auto;
-    margin: 0 auto;
-    padding: 0;
-}
-
-#header-center-dialog::backdrop {
-    background: rgba(0, 0, 0, 0.8);
-}
-
-#header-center-dialog:focus-visible {
-    border: none;
-    outline: none;
-}
-
-#header-center-dialog[open] {
-    display: flex;
-    flex-direction: column;
-    z-index: 1500;
-
-    min-width: 288px;
-}
-
-#header-current-band {
-    color: var(--color-primary);
-}
-
-#header-center-band {
-    color: var(--color-primary);
-}
-#header-center-plan {
-    color: var(--text-primary);
-}
-
-.title {
-    margin-left: 0px;
-    margin-right: 0px;
-    margin-top: 4px;
-    margin-bottom: 0px;
-    
-    font-size: 18px;
-    font-weight: 600;
-
-    color: var(--color-primary);
-    text-align: center;
-}
-
-.band {
-    min-height: 0;
-
-    margin-left: auto;
-    margin-right: auto;
-    align-items: center;
-
-    margin-top: 4px;
-    margin-bottom: 4px;
-
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-
-    text-align: center;
-    font-size: 22px;
-    color: var(--text-primary);
-}
-
-#header-left-spacer,
-#notification-box {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    height: 100%;
-
-    border: none;
-    background: transparent;
-
-    color: var(--text-secondary);
-}
-
-#notification-icon {
-    position: fixed;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    width: 24px;
-    height: 24px;
-
-    border-radius: 8px;
-
-    transform: translate(10px, -12px);
-
-    background: var(--color-primary);
-    color: var(--text-primary);
-
-    font-size: 17px;
-    font-weight: 700;
-
-    z-index: 2000;
-}
-
-#notification-box:hover {
-    cursor: pointer;
-    transform: scale(1.01);
-}
-#notification-box:active {
-    opacity: 0.7;
-    transform: scale(0.97);
-}
-
-.account {
-    display: flex;
-
-    margin-right: 0px;
-    width: 64px;
-}
-
-.open-right-menu-button {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    padding: 0;
-    border: none;
-    background: transparent;
-
-    font-size: 50px;
-    color: var(--text-primary);
-    line-height: 1;
-}
-
-.open-right-menu-button:hover {
-    cursor: pointer;
-    transform: scale(1.02);
-}
-.open-right-menu-button:active {
-    transform: scale(0.98);
-    opacity: 0.9;
-}
-
-.profile-pic-display, .songs-art-display-placeholder {
+.songs-art-display-placeholder {
     width: 48px;
     height: 48px;
     max-height: 48px;
@@ -747,14 +544,4 @@
 
 body.menu-open {
   overflow: hidden;
-}
-
-@media (max-width: 375px) {
-    .header {
-        grid-template-columns: 52px 0 minmax(0, 1fr) 48px 52px;
-    }
-
-    .account {
-        width: 52px;
-    }
 }

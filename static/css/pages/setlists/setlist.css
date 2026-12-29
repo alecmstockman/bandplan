@@ -32,8 +32,8 @@ button:disabled {
 
     color: var(--color-primary);
 
-    transition: 
-        transform 0.2s ease, 
+    transition:
+        transform 0.2s ease,
         opacity 120ms ease;
 }
 
@@ -70,7 +70,7 @@ button:disabled {
     border: none;
 
     color: var(--color-primary);
-    transition: 
+    transition:
         transform 0.2s ease,
         opacity 0.2s ease;
 }
@@ -92,8 +92,6 @@ button:disabled {
 .setlist-content-header-box:focus-visible,
 .setlist-content-header-time:focus-visible,
 .setlist-header-button:focus-visible,
-.setlist-header-button-add:focus-visible,
-.setlist-header-button-reorder:focus-visible,
 .setlist-card-popup-button:focus-visible,
 .setlist-popup-item:focus-visible,
 .setlist-item-card-button:focus-visible,
@@ -103,178 +101,157 @@ button:disabled {
 }
 
 
-/* ============== Content Header ============== */
+/* ============== Individual Setlist Toolbar ============== */
 
-.setlist-content-header {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    
-    width: 100%;
-    /* height: 64px; */
-    flex-shrink: 0;
+.setlist-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scroll-padding-top: 132px;
+}
 
-    padding: 12px 16px 8px;
+.setlist-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: grid;
+    gap: 8px;
+    padding: 12px 16px 16px;
+    background: var(--bg-page);
+}
 
-    color: var(--text-primary);
+.individual-setlist .setlist-header-options svg {
+    width: 24px;
+    height: 24px;
 }
 
 .setlist-content-header-background {
-    display: flex;
-    flex-direction: row;
-
-    width: 100%;
-    /* padding: 4px 0; */
-
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1.2fr) 1px minmax(0, 1fr);
     border: 1px solid var(--border);
     border-radius: 12px;
     background-color: var(--bg-card);
-
 }
 
 .setlist-content-header-divider {
-    align-self: stretch;
-    flex: 0 0 2px;
-
-    width: 2px;
-    margin: 8px 4px;
-
-    background-color: var(--text-muted);
+    margin-block: 8px;
+    background-color: var(--border-light);
 }
 
 .setlist-content-header-section {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    flex: 1;
-
-    padding: 4px;
-    margin: 0px;
-
-    border: none;
-    transition: 
-        transform 0.2s ease,
-        opacity 0.2s ease;
+    min-width: 0;
 }
 
 .setlist-content-header-box,
 .setlist-content-header-time {
     display: flex;
-    flex-direction: row;
     align-items: center;
-
-    padding: 0;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 4px;
 
     background: transparent;
     border: none;
+    border-radius: 12px;
     color: var(--text-primary);
     font: inherit;
     text-decoration: none;
+    text-align: center;
 }
-.setlist-content-header-right-time {
-    width: 72px;
-}
+
 .setlist-content-header-box:hover,
 .setlist-content-header-time:hover {
     cursor: pointer;
-    transform: scale(1.02)
 }
 
 .setlist-content-header-left,
 .setlist-content-header-left-time {
-    display: flex;
-    justify-content: center;
-    align-items: center;
+    display: grid;
+    flex: none;
     color: var(--color-primary);
 }
 
-.setlist-content-header-left {
-    padding-right: 12px;
+.setlist-content-header-left svg,
+.setlist-content-header-left-time svg {
+    width: 24px;
+    height: 24px;
 }
 
 .setlist-content-header-top,
 .setlist-content-header-bottom,
 .setlist-content-header-notes {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin: 0px;
+    margin: 0;
 }
 
 .setlist-content-header-top {
-    padding: 0px;
-    font-size: 18px;
-    color: var(--text-primary);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
 }
 
 .setlist-content-header-bottom {
-    font-size: 14px;
+    font-size: 13px;
+    line-height: 1.15;
     color: var(--text-muted);
 }
+
 .setlist-content-header-notes {
-    font-size: 17px;
-    color: var(--text-primary);
+    font-size: 16px;
 }
 
 .setlist-content-header-two {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-
-    width: 100%;
-    min-height: 56px;
-    flex-shrink: 0;
-
-    padding: 4px 16px 8px;
-    margin: 0px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
 }
 
-.setlist-header-button, 
-.setlist-header-button-add,
-.setlist-header-button-reorder {
+.setlist-header-button {
     display: flex;
     justify-content: center;
     align-items: center;
-
-    gap: 8px;
+    gap: 4px;
     min-height: 44px;
+    padding: 4px;
 
-    border-radius: 12px;
-    font-size: 18px;
-
-    border: none;
+    border: 1px solid var(--border);
+    border-radius: 10px;
     background: var(--bg-panel);
     color: var(--text-primary);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
 
-    outline: 1px solid var(--border);
-    transition: 
+    transition:
         transform 0.2s ease,
         opacity 0.2s ease;
 }
 
-.setlist-button-icon {
+.setlist-header-button svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+}
+
+#setlist-button-add svg {
+    width: 24px;
+    height: 24px;
     color: var(--color-primary);
 }
 
-.reorder-save {
-    background: var(--color-primary);
-    color: var(--text-primary);
-    transition: 
-        transform 0.2s ease,
-        opacity 0.2s ease;
+.setlist-header-button.reorder-save {
+    border-color: var(--color-primary);
+    background-color: var(--color-primary);
 }
 
-#setlist-button-share:hover,
-#setlist-button-add:hover,
-#setlist-button-reorder:hover {
+.setlist-header-button:enabled:hover {
     cursor: pointer;
     transform: scale(1.01);
 }
 
-#setlist-button-share:active,
-#setlist-button-add:active,
-#setlist-button-reorder:active {
+.setlist-header-button:enabled:active {
     transform: scale(0.98);
     opacity: 0.7;
 }
@@ -286,7 +263,7 @@ button:disabled {
     flex: 1;
     flex-direction: column;
 
-    width: 100%; 
+    width: 100%;
     min-height: 0;
 
     margin: 0px;
@@ -296,23 +273,19 @@ button:disabled {
     overflow-y: auto;
 }
 
-/* ============== Song Card ============== */
-
-.setlist-song-card,
-.setlist-transition-card {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-
-    min-height: 72px;
-    transition: 
-        transform 0.1s ease, 
-        background-color 120ms ease;
+.individual-setlist .setlist-content-box {
+    display: block;
+    padding: 0 16px 32px;
+    overflow: visible;
 }
 
+/* ============== Add Songs Picker ============== */
+
 .setlist-song-card {
-    padding: 8px 0px 8px;
-    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    min-height: 72px;
+    padding: 8px 0;
 
     border-radius: 12px;
     text-decoration: none;
@@ -321,8 +294,8 @@ button:disabled {
     border: 1px solid var(--border);
     color: var(--text-primary);
 
-    transition: 
-        transform 0.1s ease, 
+    transition:
+        transform 0.1s ease,
         background-color 120ms ease;
 }
 
@@ -333,7 +306,7 @@ button:disabled {
     margin-left: 0px;
     padding-left: 0px;
     min-width: 0px;
-    
+
     background: transparent;
 
     text-decoration: none;
@@ -385,7 +358,7 @@ button:disabled {
     width: 56px;
     height: 56px;
     flex-shrink: 0;
-    
+
     border-radius: 12px;
 }
 .setlist-art-display,
@@ -430,23 +403,11 @@ button:disabled {
     text-overflow: ellipsis;
 }
 .setlist-card-info {
-    /* margin-left: 4px; */
-    margin-right: auto;
-}
-.setlist-tempo, .setlist-key {
-    margin: 0;
-    color: var(--text-muted);
-
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.setlist-card-info {
     display: flex;
     align-items: center;
     flex: 1;
     min-width: 0;
+    margin-right: auto;
 
     font-size: 12px;
     white-space: nowrap;
@@ -472,92 +433,10 @@ button:disabled {
     text-overflow: ellipsis;
 }
 
-.setlist-card-length {
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-    white-space: nowrap;
-    /* justify-content: center; */
-    align-items: center;
-
-    padding-left: 4px;
-    padding-right: 4px;
-
-    font-size: 16px;
-    color: var(--text-secondary);
-}
-
-.setlist-card-length-number {
-    margin-top: 19px;
-    /* margin-bottom: auto; */
-
-    width: 100%;
-    text-align: center;
-}
-
-.setlist-card-length-pause-after-dot {
-    margin-top: 6px;
-
-    color: var(--color-secondary);
-    font-size: 10px;
-    line-height: 8px;
-}
-
-.setlist-bottom-divider {
-    font-size: 8px;
-    font-weight: 200;
-    margin-left: 8px;
-    margin-right: 8px;
-    opacity: 0.8;
-    color: var(--color-primary);
-}
-
-/* ============== Transition Card ============== */
-
-.setlist-transition-card {
-    padding-top: 8px;
-    padding-bottom: 8px;
-    box-sizing: border-box;
-
-    border-radius: 12px;
-    text-decoration: none;
-
-    background-color: var(--bg-card);
-    border: 1px solid var(--border);
-    color: var(--text-primary);
-
-    transition: 
-        transform 0.1s ease, 
-        background-color 120ms ease;
-}
-.setlist-transition-card:hover {
-    cursor: pointer;
-    transform: scale(1.01);
-}
-.setlist-transition-card:active:not(:has(.setlist-card-options.open)) {
-    transform: scale(0.98);
-    opacity: 0.7;
-}
-.setlist-transition-card:has(.setlist-card-options.open) {
-    transform: none;
-}
-
-.setlist-transition-card-center {
-    display: flex;
-    align-items: center;
-    flex: 1;
-    padding: 8px;
-
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-
 /* ============== Setlist Card Options ============== */
 
 .setlist-card-options {
-    position: relative; 
+    position: relative;
     display: flex;
     justify-content: center;
 
@@ -566,19 +445,23 @@ button:disabled {
 
     align-items: center;
     flex-shrink: 0;
-    
+
     width: 46px;
     height: 100%;
     color: var(--color-primary);
 }
 
 .setlist-card-popup-button {
-    height: 100%;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
     border: none;
     background: transparent;
     color: var(--color-primary);
 }
-.setlist-card-popup-button:hover {
+.setlist-card-popup-button:enabled:hover {
     cursor: pointer;
     transform: scale(1.02)
 }
@@ -664,14 +547,14 @@ button:disabled {
     display: flex;
     justify-content: center;
     align-items: center;
-    
+
     width: 100%;
     height: 44px;
     border: none;
 
     padding: 8px;
     border-radius: 4px;
-    
+
     background: var(--bg-input);
     color: var(--text-primary);
 
@@ -733,27 +616,156 @@ button:disabled {
     color: #c22d22;
 }
 
+/* ============== Individual Setlist Rows ============== */
+
+.setlist-rows {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+}
+
+.setlist-rows:not(:has(> .setlist-row)) {
+    display: none;
+}
+
+.setlist-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    min-height: 60px;
+}
+
+.setlist-row ~ .setlist-row {
+    border-top: 1px solid var(--border);
+}
+
+.setlist-rows .setlist-song-card-main {
+    display: grid;
+    grid-template-columns: 28px 44px minmax(0, 1fr) max-content;
+    align-items: center;
+    column-gap: 8px;
+    padding: 8px 4px 8px 8px;
+}
+
+.setlist-rows a.setlist-song-card-main:focus-visible {
+    outline: 2px solid var(--color-secondary-light);
+    outline-offset: -2px;
+}
+
+.setlist-rows .setlist-card-position {
+    width: auto;
+    height: auto;
+    margin: 0;
+    font-size: 20px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+
+.setlist-rows .setlist-artwork,
+.setlist-rows .setlist-art-display,
+.setlist-rows .setlist-art-display-placeholder,
+.setlist-rows .setlist-transition-logo,
+.setlist-rows .setlist-break-logo {
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    border-radius: 8px;
+}
+
+.setlist-rows .setlist-art-display {
+    object-fit: cover;
+}
+
 .setlist-transition-logo,
 .setlist-break-logo {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    margin-left: 4px;
-    margin-right: 4px;
-
-    width: 60px;
-    height: 60px;
-    flex-shrink: 0;
-    
-    border-radius: 16px;
-
-    background: none;
+    display: grid;
+    place-items: center;
     color: var(--color-secondary-light);
 }
 
 .setlist-break-logo {
     color: var(--color-tertiary-light);
+}
+
+.setlist-rows .setlist-transition-logo svg,
+.setlist-rows .setlist-break-logo svg {
+    width: 32px;
+    height: 32px;
+}
+
+.setlist-rows .setlist-card-center {
+    display: block;
+    padding: 0;
+}
+
+.setlist-rows .setlist-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 16px;
+    line-height: 1.2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.setlist-rows .setlist-card-info {
+    display: block;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.setlist-tempo {
+    white-space: nowrap;
+}
+
+.setlist-metadata-divider {
+    color: var(--text-muted);
+}
+
+.setlist-card-length {
+    position: relative;
+    white-space: nowrap;
+    text-align: right;
+    font-size: 15px;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+}
+
+.setlist-card-length-pause-after-dot {
+    position: absolute;
+    inset: 100% 0 auto;
+    margin-top: 2px;
+    text-align: center;
+    color: var(--color-secondary);
+    font-size: 10px;
+    line-height: 8px;
+}
+
+.setlist-rows .setlist-card-options {
+    width: 44px;
+    height: auto;
+}
+
+.setlist-card-popup-button svg {
+    width: 24px;
+    height: 24px;
+}
+
+@media (max-width: 360px) {
+    .setlist-rows .setlist-song-card-main {
+        column-gap: 4px;
+        padding-left: 4px;
+    }
+
+    .setlist-header-button svg {
+        width: 16px;
+        height: 16px;
+    }
 }
 
 /* ============== Item Card Popup ============== */
@@ -1135,18 +1147,9 @@ button:disabled {
 }
 
 @media (max-width: 412px) {
-    .setlist-content-header,
-    .setlist-content-header-two,
-    .setlist-content-box {
+    #setlist-add-songs-form .setlist-content-box {
         padding-right: 12px;
         padding-left: 12px;
-    }
-
-    .setlist-header-button,
-    .setlist-header-button-add,
-    .setlist-header-button-reorder {
-        gap: 8px;
-        font-size: 16px;
     }
 }
 
@@ -1156,10 +1159,7 @@ button:disabled {
     .setlist-content-header-box,
     .setlist-content-header-time,
     .setlist-header-button,
-    .setlist-header-button-add,
-    .setlist-header-button-reorder,
     .setlist-song-card,
-    .setlist-transition-card,
     .setlist-card-popup-button,
     .setlist-popup-item,
     .setlist-item-card-button,

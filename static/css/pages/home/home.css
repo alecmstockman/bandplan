@@ -244,6 +244,7 @@
 .home-message-card-unread-dot {
     width: 8px;
     height: 8px;
+    margin-right: 8px;
     border-radius: 50%;
     background: var(--color-primary-link);
 }
@@ -330,8 +331,8 @@
 
 .home-bottom-nav svg {
     display: block;
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
     color: var(--color-primary);
 }
 

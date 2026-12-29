@@ -2,14 +2,14 @@
 
 {{ define "setlist-reorder" }}
 
-  <div id="setlist-reorder-list">
+  <div id="setlist-reorder-list" class="setlist-rows">
 
     {{ $count := 1 }}
     {{ range $index, $song := .Setlist.Items }}
 
       {{ if eq .ItemType "song" }}
         <div 
-          class="setlist-reorder-item setlist-reorder-song-card"
+          class="setlist-row setlist-reorder-item"
           data-item-id="{{ .ID }}">
           <div
             class="setlist-song-card-main">
@@ -29,28 +29,22 @@
               {{ end }} 
             </div>
 
-            <div class="setlist-reorder-card-center">
-              <div class="setlist-card-top-row">
-                <p class="setlist-title">{{ .Song.Title }}</p>
-              </div>
+            <div class="setlist-card-center">
+              <p class="setlist-title">{{ .Song.Title }}</p>
+              {{ template "setlist_card_metadata" (dict "BPM" .Song.LiveBPM "Key" .Song.LiveKey) }}
             </div>
 
             {{ template "setlist_card_length" (dict
                  "Length" (totalItemTime .Song.LengthSeconds .PauseAfterSeconds)
                  "PauseAfterSeconds" .PauseAfterSeconds) }}
-
-
-            <div class="setlist-reorder-handle">
-              <svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-grip-vertical-icon lucide-grip-vertical"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg>
-            </div>
           </div>
-
+          {{ template "setlist_reorder_handle" }}
         </div>
 
       {{ else if eq .ItemType "transition"}}
 
         <div 
-          class="setlist-reorder-item setlist-reorder-transition-card"
+          class="setlist-row setlist-reorder-item"
           data-item-id="{{ .ID }}">
           <div 
             class="setlist-song-card-main">
@@ -58,63 +52,54 @@
             <div class="setlist-card-position">{{ $count }}</div>
             {{ $count = add $count 1}}
             
-            <div class="setlist-artwork setlist-transition-logo">
+            <div class="setlist-transition-logo">
               <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left-right-icon lucide-arrow-left-right"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>
             </div>
 
-            <div class="setlist-reorder-card-center">
+            <div class="setlist-card-center">
               <p class="setlist-title">{{ .Transition.Title }}</p>
+              {{ template "setlist_card_metadata" (dict "BPM" .Transition.BPM "Key" .Transition.Key) }}
             </div>
 
             {{ template "setlist_card_length" (dict
                  "Length" (totalItemTime .Transition.LengthSeconds .PauseAfterSeconds)
                  "PauseAfterSeconds" .PauseAfterSeconds) }}
-            
-            <div class="setlist-reorder-handle">
-              <svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-grip-vertical-icon lucide-grip-vertical"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg>
-            </div>
-
           </div>
+          {{ template "setlist_reorder_handle" }}
         </div>
 
       {{ else if eq .ItemType "break" }}
 
         <div 
-          class="setlist-reorder-item setlist-reorder-break-card"
+          class="setlist-row setlist-reorder-item"
           data-item-id="{{ .ID }}">
           <div 
             class="setlist-song-card-main">
 
-            <div class="setlist-card-position">{{ "-" }}</div>
-            {{ $count = add $count 1}}
+            <div class="setlist-card-position">-</div>
+            {{ $count = add $count 1 }}
             
             <div class="setlist-break-logo">
               <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-pause-icon lucide-circle-pause"><circle cx="12" cy="12" r="10"/><line x1="10" x2="10" y1="15" y2="9"/><line x1="14" x2="14" y1="15" y2="9"/></svg>
             </div>
 
-            <div class="setlist-reorder-card-center">
+            <div class="setlist-card-center">
               <p class="setlist-title">{{ .Break.Title }}</p>
             </div>
 
             {{ template "setlist_card_length" (dict
                  "Length" (totalItemTime .Break.LengthSeconds .PauseAfterSeconds)
                  "PauseAfterSeconds" .PauseAfterSeconds) }}
-            
-            <div class="setlist-reorder-handle">
-              <svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-grip-vertical-icon lucide-grip-vertical"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg>
-            </div>
-
           </div>
+          {{ template "setlist_reorder_handle" }}
         </div>
 
       {{ end }}
     {{ end }}
   </div>
 
-  <div id="setlist-backdrop" class="setlist-backdrop"></div>
-
   <button
-    class="setlist-header-button-reorder reorder-save"
+    class="setlist-header-button reorder-save"
     {{ if not .User.Permissions.EditSetlists }}disabled{{ end }}
     id="setlist-button-reorder"
     type="button"
@@ -123,17 +108,10 @@
     Save
   </button>
 
-  <!-- <button 
-    class="setlist-header-button"
-    id="setlist-reorder-button"
-    hx-swap-oob="true">
-    <a
-      type="button"
-      id="setlist-reorder-save"
-      class="setlist-button-reorder">
-      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save-icon lucide-save"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>
-      Save
-    </a>
-  </div> -->
+{{ end }}
 
+{{ define "setlist_reorder_handle" }}
+  <div class="setlist-reorder-handle">
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-grip-vertical"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg>
+  </div>
 {{ end }}

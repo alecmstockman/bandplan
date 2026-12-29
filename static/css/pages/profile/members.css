@@ -1,0 +1,264 @@
+.band-members.profile-lower-content-box {
+    align-items: stretch;
+    gap: 20px;
+    padding-top: 16px;
+}
+
+.band-members-card {
+    flex: 0 0 auto;
+    margin: 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+}
+
+.band-members-list {
+    padding: 0 12px;
+    list-style: none;
+}
+
+.band-members-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 4px;
+}
+
+.band-members-row + .band-members-row {
+    border-top: 1px solid var(--border);
+}
+
+.band-members-profile {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    color: inherit;
+    text-decoration: none;
+}
+
+.band-members-avatar {
+    display: block;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.band-members-details {
+    display: grid;
+    gap: 4px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.band-members-name-role {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 8px;
+    min-width: 0;
+}
+
+.band-members-name {
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.band-members-role {
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.band-members-email {
+    color: var(--text-secondary);
+    font-size: 14px;
+}
+
+.band-members-options,
+.band-members-generate,
+.band-members-copy {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.band-members-options {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 8px;
+    color: var(--color-primary);
+}
+
+.band-members-options:hover {
+    background: var(--color-primary-muted);
+}
+
+.band-members :is(a, button):focus-visible {
+    outline: 2px solid var(--color-secondary-light);
+    outline-offset: -2px;
+}
+
+.band-members-dialog .profile-page-options-item.danger {
+    min-height: 44px;
+    padding: 12px;
+    color: var(--color-primary-link);
+    font-size: 16px;
+}
+
+.band-members-dialog button svg {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+}
+
+.band-members-invite {
+    padding: 16px;
+}
+
+.band-members-invite h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.band-members-invite h2 svg {
+    flex-shrink: 0;
+    color: var(--color-primary);
+}
+
+.band-members-invite-description {
+    margin: 8px 0 16px;
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.band-members-invite-actions {
+    display: grid;
+    gap: 4px;
+}
+
+.band-members-generate {
+    min-height: 48px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--color-primary);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.band-members-generate:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+}
+
+.band-members-generate:disabled {
+    cursor: wait;
+}
+
+.band-members-generating-label,
+.band-members-generate.htmx-request .band-members-generate-label {
+    display: none;
+}
+
+.band-members-generate.htmx-request .band-members-generating-label {
+    display: inline;
+}
+
+.band-members-code-box {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px;
+    min-height: 52px;
+    padding: 4px 8px 4px 12px;
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    background: var(--bg-input);
+}
+
+.band-members-code {
+    font: 600 22px ui-monospace, monospace;
+    letter-spacing: 0.04em;
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+.band-members-copy {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0 4px;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.band-members-copy svg {
+    display: block;
+}
+
+.band-members-copy:hover {
+    background: var(--border);
+}
+
+.band-members-regenerate {
+    justify-self: center;
+    min-height: 44px;
+    background: transparent;
+    font-size: 14px;
+    font-weight: 400;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.band-members-regenerate:hover:not(:disabled) {
+    background: transparent;
+    color: var(--color-primary-link);
+}
+
+.band-members-status {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.band-members-status:not(:empty) {
+    margin: 8px 0 0;
+}
+
+@media (max-width: 360px) {
+    .band-members-invite {
+        padding-inline: 12px;
+    }
+
+    .band-members-code-box {
+        padding-inline: 8px 4px;
+    }
+
+    .band-members-code {
+        font-size: 20px;
+        letter-spacing: 0.025em;
+    }
+
+    .band-members-copy {
+        padding-inline: 0;
+    }
+
+    .band-members-copy svg {
+        width: 16px;
+        height: 16px;
+    }
+}
