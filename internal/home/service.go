@@ -31,6 +31,10 @@ func (s *Store) notifications(ctx context.Context, bandID, userID string) ([]mod
 	return database.NotifTableGetNotificationsByUserID(ctx, s.db, bandID, userID)
 }
 
+func (s *Service) nextTasks(ctx context.Context, user models.User, band models.Band) ([]models.ToDoItem, error) {
+	return s.store.nextTasks(ctx, band.BandID, user.UserID)
+}
+
 func (s *Service) Page(ctx context.Context, user models.User, band models.Band) (models.HomePageData, error) {
 
 	var (
@@ -63,7 +67,7 @@ func (s *Service) Page(ctx context.Context, user models.User, band models.Band) 
 	})
 
 	group.Go(func() error {
-		result, err := s.store.nextTasks(groupCTX, band.BandID, user.UserID)
+		result, err := s.nextTasks(groupCTX, user, band)
 		if err != nil {
 			return fmt.Errorf("load next tasks: %w", err)
 		}

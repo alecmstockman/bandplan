@@ -5,6 +5,7 @@ import (
 )
 
 type HomePageData struct {
+	CSRFToken     string
 	User          User
 	Band          Band
 	ChatID        string

@@ -439,15 +439,9 @@ var funcMap = template.FuncMap{
 		}
 		return endTime.In(location).Format("3:04 PM")
 	},
-	"eventDateRange": func(startDate time.Time, endDate *time.Time) string {
-		if endDate == nil || startDate.Format("2006-01-02") == endDate.Format("2006-01-02") {
-			return startDate.Format("Jan 2, 2006")
-		}
-		if startDate.Year() == endDate.Year() {
-			return fmt.Sprintf("%s - %s", startDate.Format("Jan 2"), endDate.Format("Jan 2, 2006"))
-		}
-		return fmt.Sprintf("%s - %s", startDate.Format("Jan 2, 2006"), endDate.Format("Jan 2, 2006"))
-	},
+	"eventDateRange":  eventDateRange,
+	"homeEventDate":   homeEventDate,
+	"homeTaskOverdue": homeTaskOverdue,
 	"eventEndDateLabel": func(startDate time.Time, endDate *time.Time) string {
 		if endDate == nil || startDate.Format("2006-01-02") == endDate.Format("2006-01-02") {
 			return ""
@@ -534,6 +528,67 @@ var funcMap = template.FuncMap{
 		return dict, nil
 	},
 	"formatNotificationType": formatNotificationType,
+}
+
+func eventDateRange(startDate time.Time, endDate *time.Time) string {
+	if endDate == nil || startDate.Format(time.DateOnly) == endDate.Format(time.DateOnly) {
+		return startDate.Format("Jan 2, 2006")
+	}
+	if startDate.Year() == endDate.Year() {
+		return fmt.Sprintf("%s - %s", startDate.Format("Jan 2"), endDate.Format("Jan 2, 2006"))
+	}
+	return fmt.Sprintf("%s - %s", startDate.Format("Jan 2, 2006"), endDate.Format("Jan 2, 2006"))
+}
+
+func homeEventDate(event models.Event, userTimezone string) string {
+	date := event.EventDate.Format(time.DateOnly)
+	if event.EndDate != nil && date != event.EndDate.Format(time.DateOnly) {
+		return eventDateRange(event.EventDate, event.EndDate)
+	}
+
+	timezone := event.Timezone
+	if timezone == "" {
+		timezone = userTimezone
+	}
+	now := time.Now().In(homeDateLocation(timezone))
+	switch date {
+	case now.Format(time.DateOnly):
+		return "Today, " + event.EventDate.Format("Jan 2")
+	case now.AddDate(0, 0, 1).Format(time.DateOnly):
+		return "Tomorrow, " + event.EventDate.Format("Jan 2")
+	default:
+		return eventDateRange(event.EventDate, event.EndDate)
+	}
+}
+
+func homeTaskOverdue(item models.ToDoItem, userTimezone, bandTimezone string) bool {
+	if item.DueDate == nil {
+		return false
+	}
+
+	timezone := userTimezone
+	if item.BandID != "" {
+		timezone = bandTimezone
+	}
+	if item.DueTimezone != nil && *item.DueTimezone != "" {
+		timezone = *item.DueTimezone
+	}
+	location := homeDateLocation(timezone)
+	year, month, day := item.DueDate.Date()
+	deadline := time.Date(year, month, day+1, 0, 0, 0, 0, location)
+	if item.DueTime != nil {
+		hour, minute, second := item.DueTime.Clock()
+		deadline = time.Date(year, month, day, hour, minute, second, item.DueTime.Nanosecond(), location)
+	}
+	return !time.Now().Before(deadline)
+}
+
+func homeDateLocation(timezone string) *time.Location {
+	location, err := time.LoadLocation(timezone)
+	if err != nil {
+		return time.UTC
+	}
+	return location
 }
 
 func Parse() *template.Template {

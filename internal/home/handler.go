@@ -3,10 +3,13 @@ package home
 import (
 	"bandplan/internal/auth"
 	requestlog "bandplan/internal/logging"
+	"bandplan/internal/models"
 	"html/template"
 	"log"
 	"log/slog"
 	"net/http"
+
+	"github.com/gorilla/csrf"
 )
 
 type Handler struct {
@@ -34,7 +37,15 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 	user := authCtx.User
 	band := authCtx.CurrentBand
 
-	data, err := h.service.Page(r.Context(), user, band)
+	templateName := "index.html"
+	var data models.HomePageData
+	if r.Header.Get("HX-Request") == "true" && r.URL.Query().Get("section") == "tasks" {
+		templateName = "home-tasks"
+		data.User, data.Band = user, band
+		data.ToDoItems, err = h.service.nextTasks(r.Context(), user, band)
+	} else {
+		data, err = h.service.Page(r.Context(), user, band)
+	}
 	if err != nil {
 		slog.Error(
 			"unable to get homepage data",
@@ -46,7 +57,8 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = h.tmpl.ExecuteTemplate(w, "index.html", data)
+	data.CSRFToken = csrf.Token(r)
+	err = h.tmpl.ExecuteTemplate(w, templateName, data)
 	if err != nil {
 		log.Println("   template err:", err)
 		return
