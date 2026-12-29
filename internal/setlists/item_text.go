@@ -2,6 +2,7 @@ package setlists
 
 import (
 	"bandplan/internal/auth"
+	"bandplan/internal/models"
 	"database/sql"
 	"errors"
 	"log/slog"
@@ -115,10 +116,12 @@ func (h *Handler) editItemText(w http.ResponseWriter, r *http.Request, isBreak b
 
 	data := struct {
 		Title, Label, Value, BackURL, Action, IDKey, ID, Field, SetlistID, CSRFToken string
+		User                                                                         models.User
 	}{
 		Title: title, Label: label, Value: value, BackURL: backURL,
 		Action: r.URL.Path, IDKey: idKey, ID: id, Field: field,
 		SetlistID: setlistID, CSRFToken: csrf.Token(r),
+		User: authCtx.User,
 	}
 	if err := h.tmpl.ExecuteTemplate(w, "setlist-item-text-edit.html", data); err != nil {
 		slog.Error(

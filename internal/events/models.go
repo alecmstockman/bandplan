@@ -53,6 +53,7 @@ type EventEditPageData struct {
 }
 
 type EventNotesPageData struct {
+	UserID    string
 	CSRFToken string
 	CanEdit   bool
 	Editing   bool

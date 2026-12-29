@@ -1,5 +1,9 @@
 {{ define "schedule_assets" }}
-  {{ template "head_common" }}
+  {{ template "head_common" . }}
+  {{ template "schedule_page_assets" }}
+{{ end }}
+
+{{ define "schedule_page_assets" }}
   {{ template "setlist_options_assets" }}
   <link rel="stylesheet" href="/static/css/components/dialog.css">
   <link rel="stylesheet" href="/static/css/components/schedule-controls.css">

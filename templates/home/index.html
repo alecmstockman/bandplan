@@ -2,8 +2,7 @@
 <html>
 
   <head>
-    {{ template "posthog_user_info" . }}
-    {{ template "head_common" . }}
+    {{ template "head_authenticated" .User }}
     <link rel="stylesheet" href="/static/css/pages/home/home.css">
   </head>
 

@@ -86,6 +86,7 @@ func (h *Handler) handlerEventNotes(w http.ResponseWriter, r *http.Request, edit
 	}
 
 	data := EventNotesPageData{
+		UserID:    authCtx.User.UserID,
 		CSRFToken: csrf.Token(r),
 		CanEdit:   authCtx.User.Permissions.EditEvents,
 		Editing:   editing,

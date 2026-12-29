@@ -2,7 +2,7 @@
 <html lang="en">
 
   <head>
-    {{ template "schedule_assets" }}
+    {{ template "schedule_assets" .User.UserID }}
     <link rel="stylesheet" href="/static/css/pages/calendar/calendar.css">
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.21/index.global.min.js" defer></script>
   </head>
