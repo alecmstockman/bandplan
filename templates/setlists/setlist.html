@@ -16,7 +16,7 @@
   </head>
 
   <body>
-    <div class="content-box">
+    <div class="content-box individual-setlist">
 
     <section class="setlist-header">
 
@@ -49,95 +49,51 @@
       </button>
     </section>
 
-    <section class="setlist-content-header">
-      <div class="setlist-content-header-background">
-        <div
-          class="setlist-content-header-section"
-          id="setlist-content-header-section-count">
-          <button
-            class="setlist-content-header-box bp-button"
-            hx-get="/setlist/songs?setlist-id={{ .Setlist.SetlistID }}"
-            hx-target=".setlist-content-box"
-            hx-swap="innerHTML">
-            <div class="setlist-content-header-left">
-              <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-audio-lines-icon lucide-audio-lines"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>
-            </div>
-            <div class="setlist-content-header-right">
-              <p class="setlist-content-header-top">{{ setlistLength .Setlist.Items }}</p>
-              <p class="setlist-content-header-bottom">Items</p>
-            </div>
-          </button>
-        </div>
+    <div class="setlist-scroll">
+      <div class="setlist-toolbar">
+        <section class="setlist-content-header-background">
+          {{ template "setlist_summary_items" (dict "Setlist" .Setlist "SwapOOB" false) }}
+          <div class="setlist-content-header-divider" aria-hidden="true"></div>
+          {{ template "setlist_summary_total" (dict "Setlist" .Setlist "SwapOOB" false) }}
+          <div class="setlist-content-header-divider" aria-hidden="true"></div>
+          <div class="setlist-content-header-section">
+            <a
+              class="setlist-content-header-time bp-button"
+              href="/setlist/info?setlist-id={{ .Setlist.SetlistID }}">
+              <div class="setlist-content-header-left">
+                {{ template "svg_info" . }}
+              </div>
+              <p class="setlist-content-header-notes">Info</p>
+            </a>
+          </div>
+        </section>
 
-        <div class="setlist-content-header-divider"></div>
-
-        <div
-          class="setlist-content-header-section"
-          id="setlist-content-header-section-time">
+        <section class="setlist-content-header-two">
           <button
-            class="setlist-content-header-time bp-button"
-            hx-get="/setlist/songs?setlist-id={{ .Setlist.SetlistID }}"
-            hx-target=".setlist-content-box"
-            hx-swap="innerHTML"
+            class="setlist-header-button"
+            id="setlist-button-share"
             type="button">
-            <div class="setlist-content-header-left-time">
-              <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-timer-icon lucide-timer"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg>
-            </div>
-            <div class="setlist-content-header-right-time">
-              <p class="setlist-content-header-top">{{ setlistItemsToTime .Setlist.Items }}</p>
-              <p class="setlist-content-header-bottom">Total</p>
-            </div>
+            {{ template "svg_share" . }}
+            Share
           </button>
-        </div>
 
-        <div class="setlist-content-header-divider"></div>
+          <button
+            class="setlist-header-button"
+            id="setlist-button-add"
+            {{ if not .User.Permissions.EditSetlists }}disabled{{ end }}
+            type="button">
+            {{ template "svg_setlists_add" . }}
+            Add
+          </button>
 
-        <div class="setlist-content-header-section">
-          <a
-            class="setlist-content-header-time bp-button"
-            href="/setlist/info?setlist-id={{ .Setlist.SetlistID }}">
-            <div class="setlist-content-header-left">
-              <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-notepad-text-icon lucide-notepad-text"><path d="M8 2v4"/><path d="M12 2v4"/><path d="M16 2v4"/><rect width="16" height="18" x="4" y="4" rx="2"/><path d="M8 10h6"/><path d="M8 14h8"/><path d="M8 18h5"/></svg>
-            </div>
-            <p class="setlist-content-header-notes">Info</p>
-          </a>
-        </div>
+          {{ template "setlist_reorder_button" (dict "User" .User "Setlist" .Setlist "SwapOOB" false) }}
+        </section>
       </div>
-    </section>
 
-    <section class="setlist-content-header-two">
-      <button
-        class="setlist-header-button"
-        id="setlist-button-share"
-        type="button">
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-share-icon lucide-share"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></svg>
-        Share
-      </button>
-
-      <button
-        class="setlist-header-button-add"
-        id="setlist-button-add"
-        {{ if not .User.Permissions.EditSetlists }}disabled{{ end }}
-        type="button">
-        <div class="setlist-button-icon">
-          <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus-icon lucide-plus"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-        </div>
-        Add
-      </button>
-
-      <button
-        class="setlist-header-button-reorder"
-        id="setlist-button-reorder"
-        {{ if not .User.Permissions.EditSetlists }}disabled{{ end }}
-        type="button"
-        hx-get="/setlist/reorder?setlist-id={{ .Setlist.SetlistID }}"
-        hx-target=".setlist-content-box"
-        hx-swap="innerHTML">
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-down-up-icon lucide-arrow-down-up"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="m21 8-4-4-4 4"/><path d="M17 4v16"/></svg>
-        Order
-      </button>
-
-    </section>
+      <div class="setlist-content-box">
+        {{ template "setlist_items" . }}
+      </div>
+    </div>
 
     <form id="setlist-popup-menu-add"
       class="setlist-popup-menu-add ">
@@ -180,10 +136,6 @@
         Create Break
       </a>
     </form>
-
-    <div class="setlist-content-box">
-      {{ template "setlist_items" . }}
-    </div>
 
     <div
       id="setlist-backdrop"
@@ -638,7 +590,7 @@
           }
         }
 
-        interact(".setlist-reorder-song-card, .setlist-reorder-transition-card, .setlist-reorder-break-card")
+        interact(".setlist-reorder-item")
         .draggable({
           allowFrom: ".setlist-reorder-handle",
 
@@ -670,7 +622,7 @@
           }
         });
 
-        interact(".setlist-reorder-song-card, .setlist-reorder-transition-card, .setlist-reorder-break-card")
+        interact(".setlist-reorder-item")
         .dropzone({
           overlap: 0.4,
 
@@ -751,5 +703,6 @@
       });
     </script>
 
+    </div>
   </body>
 </html>

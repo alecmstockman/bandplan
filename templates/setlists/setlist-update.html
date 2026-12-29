@@ -1,10 +1,11 @@
 
 
 {{ define "setlist-update" }}
+  <div class="setlist-rows">
   {{ range $index, $song := .Setlist.Items }}
 
     {{ if eq .ItemType "song" }}
-      <div class="setlist-song-card">
+      <div class="setlist-row">
         <a 
           class="setlist-song-card-main"
           href="/song?song-id={{ .Song.SongID }}&from=setlist&setlist-id={{ .SetlistID }}">
@@ -24,16 +25,8 @@
           </div>
 
           <div class="setlist-card-center">
-            <div class="setlist-card-top-row">
-              <p class="setlist-title">{{ .Song.Title }}</p>
-            </div>
-
-            <div class="setlist-card-info">
-              <div class="setlist-tempo">{{ .Song.LiveBPM }} BPM</div>
-              <p class="setlist-bottom-divider">●</p>
-              <div class="setlist-key">Key: {{ convertBlankField .Song.LiveKey }}</div>
-            </div>
-
+            <p class="setlist-title">{{ .Song.Title }}</p>
+            {{ template "setlist_card_metadata" (dict "BPM" .Song.LiveBPM "Key" .Song.LiveKey) }}
           </div>
 
           {{ template "setlist_card_length" (dict
@@ -50,7 +43,7 @@
               aria-haspopup="dialog"
               aria-expanded="false"
               aria-label="setlist options">
-              <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ellipsis-vertical-icon lucide-ellipsis-vertical"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+               {{ template "svg_options" . }}
             </button>
 
             <dialog class="options-dialog setlist-card-dialog" aria-label="Setlist item options">
@@ -181,19 +174,20 @@
 
     {{ else if eq .ItemType "transition"}}
 
-      <div class="setlist-transition-card">
+      <div class="setlist-row">
         <a 
           class="setlist-song-card-main"
           href="/transition?transition-id={{ .Transition.TransitionID }}&from=setlist&setlist-id={{ .SetlistID }}">
 
           <div class="setlist-card-position">{{ .Position }}</div>
           
-          <div class="setlist-artwork setlist-transition-logo">
+          <div class="setlist-transition-logo">
             <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left-right-icon lucide-arrow-left-right"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>
           </div>
 
-          <div class="setlist-transition-card-center">
+          <div class="setlist-card-center">
             <p class="setlist-title">{{ .Transition.Title }}</p>
+            {{ template "setlist_card_metadata" (dict "BPM" .Transition.BPM "Key" .Transition.Key) }}
           </div>
 
           {{ template "setlist_card_length" (dict
@@ -209,7 +203,7 @@
               aria-haspopup="dialog"
               aria-expanded="false"
               aria-label="setlist options">
-              <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ellipsis-vertical-icon lucide-ellipsis-vertical"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+               {{ template "svg_options" . }}
             </button>
 
             <dialog class="options-dialog setlist-card-dialog" aria-label="Setlist item options">
@@ -344,18 +338,18 @@
 
     {{ else if eq .ItemType "break" }}
 
-      <div class="setlist-transition-card">
+      <div class="setlist-row">
         <a 
           class="setlist-song-card-main"
           href="/break?break-id={{ .Break.BreakID }}&from=setlist&setlist-id={{ .SetlistID }}">
 
-          <div class="setlist-card-position">{{ .Position }}</div>
+          <div class="setlist-card-position">-</div>
           
           <div class="setlist-break-logo">
             <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-pause-icon lucide-circle-pause"><circle cx="12" cy="12" r="10"/><line x1="10" x2="10" y1="15" y2="9"/><line x1="14" x2="14" y1="15" y2="9"/></svg>
           </div>
 
-          <div class="setlist-transition-card-center">
+          <div class="setlist-card-center">
             <p class="setlist-title">{{ .Break.Title }}</p>
           </div>
 
@@ -372,7 +366,7 @@
             aria-haspopup="dialog"
             aria-expanded="false"
             aria-label="setlist options">
-            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ellipsis-vertical-icon lucide-ellipsis-vertical"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+             {{ template "svg_options" . }}
           </button>
 
           <dialog class="options-dialog setlist-card-dialog" aria-label="Setlist item options">
@@ -505,35 +499,9 @@
     
     {{ end }}
   {{ end }}
+  </div>
 
-  <div id="setlist-backdrop" class="setlist-backdrop"></div>
-
-  <button 
-    class="setlist-header-button-reorder"
-    id="setlist-button-reorder"
-    type="button"
-    hx-get="/setlist/reorder?setlist-id={{ .Setlist.SetlistID }}"
-    hx-target=".setlist-content-box"
-    hx-swap="innerHTML"
-    hx-swap-oob="true">
-    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save-icon lucide-save"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>
-    Order
-  </button>
-
-  <!-- <div 
-    class="setlist-header-button"
-    id="setlist-reorder-button"
-    hx-swap-oob="true">
-    <button 
-      type="button"
-      class="setlist-button-reorder"
-      hx-get="/setlist/reorder?setlist-id={{ .Setlist.SetlistID }}"
-      hx-target=".setlist-content-box"
-      hx-swap="innerHTML">
-      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-down-up-icon lucide-arrow-down-up"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="m21 8-4-4-4 4"/><path d="M17 4v16"/></svg>
-      Order
-    </button>
-  </div> -->
+  {{ template "setlist_reorder_button" (dict "User" .User "Setlist" .Setlist "SwapOOB" true) }}
 
 
 {{ end }}

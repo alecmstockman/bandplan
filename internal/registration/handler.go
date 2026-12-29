@@ -798,7 +798,7 @@ func (h *Handler) EmailPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) CreateAccessCode(w http.ResponseWriter, r *http.Request) {
-
+	w.Header().Set("Cache-Control", "no-store")
 	authCtx, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
@@ -818,10 +818,10 @@ func (h *Handler) CreateAccessCode(w http.ResponseWriter, r *http.Request) {
 	user := authCtx.User
 	band := authCtx.CurrentBand
 
-	html, err := h.service.RegistrationCreateAccessCode(r.Context(), user, band)
+	code, err := h.service.RegistrationCreateAccessCode(r.Context(), user, band)
 	if err != nil {
 		slog.Error(
-			"unable to load register-page1-access-code.html",
+			"unable to create band access code",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"path", r.URL.Path,
 			"error", err,
@@ -834,6 +834,15 @@ func (h *Handler) CreateAccessCode(w http.ResponseWriter, r *http.Request) {
 		"band_id": band.BandID,
 	})
 
-	w.Write([]byte(html))
-	return
+	var response bytes.Buffer
+	if err := h.tmpl.ExecuteTemplate(&response, "band_members_invite_actions", code); err != nil {
+		slog.Error("unable to render band invitation actions",
+			"request_id", requestlog.GetRequestID(r.Context()),
+		)
+		http.Error(w, "Unable to load access code", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Write(response.Bytes())
 }

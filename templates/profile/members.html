@@ -1,111 +1,117 @@
 <!DOCTYPE html>
 <html lang="en">
 
-  {{ template "profile_head" }}
+  <head>
+    {{ template "head_assets" }}
+    {{ template "setlist_options_assets" }}
+    <link rel="stylesheet" href="/static/css/pages/profile/profile.css">
+    <link rel="stylesheet" href="/static/css/pages/profile/members.css">
+    <script src="/static/js/band-members.js" defer></script>
+  </head>
 
   <body>
     <div class="content-box">
-
       {{ template "bandplan_header" . }}
       {{ template "profile_page_header" .PageHeader }}
-  
-      <div class="profile-lower-content-box">
-        <div id="admin-members-card"
-          class="admin-info-card">
 
+      <main class="profile-lower-content-box band-members">
+        <ul id="band-members-list" class="band-members-card band-members-list" aria-label="Band members" role="list">
           {{ range .Users }}
-            <a 
-            class="admin-info-row"
-            href="/profile/user?user-id={{ .UserID }}">
-            <div class="admin-info-row-pic">
+            <li class="band-members-row">
+              <a class="band-members-profile" href="/profile/user?user-id={{ .UserID }}">
                 {{ if .ProfileImagePath }}
-                <img
-                    class="admin-member-pic"
-                    src="{{ smallImagePath .ProfileImagePath }}"
-                    alt="">
+                  <img class="band-members-avatar" src="{{ smallImagePath .ProfileImagePath }}" alt="">
                 {{ else }}
-                {{ template "svg_user_default_image" "admin-member-pic" }}
+                  <span aria-hidden="true">{{ template "svg_user_default_image" "band-members-avatar" }}</span>
                 {{ end }}
-            </div>
-
-            <div class="admin-info-row-content">
-                <span class="admin-row-top">{{.Name}}</span>
-                <span class="admin-row-bottom">{{ .Email }}</span>
-
-            </div>
-
-            <div class="admin-info-row-role">
-                {{ isAdminToRole .IsAdmin }}
-            </div>
-            </a>
-            {{ if and (ne .UserID $.User.UserID) (or (not .IsAdmin) $.User.IsAdmin) }}
-              <form action="/band/member/remove" method="post">
-                <input type="hidden" name="gorilla.csrf.Token" value="{{ $.CSRFToken }}">
-                <input type="hidden" name="member-id" value="{{ .UserID }}">
-                <button class="setlist-popup-item danger" type="submit"
-                  onclick="return confirm('Remove this user from the band? They will also lose access to its chats.')">Remove Member</button>
-              </form>
-            {{ end }}
+                <span class="band-members-details">
+                  <span class="band-members-name-role">
+                    <span class="band-members-name">{{ .Name }}</span>
+                    <span class="band-members-role">{{ isAdminToRole .IsAdmin }}</span>
+                  </span>
+                  <span class="band-members-email">{{ .Email }}</span>
+                </span>
+              </a>
+              {{ if and $.User.Permissions.ManageMembers (ne .UserID $.User.UserID) (or (not .IsAdmin) $.User.IsAdmin) }}
+                <button
+                  class="band-members-options"
+                  type="button"
+                  aria-label="Options for {{ .Name }}"
+                  aria-haspopup="dialog"
+                  aria-expanded="false"
+                  aria-controls="band-member-options-{{ .UserID }}"
+                  data-band-member-options>
+                  {{ template "svg_options" }}
+                </button>
+                <dialog id="band-member-options-{{ .UserID }}" class="options-dialog band-members-dialog" aria-label="Options for {{ .Name }}">
+                  <form
+                    action="/band/member/remove"
+                    method="post"
+                    hx-post="/band/member/remove"
+                    hx-target="#band-members-list"
+                    hx-select="#band-members-list"
+                    hx-swap="outerHTML"
+                    hx-disabled-elt="find button"
+                    hx-confirm="Remove {{ .Name }} from the band? They will also lose access to its chats."
+                    data-band-member-remove>
+                    <input type="hidden" name="gorilla.csrf.Token" value="{{ $.CSRFToken }}">
+                    <input type="hidden" name="member-id" value="{{ .UserID }}">
+                    <button class="profile-page-options-item danger" type="submit">
+                      {{ template "svg_trash" }}
+                      Remove Member
+                    </button>
+                    <p class="band-members-status" role="status" data-band-members-status></p>
+                  </form>
+                </dialog>
+              {{ end }}
+            </li>
           {{ end }}
+        </ul>
 
-        </div>
-
-        <article id="admin-access-code-card"
-          class="admin-gen-access-code">
-
-          <div class="admin-gen-access-header">
-            <div class="admin-gen-access-header-row">
-              <div class="admin-gen-access-img">
-                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-key-icon lucide-key"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg>
-              </div>
-              
-              <div class="admin-gen-access-text">
-                <div
-                  class="admin-gen-access-header-row-top">Access Code
-                </div>
-                <p class="admin-gen-access-header-row-bottom">
-                  Send this code to new members to join the band
-                </p>
-              </div>
-            </div>
-          </div>
-          
-          <div class="admin-access-code-box">
-            <span class="admin-access-code"></span>
-            <button
-              type="button"
-              class="admin-display-field-copy"
-              onclick="copyToClipboard('', this)">
-              <span class="copy-icon">
-                  {{ template "svg_copy" . }}
-              </span>
-
-              <span class="check-icon">
-                  {{ template "svg_checkmark" . }}
-              </span>
-            </button>
-          </div>
-
-          <div class="admin-gen-access-header-row-bottom">One use. Good for 24 hours</div>
-
-          <a 
-            class="admin-gen-access-code-button"
-            hx-target=".admin-access-code-box"
-            hx-post="/admin/access-code"
-            hx-swap="outerHTML"> 
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-refresh-ccw-icon lucide-refresh-ccw"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-            Generate Access Code
-          </a>
-
-        </article>
-
-      </div>
+        {{ if .User.Permissions.ManageMembers }}
+          <section class="band-members-card band-members-invite" aria-labelledby="band-members-invite-title" hx-history="false">
+            <h2 id="band-members-invite-title">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-key" aria-hidden="true"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg>
+              Invite a member
+            </h2>
+            <p class="band-members-invite-description">Share a single-use code to join {{ .Band.Name }}. It expires in 24 hours.</p>
+            {{ template "band_members_invite_actions" "" }}
+            <p class="band-members-status" role="status" data-band-members-status></p>
+          </section>
+        {{ end }}
+      </main>
     </div>
 
-    {{ template "left_sidebar_menu" .}}
+    {{ template "left_sidebar_menu" . }}
     {{ template "right-sidebar" . }}
     {{ template "backdrop" . }}
     {{ template "sidebar_scripts" . }}
-
   </body>
 </html>
+
+{{ define "band_members_invite_actions" }}
+  <div id="band-members-invite-actions" class="band-members-invite-actions">
+    {{ if . }}
+      <div class="band-members-code-box">
+        <code class="band-members-code" data-band-members-code>{{ . }}</code>
+        <button class="band-members-copy" type="button" data-band-members-copy>
+          <span aria-hidden="true">{{ template "svg_copy" }}</span>
+          <span aria-live="polite" data-band-members-copy-label>Copy</span>
+        </button>
+      </div>
+    {{ end }}
+    <button
+      id="band-members-generate"
+      class="band-members-generate{{ if . }} band-members-regenerate{{ end }}"
+      type="button"
+      hx-post="/admin/access-code"
+      hx-target="#band-members-invite-actions"
+      hx-swap="outerHTML"
+      hx-disabled-elt="this"
+      hx-sync="this:drop"
+      data-band-members-generate>
+      <span class="band-members-generate-label">{{ if . }}Generate New Code{{ else }}Generate Access Code{{ end }}</span>
+      <span class="band-members-generating-label">Generating…</span>
+    </button>
+  </div>
+{{ end }}
