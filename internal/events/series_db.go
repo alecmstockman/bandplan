@@ -37,28 +37,42 @@ func (s Store) updateEventSeries(
 		return models.Event{}, fmt.Errorf("EventsTableUpdateEventSeries - begin: %w", err)
 	}
 	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, original.SeriesID); err != nil {
-		return models.Event{}, err
-	}
+	seriesID := original.SeriesID
+	var rows *sql.Rows
+	if seriesID == "" {
+		// Lock the standalone event as occurrence zero. A concurrent conversion
+		// changes recurrence, so a second save cannot start another series.
+		seriesID = target.SeriesID
+		rows, err = tx.QueryContext(ctx, `
+			SELECT event_id, slug, event_date, $3::text, created_at, created_by, COALESCE(todo_list_id, '')
+			FROM events
+			WHERE band_id = $1 AND event_id = $2 AND recurrence = $4
+			FOR UPDATE
+		`, original.BandID, original.EventID, target.RecurrenceID, models.EventRecurrenceNone)
+	} else {
+		if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, original.SeriesID); err != nil {
+			return models.Event{}, err
+		}
 
-	rows, err := tx.QueryContext(ctx, `
-		SELECT
-			e.event_id,
-			e.slug,
-			e.event_date,
-			er.recurrence_id,
-			e.created_at,
-			e.created_by,
-			COALESCE(e.todo_list_id, '')
-		FROM events e
-		JOIN event_recurrence er
-			ON er.event_id = e.event_id
-			AND er.band_id = e.band_id
-		WHERE e.band_id = $1
-			AND er.series_id = $2
-		ORDER BY e.event_date, e.event_id
-		FOR UPDATE OF e, er
-	`, original.BandID, original.SeriesID)
+		rows, err = tx.QueryContext(ctx, `
+			SELECT
+				e.event_id,
+				e.slug,
+				e.event_date,
+				er.recurrence_id,
+				e.created_at,
+				e.created_by,
+				COALESCE(e.todo_list_id, '')
+			FROM events e
+			JOIN event_recurrence er
+				ON er.event_id = e.event_id
+				AND er.band_id = e.band_id
+			WHERE e.band_id = $1
+				AND er.series_id = $2
+			ORDER BY e.event_date, e.event_id
+			FOR UPDATE OF e, er
+		`, original.BandID, original.SeriesID)
+	}
 	if err != nil {
 		return models.Event{}, fmt.Errorf("EventsTableUpdateEventSeries - load series: %w", err)
 	}
@@ -99,7 +113,6 @@ func (s Store) updateEventSeries(
 
 	affected := series
 	desiredTargetIndex := targetIndex
-	seriesID := original.SeriesID
 	if scope == models.EventRecurrenceUpdateFuture {
 		affected = series[targetIndex:]
 		desiredTargetIndex = 0

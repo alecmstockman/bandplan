@@ -1063,6 +1063,9 @@ func (s *Service) UpdateEvent(ctx context.Context, event UpdateEventInput, exist
 	recurrenceUpdate := event.RecurrenceUpdate
 	if existingEvent.SeriesID == "" {
 		recurrenceUpdate = models.EventRecurrenceUpdateThis
+		if validatedRecurrence != models.EventRecurrenceNone {
+			recurrenceUpdate = models.EventRecurrenceUpdateAll
+		}
 	} else {
 		switch recurrenceUpdate {
 		case models.EventRecurrenceUpdateThis,
