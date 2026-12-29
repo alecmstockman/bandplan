@@ -270,6 +270,14 @@ var funcMap = template.FuncMap{
 		}
 		return field
 	},
+	"songDetailValue": func(value string) string {
+		switch strings.TrimSpace(value) {
+		case "", "-", "–", "—":
+			return ""
+		default:
+			return value
+		}
+	},
 	"setlistItemsToTime": func(items []models.SetlistItem) string {
 		total := 0
 

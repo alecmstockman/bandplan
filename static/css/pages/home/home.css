@@ -8,7 +8,7 @@
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: 24px;
+    gap: 22px;
 
     min-height: 0;
     padding: 8px 16px 16px;
@@ -67,13 +67,17 @@
 }
 
 .home-event-card {
+    --home-event-card-max-height: 164px;
+    --home-event-card-padding: 12px;
+
     display: grid;
     grid-template-columns: clamp(80px, 24vw, 96px) minmax(0, 1fr) 20px;
     align-items: center;
     gap: 12px;
 
+    max-height: var(--home-event-card-max-height);
     margin-top: 4px;
-    padding: 12px;
+    padding: var(--home-event-card-padding);
     border-radius: 10px;
     background: var(--bg-card);
 }
@@ -88,14 +92,16 @@
 .home-event-image {
     display: block;
     width: 100%;
-    aspect-ratio: 1;
-    object-fit: cover;
+    height: auto;
+    max-height: calc(var(--home-event-card-max-height) - 2 * var(--home-event-card-padding));
+    object-fit: contain;
     border-radius: 8px;
 }
 
 .home-event-image-placeholder {
     display: grid;
     place-items: center;
+    aspect-ratio: 1;
     background: var(--bg-input);
     color: var(--text-muted);
 }
@@ -126,6 +132,13 @@
     color: var(--text-secondary);
     font-size: 14px;
     line-height: 1.35;
+}
+
+.home-event-details p > span:last-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .home-event-details p svg {

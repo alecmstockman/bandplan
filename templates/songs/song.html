@@ -16,19 +16,18 @@
           {{ template "svg_back" . }}
         </a>
 
-        <div id="event-page-header-spacer"></div>
+        <div id="page-primary-header-spacer"></div>
 
         <h1>Song</h1>
 
         <div id="page-primary-header-right">
           {{ if .User.Permissions.EditSongs }}
-          <a 
-            class="page-header-button bp-button"
-            class="bp-button"
-            href="/song/edit?song-id={{ .Song.SongID }}"
-            aria-label="Edit song">
-            {{ template "svg_edit" . }}
-          </a>
+            <a
+              class="page-header-button bp-button"
+              href="/song/edit?song-id={{ .Song.SongID }}"
+              aria-label="Edit song">
+              {{ template "svg_edit" . }}
+            </a>
           {{ end }}
           <button
             id="page-primary-header-options"
@@ -42,112 +41,89 @@
         </div>
       </header>
 
-      <div class="song-info-display">
-
-        <div class="song-art-display-card">
-
-          <div class="song-art-display-area">
-            {{ if or .Song.ArtworkPath .Band.ProfileImagePath }}
+      <main class="song-detail">
+        <div class="song-detail-overview">
+          {{ if or .Song.ArtworkPath .Band.ProfileImagePath }}
             <button
               id="open-song-artwork"
-              class="artwork-trigger"
+              class="artwork-trigger song-detail-artwork"
               data-artwork-dialog-trigger
               type="button"
               aria-haspopup="dialog"
               aria-controls="song-artwork-dialog"
               aria-label="View artwork for {{ .Song.Title }}">
-            {{ if .Song.ArtworkPath }}
-              <img
-                class="song-art-display"
-                src="{{ songArtworkURL .Song.ArtworkPath "medium" }}"
-                alt="song artwork">
-            {{ else if .Band.ProfileImagePath }}
-              <img
-                class="song-art-display"
-                src="{{ mediumImagePath .Band.ProfileImagePath }}"
-                alt="Profile image for {{ .Band.Name }}">
-            {{ end }}
+              {{ if .Song.ArtworkPath }}
+                <img
+                  src="{{ songArtworkURL .Song.ArtworkPath "medium" }}"
+                  alt="song artwork">
+              {{ else }}
+                <img
+                  src="{{ mediumImagePath .Band.ProfileImagePath }}"
+                  alt="Profile image for {{ .Band.Name }}">
+              {{ end }}
             </button>
-            {{ end }}
-          </div>
+          {{ end }}
 
-          <div class="song-title-display-area">
-            
-            <span class="song-title-label">{{ .Song.Title }}</span>
-            <span class="song-band-label">{{ capitalizeBandName .Song.ArtistName }}</span>
-
-            {{ if .Song.AlbumTitle}}
-              <span class="song-album">
-                <span class="song-album-label">Album:</span>
-                <span class="song-album-field">{{ .Song.AlbumTitle }}</span>
-              </span>
+          <div class="song-detail-heading">
+            <h2>{{ .Song.Title }}</h2>
+            {{ if trimSpace .Song.ArtistName }}
+              <p class="song-detail-artist">{{ capitalizeBandName .Song.ArtistName }}</p>
             {{ end }}
-
-            {{ if not .Song.ReleaseDate.IsZero }}
-              <span class="song-release">
-                <span class="song-album-label">Release:</span>
-                <span class="song-album-field">{{ eventHeaderDate .Song.ReleaseDate }}</span>
-              </span>
+            {{ $hasAlbum := trimSpace .Song.AlbumTitle }}
+            {{ $hasRelease := not .Song.ReleaseDate.IsZero }}
+            {{ if or $hasAlbum $hasRelease }}
+              <p class="song-detail-release">
+                {{- if $hasAlbum }}<span class="song-detail-album">{{ .Song.AlbumTitle }}</span>{{ end -}}
+                {{- if $hasRelease -}}
+                  {{ if $hasAlbum }} <span class="song-detail-release-divider" aria-hidden="true">·</span>&nbsp;{{ end -}}
+                  {{ eventHeaderDate .Song.ReleaseDate }}
+                {{- end -}}
+              </p>
             {{ end }}
-            
           </div>
         </div>
 
-        <section id="song-stat-bar" class="song-display-info-card">
-
-          <div class="song-display-info-segment">
-            {{ if .Song.LiveBPM }}
-              <span class="song-display-info-segment-top">{{ .Song.LiveBPM }}</span>
-              <span class="song-display-info-segment-bottom">Live BPM</span>
-            {{ else }}
-              <span class="song-display-info-segment-top">{{ .Song.RecordingBPM }}</span>
-              <span class="song-display-info-segment-bottom">Rec. BPM</span>
-            {{ end}}
-          </div>
-
-          <div class="card-divider-vertical-top"></div>
-
-          <div class="song-display-info-segment">
-            {{ if .Song.LiveKey }}
-              <span class="song-display-info-segment-top">{{ .Song.LiveKey }}</span>
-              <span class="song-display-info-segment-bottom">Live Key</span>
-            {{ else }}
-              <span class="song-display-info-segment-top">{{ convertBlankField .Song.OriginalKey }}</span>
-              <span class="song-display-info-segment-bottom">Key</span>
+        {{ $recordingBPM := gt .Song.RecordingBPM 0 }}
+        {{ $liveBPM := gt .Song.LiveBPM 0 }}
+        {{ $originalKey := songDetailValue .Song.OriginalKey }}
+        {{ $liveKey := songDetailValue .Song.LiveKey }}
+        {{ $timeSignature := songDetailValue .Song.TimeSignature }}
+        {{ $hasDuration := gt .Song.LengthSeconds 0 }}
+        {{ if or $recordingBPM $liveBPM $originalKey $liveKey $timeSignature $hasDuration }}
+          <dl id="song-stat-bar" class="song-detail-card song-detail-stats" aria-label="Musical statistics">
+            {{ if $liveBPM }}
+              {{ template "song_detail_stat" (dict "Label" "Live BPM" "Value" .Song.LiveBPM) }}
+            {{ else if $recordingBPM }}
+              {{ template "song_detail_stat" (dict "Label" "Rec. BPM" "Value" .Song.RecordingBPM) }}
             {{ end }}
-          </div>
+            {{ if $liveKey }}
+              {{ template "song_detail_stat" (dict "Label" "Live Key" "Value" $liveKey) }}
+            {{ else if $originalKey }}
+              {{ template "song_detail_stat" (dict "Label" "Key" "Value" $originalKey) }}
+            {{ end }}
+            {{ if $timeSignature }}
+              {{ template "song_detail_stat" (dict "Label" "Time Sig." "Value" $timeSignature) }}
+            {{ end }}
+            {{ if $hasDuration }}
+              {{ template "song_detail_stat" (dict "Label" "Duration" "Value" (formatDuration .Song.LengthSeconds)) }}
+            {{ end }}
+          </dl>
+        {{ end }}
 
-          <div class="card-divider-vertical-top"></div>
-
-          <div class="song-display-info-segment">
-            <span class="song-display-info-segment-top">{{ convertBlankField .Song.TimeSignature }}</span>
-            <span class="song-display-info-segment-bottom">Time Sig.</span>
-          </div>
-
-          <div class="card-divider-vertical-top"></div>
-
-          <div class="song-display-info-segment">
-            <span class="song-display-info-segment-top">{{ formatDuration .Song.LengthSeconds }}</span>
-            <span class="song-display-info-segment-bottom">Duration</span>
-          </div>
-        </section>
-
-        <section id="song-action-row" class="song-display-action-row">
-          <div class="song-setlists-card-options">
-            <button 
-              class="song-display-action-button-setlists"
-              id="song-display-action-button-setlists" 
-              type="button"
-              aria-label="Setlist options">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-list-plus-icon lucide-list-plus"><path d="M16 5H3"/><path d="M11 12H3"/><path d="M16 19H3"/><path d="M18 9v6"/><path d="M21 12h-6"/></svg>
-              Setlists
-            </button>
-          </div>
+        <section id="song-action-row" class="song-detail-actions" aria-label="Song actions">
+          <button
+            class="song-detail-action song-detail-action-primary"
+            id="song-display-action-button-setlists"
+            type="button"
+            aria-label="Setlist options">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-list-plus-icon lucide-list-plus"><path d="M16 5H3"/><path d="M11 12H3"/><path d="M16 19H3"/><path d="M18 9v6"/><path d="M21 12h-6"/></svg>
+            Setlists
+          </button>
           
           {{ if .Song.ChartLink }}
             <a
               id="song-display-action-button-chart"
-              class="song-display-action-button bp-button"
+              class="song-detail-action"
               href="/song/chart?song-id={{ .Song.SongID }}">
               <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text preview-icon"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
               Chart
@@ -155,7 +131,7 @@
           {{ else }}
             <button
               id="song-display-action-button-chart"
-              class="song-display-action-button"
+              class="song-detail-action"
               type="button"
               aria-haspopup="dialog"
               aria-controls="chart-options-menu">
@@ -166,7 +142,7 @@
 
           <button
             id="open-song-share-dialog"
-            class="song-display-action-button bp-button"
+            class="song-detail-action"
             type="button"
             aria-haspopup="dialog"
             aria-controls="share-dialog">
@@ -175,306 +151,49 @@
           </button>
         </section>
 
-        <section id="song-performance" class="song-display-card-split">
-
-          <dl>
-            <div class="song-display-card-row">
-              <dt>Rec. BPM:</dt>
-              <dd>{{ .Song.RecordingBPM }}</dd>
-            </div>
-
-            <div class="song-display-card-row">
-              <dt>Live BPM:</dt>
-              <dd>{{ .Song.LiveBPM }}</dd>
-            </div>
-
-            <div class="song-display-card-row song-display-card-row--tuning">
-              <dt>Tuning:</dt>
-              <dd>{{ convertBlankField .Song.Tuning }}</dd>
-            </div>
-          </dl>
-
-          <div class="card-divider-vertical"></div>
-
-          <dl class="song-display-card-split-right">
-            <div class="song-display-card-details">
-              <dt>Orig. Key:</dt>
-              <dd>{{ convertBlankField .Song.OriginalKey }}</dd>
-            </div>
-
-            <div class="song-display-card-details">
-              <dt>Live Key:</dt>
-              <dd>{{ convertBlankField .Song.LiveKey }}</dd>
-            </div>
-
-            <div class="song-display-card-details">
-              <dt>Capo:</dt>
-              <dd>{{ convertBlankField .Song.Capo }}</dd>
-            </div>
-            
-          </dl>
-        </section>
-
-        <section id="song-metadata" class="song-display-card-split">
-
-          <dl>
-            <div class="song-display-card-details">
-              <dt>Status:</dt>
-              <dd>{{ .Song.Status }}</dd>
-            </div>
-
-            <div class="song-display-card-details">
-              <dt>Explicit:</dt>
-              <dd>{{ boolToYesNo .Song.Explicit }}</dd>
-            </div>
-          </dl>
-
-          <div class="card-divider-vertical"></div>
-
-          <dl>
-            <div class="song-display-card-details">
-              <dt>Genre:</dt>
-              <dd>{{ convertBlankField .Song.Genre }}</dd>
-            </div>
-
-            <div class="song-display-card-details">
-              <dt>Is Cover:</dt>
-              <dd>{{ boolToYesNo .Song.IsCover }}</dd>
-            </div>
-          </dl>
-
-        </section>
-
-        <section id="song-lyrics-card" class="song-display-card-full song-display-lyrics-card">
-          <div class="song-display-text-full">
-            <span class="song-display-label-full-title">Lyrics:</span>
-
-            <a 
-              class="song-display-label-full-view"
-              href="/song/lyrics?song-id={{ .Song.SongID }}"
-              hx-get="/song/lyrics?song-id={{ .Song.SongID }}"
-              hx-target=".content-box"
-              hx-select="#song-text-page"
-              hx-swap="outerHTML"
-              hx-push-url="true">
-              View
-            </a>
-
-            <button
-              type="button"
-              class="song-display-field-copy"
-              onclick="copyToClipboard('{{ .Song.Lyrics }}', this)">
-              <span class="copy-icon">{{ template "svg_copy" . }}</span>
-              <span class="check-icon">{{ template "svg_checkmark" . }}</span>
-            </button>
-
-          </div>
-
-          <div class="song-display-large-field">
-            <p class="song-display-lyrics">{{ trimSpace .Song.Lyrics }}</p>
-          </div>
-        </section>
-
-        <section id="song-description-card" class="song-display-card song-display-lyrics-card">
-          <div class="song-display-text-full">
-            <span class="song-display-label-full-title">Description:</span>
-
-            <a
-              class="song-display-label-full-view"
-              href="/song/description?song-id={{ .Song.SongID }}"
-              hx-get="/song/description?song-id={{ .Song.SongID }}"
-              hx-target=".content-box"
-              hx-select="#song-text-page"
-              hx-swap="outerHTML"
-              hx-push-url="true">
-              View
-            </a>
-
-            <button
-              type="button"
-              class="song-display-field-copy"
-              onclick="copyToClipboard('{{ .Song.Description }}', this)">
-              <span class="copy-icon">{{ template "svg_copy" . }}</span>
-              <span class="check-icon">{{ template "svg_checkmark" . }}</span>
-            </button>
-          </div>
-
-          <div class="song-display-large-field">
-            <p class="song-display-lyrics">{{ .Song.Description }}</p>
-          </div>
-        </section>
-
-        <section id="song-notes-card" class="song-display-card song-display-lyrics-card">
-          <div class="song-display-text-full">
-
-            <span class="song-display-label-full-title">Notes:</span>
-            <a
-              class="song-display-label-full-view"
-              href="/song/notes?song-id={{ .Song.SongID }}"
-              hx-get="/song/notes?song-id={{ .Song.SongID }}"
-              hx-target=".content-box"
-              hx-select="#song-text-page"
-              hx-swap="outerHTML"
-              hx-push-url="true">
-              View
-            </a>
-
-            <button
-              type="button"
-              class="song-display-field-copy"
-              onclick="copyToClipboard('{{ .Song.Notes }}', this)">
-              <span class="copy-icon">{{ template "svg_copy" . }}</span>
-              <span class="check-icon">{{ template "svg_checkmark" . }}</span>
-            </button>
-          </div>
-
-          <div class="song-display-large-field">
-            <p class="song-display-lyrics">{{ linkifyNotes .Song.Notes }}</p>
-          </div>
-
-        </section>
-
-        <section id="song-links-card" class="song-display-card-full">
-
-          <div class="song-display-card-row-link">
-            <span class="song-display-label">Spotify:</span>
-              <a 
-                class="song-display-field-link"
-                href="{{ .Song.SpotifyLink }}">
-                {{ .Song.SpotifyLink }}
-              </a>
-
-              <button
-                type="button"
-                class="song-display-field-copy"
-                onclick="copyToClipboard('{{ .Song.SpotifyLink }}', this)">
-                <span class="copy-icon">{{ template "svg_copy" . }}</span>
-                <span class="check-icon">{{ template "svg_checkmark" . }}</span>
-              </button>
-          </div>
-
-          <div class="song-display-card-row-link">
-            <span class="song-display-label">Apple:</span>
-            <a 
-              class="song-display-field-link"
-              href="{{ .Song.AppleMusicLink }}">
-              {{ .Song.AppleMusicLink }}
-            </a>
-            <button
-              type="button"
-              class="song-display-field-copy"
-              onclick="copyToClipboard('{{ .Song.AppleMusicLink }}', this)">
-              <span class="copy-icon">{{ template "svg_copy" . }}</span>
-              <span class="check-icon">{{ template "svg_checkmark" . }}</span>
-            </button>
-          </div>
-
-          <div class="song-display-card-row-link">
-            <span class="song-display-label">YouTube:</span>
-            <a 
-              class="song-display-field-link"
-              href="{{ .Song.YouTubeLink }}">
-              {{ .Song.YouTubeLink }}
-            </a>
-            <button
-              type="button"
-              class="song-display-field-copy"
-              onclick="copyToClipboard('{{ .Song.YouTubeLink }}', this)">
-              <span class="copy-icon">{{ template "svg_copy" . }}</span>
-              <span class="check-icon">{{ template "svg_checkmark" . }}</span>
-            </button>
-          </div>
-
-          {{ if .Song.AmazonMusicLink }}
-            <div class="song-display-card-row-link">
-              <span class="song-display-label">Amazon:</span>
-              <a 
-                class="song-display-field-link"
-                href="{{ .Song.AmazonMusicLink }}">
-                {{ .Song.AmazonMusicLink }}
-              </a>
-              <button
-                type="button"
-                class="song-display-field-copy"
-                onclick="copyToClipboard('{{ .Song.AmazonMusicLink }}', this)">
-                <span class="copy-icon">{{ template "svg_copy" . }}</span>
-                <span class="check-icon">{{ template "svg_checkmark" . }}</span>
-              </button>
-            </div>
+        <dl id="song-information" class="song-detail-card song-detail-information" aria-label="Song information">
+          {{ if $recordingBPM }}
+            {{ template "song_detail_info_row" (dict "Label" "Recording BPM" "Value" .Song.RecordingBPM) }}
           {{ end }}
-
-          {{ if .Song.PandoraLink }}
-            <div class="song-display-card-row-link">
-              <span class="song-display-label">Pandora:</span>
-              <a 
-                class="song-display-field-link"
-                href="{{ .Song.PandoraLink }}">
-                {{ .Song.PandoraLink }}
-              </a>
-              <button
-                type="button"
-                class="song-display-field-copy"
-                onclick="copyToClipboard('{{ .Song.PandoraLink }}', this)">
-                <span class="copy-icon">{{ template "svg_copy" . }}</span>
-                <span class="check-icon">{{ template "svg_checkmark" . }}</span>
-              </button>
-            </div>
+          {{ if $liveBPM }}
+            {{ template "song_detail_info_row" (dict "Label" "Live BPM" "Value" .Song.LiveBPM) }}
           {{ end }}
+          {{ template "song_detail_info_row" (dict "Label" "Original Key" "Value" $originalKey) }}
+          {{ template "song_detail_info_row" (dict "Label" "Live Key" "Value" $liveKey) }}
+          {{ template "song_detail_info_row" (dict "Label" "Tuning" "Value" (songDetailValue .Song.Tuning)) }}
+          {{ template "song_detail_info_row" (dict "Label" "Capo" "Value" (songDetailValue .Song.Capo)) }}
+          {{ template "song_detail_info_row" (dict "Label" "Genre" "Value" (songDetailValue .Song.Genre)) }}
+          {{ template "song_detail_info_row" (dict "Label" "Status" "Value" (songDetailValue .Song.Status)) }}
+          {{/* Both boolean fields always have values, including No. */}}
+          {{ template "song_detail_info_row" (dict "Label" "Explicit" "Value" (boolToYesNo .Song.Explicit)) }}
+          {{ template "song_detail_info_row" (dict "Label" "Cover" "Value" (boolToYesNo .Song.IsCover)) }}
+        </dl>
 
-          {{ if .Song.DeezerLink }}
-            <div class="song-display-card-row-link">
-              <span class="song-display-label">Deezer:</span>
-              <a 
-                class="song-display-field-link"
-                href="{{ .Song.DeezerLink }}">
-                {{ .Song.DeezerLink }}
-              </a>
-              <button
-                type="button"
-                class="song-display-field-copy"
-                onclick="copyToClipboard('{{ .Song.DeezerLink }}', this)">
-                <span class="copy-icon">{{ template "svg_copy" . }}</span>
-                <span class="check-icon">{{ template "svg_checkmark" . }}</span>
-              </button>
-            </div>
-          {{ end }}
+        {{ template "song_detail_text_card" (dict "SongID" .Song.SongID "Field" "lyrics" "Label" "Lyrics" "Value" .Song.Lyrics "Preview" (trimSpace .Song.Lyrics)) }}
+        {{ template "song_detail_text_card" (dict "SongID" .Song.SongID "Field" "description" "Label" "Description" "Value" .Song.Description "Preview" .Song.Description) }}
+        {{ template "song_detail_text_card" (dict "SongID" .Song.SongID "Field" "notes" "Label" "Notes" "Value" .Song.Notes "Preview" (linkifyNotes .Song.Notes)) }}
 
-          {{ if .Song.TidalLink }}
-            <div class="song-display-card-row-link">
-              <span class="song-display-label">Tidal:</span>
-              <a 
-                class="song-display-field-link"
-                href="{{ .Song.TidalLink }}">
-                {{ .Song.OtherLink }}
-              </a>
-              <button
-                type="button"
-                class="song-display-field-copy"
-                onclick="copyToClipboard('{{ .Song.TidalLink }}', this)">
-                <span class="copy-icon">{{ template "svg_copy" . }}</span>
-                <span class="check-icon">{{ template "svg_checkmark" . }}</span>
-              </button>
-            </div>
-          {{ end }}
-
-          <div class="song-display-card-row-link">
-            <span class="song-display-label">Other:</span>
-            <a
-              class="song-display-field-link"
-              href="{{ .Song.OtherLink }}">
-              {{ .Song.OtherLink }}
-            </a>
-            <button
-              type="button"
-              class="song-display-field-copy"
-              onclick="copyToClipboard('{{ .Song.OtherLink }}', this)">
-              <span class="copy-icon">{{ template "svg_copy" . }}</span>
-              <span class="check-icon">{{ template "svg_checkmark" . }}</span>
-            </button>
-          </div>
-        </section>
-
-      </div> 
+        {{ $spotify := songDetailValue .Song.SpotifyLink }}
+        {{ $apple := songDetailValue .Song.AppleMusicLink }}
+        {{ $youtube := songDetailValue .Song.YouTubeLink }}
+        {{ $amazon := songDetailValue .Song.AmazonMusicLink }}
+        {{ $pandora := songDetailValue .Song.PandoraLink }}
+        {{ $deezer := songDetailValue .Song.DeezerLink }}
+        {{ $tidal := songDetailValue .Song.TidalLink }}
+        {{ $other := songDetailValue .Song.OtherLink }}
+        {{ if or $spotify $apple $youtube $amazon $pandora $deezer $tidal $other }}
+          <dl id="song-links-card" class="song-detail-card song-detail-streaming" aria-label="Streaming links">
+            {{ template "song_detail_streaming_row" (dict "Label" "Spotify" "Value" $spotify) }}
+            {{ template "song_detail_streaming_row" (dict "Label" "Apple" "Value" $apple) }}
+            {{ template "song_detail_streaming_row" (dict "Label" "YouTube" "Value" $youtube) }}
+            {{ template "song_detail_streaming_row" (dict "Label" "Amazon" "Value" $amazon) }}
+            {{ template "song_detail_streaming_row" (dict "Label" "Pandora" "Value" $pandora) }}
+            {{ template "song_detail_streaming_row" (dict "Label" "Deezer" "Value" $deezer) }}
+            {{ template "song_detail_streaming_row" (dict "Label" "Tidal" "Value" $tidal) }}
+            {{ template "song_detail_streaming_row" (dict "Label" "Other" "Value" $other) }}
+          </dl>
+        {{ end }}
+      </main>
     </div>
 
     <div id="song-setlists-popup-menu"
@@ -685,56 +404,6 @@
     {{ template "backdrop" . }}
 
     <script>
-      (() => {
-        const title = document.querySelector(".song-title-label");
-        if (!title) return;
-
-        const originalFontSize = title.style.fontSize;
-        const range = document.createRange();
-        range.selectNodeContents(title);
-
-        function fitSongTitle() {
-          if (!title.isConnected || !title.getBoundingClientRect().width) return;
-
-          title.style.fontSize = originalFontSize;
-          let fontSize = parseFloat(getComputedStyle(title).fontSize);
-
-          function lineCount() {
-            return new Set(
-              Array.from(range.getClientRects(), (rect) => Math.round(rect.top))
-            ).size;
-          }
-
-          while (fontSize > 1 && lineCount() > 3) {
-            fontSize = Math.max(1, fontSize - 1);
-            title.style.fontSize = `${fontSize}px`;
-          }
-        }
-
-        let frame;
-        function scheduleFit() {
-          cancelAnimationFrame(frame);
-          frame = requestAnimationFrame(fitSongTitle);
-        }
-
-        let previousWidth;
-        const observer = new ResizeObserver(([entry]) => {
-          if (!title.isConnected) {
-            observer.disconnect();
-            return;
-          }
-          if (entry.contentRect.width === previousWidth) return;
-          previousWidth = entry.contentRect.width;
-          scheduleFit();
-        });
-        observer.observe(title.parentElement);
-
-        fitSongTitle();
-        document.fonts.ready.then(scheduleFit);
-      })();
-    </script>
-
-    <script>
       const songShareDialog = document.getElementById("share-dialog");
       const openSongShareDialog = document.getElementById("open-song-share-dialog");
       const pageLinkButton = document.getElementById("page-link");
@@ -787,7 +456,7 @@
 
     <script>
       const options = document.getElementById("song-options-menu")
-      const optionsButton = document.getElementById("open-song-options")
+      const optionsButton = document.getElementById("page-primary-header-options")
 
       if (options && optionsButton) {
 
@@ -859,7 +528,6 @@
     <script id="setlist-menu-script">
       const sideMenuBackdrop = document.getElementById("side-menu-backdrop");
       const setlistMenuButton = document.getElementById("song-display-action-button-setlists");
-      const chartMenuButton = document.getElementById("song-display-action-button-chart");
       const setlistMenu = document.getElementById("song-setlists-popup-menu");
 
       function openSetlistMenu() {
