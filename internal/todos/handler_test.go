@@ -20,9 +20,9 @@ func TestTodoItemAssignmentVisibility(t *testing.T) {
 			list = models.ToDoList{UserID: &owner}
 		}
 		members := []models.User{{UserID: owner, DisplayName: "Owner"}}
-		item := models.ToDoItemPage{IsPersonalList: personal, Members: members}
+		item := ToDoItemPage{IsPersonalList: personal, Members: members}
 		for name, data := range map[string]any{
-			"todo.html":        models.ToDoListPage{List: list, View: models.TodoViewAll, Members: members},
+			"todo.html":        ToDoListPage{List: list, View: TodoViewAll, Members: members},
 			"todo_item_edit":   item,
 			"todo_item_update": item,
 			"todo-item.html":   item,
@@ -46,9 +46,7 @@ func TestTodoItemAssignmentVisibility(t *testing.T) {
 func TestPersonalTodoItemsInheritOwner(t *testing.T) {
 	owner := "owner"
 	list := models.ToDoList{UserID: &owner}
-	r := httptest.NewRequest(http.MethodPost, "/todo", nil)
-	r.PostForm = map[string][]string{"todo-item-assignee-user-id": {"other"}}
-	if ids := postedBandItemAssignees(r, list); len(ids) != 0 {
+	if ids := bandItemAssigneeIDs(list, []string{"other"}); len(ids) != 0 {
 		t.Fatalf("accepted band assignments on personal list: %v", ids)
 	}
 	items := []models.ToDoItem{{}, {AssigneeIDs: map[string]bool{"other": true}}}
@@ -74,7 +72,7 @@ func TestTodosHandlerMissingAuthContext(t *testing.T) {
 		{http.MethodGet, "/todo/all", handler.All},
 		{http.MethodGet, "/todo/active", handler.Active},
 		{http.MethodGet, "/todo/completed", handler.Completed},
-		{http.MethodGet, "/todo/create", handler.CreatePage},
+		{http.MethodGet, "/todo/create", handler.ListCreate},
 		{http.MethodPost, "/todo/add", handler.ListAdd},
 		{http.MethodGet, "/todo/info", handler.Info},
 		{http.MethodGet, "/todo/edit", handler.ListEdit},

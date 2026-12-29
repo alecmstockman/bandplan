@@ -55,23 +55,6 @@ type GoalsListCreatePageData struct {
 	Notifications []Notification
 }
 
-type ToDoItemPage struct {
-	IsPersonalList   bool
-	CSRFToken        string
-	BackURL          string
-	ReturnTo         string
-	RelatedReturnURL string
-	User             User
-	Band             Band
-	Item             ToDoItem
-	AssigneeIDs      map[string]bool
-	Songs            []Song
-	Setlists         []Setlist
-	Events           []Event
-	Members          []User
-	Notifications    []Notification
-}
-
 type ToDoItem struct {
 	ID         int
 	ItemID     string
@@ -101,27 +84,6 @@ type ToDoItem struct {
 	CreatedBy string
 	UpdatedAt time.Time
 	UpdatedBy string
-}
-
-type TodoListView string
-
-const (
-	TodoViewAll       TodoListView = "todo-all"
-	TodoViewActive    TodoListView = "todo-active"
-	TodoViewCompleted TodoListView = "todo-completed"
-)
-
-type ToDoListPage struct {
-	CSRFToken string
-	BackURL   string
-	View      TodoListView
-	User      User
-	Band      Band
-	List      ToDoList
-	Songs     []Song
-	Setlists  []Setlist
-	Events    []Event
-	Members   []User
 }
 
 type ToDoList struct {
@@ -154,43 +116,6 @@ type ToDoList struct {
 	CreatedBy string
 	UpdatedAt time.Time
 	UpdatedBy string
-}
-
-type ToDoListsPageData struct {
-	CSRFToken       string
-	User            User
-	Band            Band
-	PrimaryUserList ToDoList
-	PrimaryBandList ToDoList
-	Items           []ToDoList
-	ListCount       int
-	Notifications   []Notification
-}
-
-type ToDoListCreatePageData struct {
-	CSRFToken     string
-	User          User
-	Band          Band
-	ToDoList      ToDoList
-	AssigneeIDs   map[string]bool
-	Songs         []Song
-	Setlists      []Setlist
-	Events        []Event
-	Members       []User
-	Notifications []Notification
-}
-
-type ToDoListInfoPageData struct {
-	User             User
-	Band             Band
-	ToDoList         ToDoList
-	AssigneeLabel    string
-	Songs            []Song
-	Setlists         []Setlist
-	Events           []Event
-	BackURL          string
-	RelatedReturnURL string
-	Notifications    []Notification
 }
 
 type ChecklistItem struct {

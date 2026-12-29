@@ -86,41 +86,6 @@ func todoListAssigneesReplaceInTransaction(
 	)
 }
 
-func (s Store) getListAssigneeIDs(
-	ctx context.Context,
-	todoListID, bandID string,
-) (map[string]bool, error) {
-	rows, err := s.db.QueryContext(
-		ctx,
-		`
-			SELECT user_id
-			FROM todo_list_assignees
-			WHERE todo_list_id = $1
-				AND band_id = $2
-		`,
-		todoListID,
-		bandID,
-	)
-	if err != nil {
-		return nil, fmt.Errorf("get to-do list assignees: %w", err)
-	}
-	defer rows.Close()
-
-	assigneeIDs := make(map[string]bool)
-	for rows.Next() {
-		var assigneeID string
-		if err := rows.Scan(&assigneeID); err != nil {
-			return nil, fmt.Errorf("scan to-do list assignee: %w", err)
-		}
-		assigneeIDs[assigneeID] = true
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate to-do list assignees: %w", err)
-	}
-
-	return assigneeIDs, nil
-}
-
 func todoItemAssigneesCreateInTransaction(
 	ctx context.Context,
 	tx *sql.Tx,
@@ -190,6 +155,41 @@ func todoItemAssigneesReplaceInTransaction(
 	}
 
 	return todoItemAssigneesCreateInTransaction(ctx, tx, itemID, bandID, userID, assigneeIDs)
+}
+
+func (s Store) getListAssigneeIDs(
+	ctx context.Context,
+	todoListID, bandID string,
+) (map[string]bool, error) {
+	rows, err := s.db.QueryContext(
+		ctx,
+		`
+			SELECT user_id
+			FROM todo_list_assignees
+			WHERE todo_list_id = $1
+				AND band_id = $2
+		`,
+		todoListID,
+		bandID,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("get to-do list assignees: %w", err)
+	}
+	defer rows.Close()
+
+	assigneeIDs := make(map[string]bool)
+	for rows.Next() {
+		var assigneeID string
+		if err := rows.Scan(&assigneeID); err != nil {
+			return nil, fmt.Errorf("scan to-do list assignee: %w", err)
+		}
+		assigneeIDs[assigneeID] = true
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate to-do list assignees: %w", err)
+	}
+
+	return assigneeIDs, nil
 }
 
 func (s Store) getItemAssigneeIDs(
