@@ -7,7 +7,7 @@
 
     <div class="content-box">
 
-      <header id="page-primary-header">
+      <header id="page-primary-header" class="song-detail-header">
         <a 
           id="page-primary-header-back"
           class="bp-button"
@@ -151,17 +151,24 @@
           </button>
         </section>
 
+        {{ $tuning := songDetailValue .Song.Tuning }}
+        {{ $capo := songDetailValue .Song.Capo }}
+        {{ if or $recordingBPM $liveBPM $originalKey $liveKey $tuning $capo }}
+          <dl id="song-performance" class="song-detail-card song-detail-information" aria-label="Performance settings">
+            {{ if $recordingBPM }}
+              {{ template "song_detail_info_row" (dict "Label" "Recording BPM" "Value" .Song.RecordingBPM) }}
+            {{ end }}
+            {{ if $liveBPM }}
+              {{ template "song_detail_info_row" (dict "Label" "Live BPM" "Value" .Song.LiveBPM) }}
+            {{ end }}
+            {{ template "song_detail_info_row" (dict "Label" "Original Key" "Value" $originalKey) }}
+            {{ template "song_detail_info_row" (dict "Label" "Live Key" "Value" $liveKey) }}
+            {{ template "song_detail_info_row" (dict "Label" "Tuning" "Value" $tuning) }}
+            {{ template "song_detail_info_row" (dict "Label" "Capo" "Value" $capo) }}
+          </dl>
+        {{ end }}
+
         <dl id="song-information" class="song-detail-card song-detail-information" aria-label="Song information">
-          {{ if $recordingBPM }}
-            {{ template "song_detail_info_row" (dict "Label" "Recording BPM" "Value" .Song.RecordingBPM) }}
-          {{ end }}
-          {{ if $liveBPM }}
-            {{ template "song_detail_info_row" (dict "Label" "Live BPM" "Value" .Song.LiveBPM) }}
-          {{ end }}
-          {{ template "song_detail_info_row" (dict "Label" "Original Key" "Value" $originalKey) }}
-          {{ template "song_detail_info_row" (dict "Label" "Live Key" "Value" $liveKey) }}
-          {{ template "song_detail_info_row" (dict "Label" "Tuning" "Value" (songDetailValue .Song.Tuning)) }}
-          {{ template "song_detail_info_row" (dict "Label" "Capo" "Value" (songDetailValue .Song.Capo)) }}
           {{ template "song_detail_info_row" (dict "Label" "Genre" "Value" (songDetailValue .Song.Genre)) }}
           {{ template "song_detail_info_row" (dict "Label" "Status" "Value" (songDetailValue .Song.Status)) }}
           {{/* Both boolean fields always have values, including No. */}}
