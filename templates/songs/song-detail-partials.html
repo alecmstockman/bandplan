@@ -1,0 +1,64 @@
+{{ define "song_detail_stat" }}
+  <div class="song-detail-stat">
+    <dt>{{ .Label }}</dt>
+    <dd>{{ .Value }}</dd>
+  </div>
+{{ end }}
+
+{{ define "song_detail_info_row" }}
+  {{ if .Value }}
+    <div class="song-detail-info-row">
+      <dt>{{ .Label }}</dt>
+      <dd>{{ .Value }}</dd>
+    </div>
+  {{ end }}
+{{ end }}
+
+{{ define "song_detail_copy_button" }}
+  <button
+    type="button"
+    class="song-detail-copy"
+    aria-label="Copy {{ .Label }}"
+    onclick="copyToClipboard('{{ .Value }}', this)">
+    <span class="copy-icon" aria-hidden="true">{{ template "svg_copy" }}</span>
+    <span class="check-icon" aria-hidden="true">{{ template "svg_checkmark" }}</span>
+  </button>
+{{ end }}
+
+{{ define "song_detail_text_card" }}
+  {{ $url := print "/song/" .Field "?song-id=" (urlquery .SongID) }}
+  {{ $hasContent := trimSpace .Value }}
+  <section id="song-{{ .Field }}-card" class="song-detail-card song-detail-text" aria-labelledby="song-{{ .Field }}-heading">
+    <div class="song-detail-text-header">
+      <h3 id="song-{{ .Field }}-heading">{{ .Label }}</h3>
+      <a
+        class="song-detail-view"
+        href="{{ $url }}"
+        hx-get="{{ $url }}"
+        hx-target=".content-box"
+        hx-select="#song-text-page"
+        hx-swap="outerHTML"
+        hx-push-url="true">
+        View
+      </a>
+      {{ if $hasContent }}
+        {{ template "song_detail_copy_button" . }}
+      {{ end }}
+    </div>
+    {{ if $hasContent }}
+      <p class="song-detail-preview">{{ .Preview }}</p>
+    {{ end }}
+  </section>
+{{ end }}
+
+{{ define "song_detail_streaming_row" }}
+  {{ if .Value }}
+    <div class="song-detail-streaming-row">
+      <dt>{{ .Label }}</dt>
+      <dd>
+        <a href="{{ .Value }}">{{ .Value }}</a>
+        {{ template "song_detail_copy_button" . }}
+      </dd>
+    </div>
+  {{ end }}
+{{ end }}
