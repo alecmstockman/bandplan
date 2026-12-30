@@ -183,6 +183,7 @@ func main() {
 	csrfProtection := csrf.Protect(
 		key,
 		csrf.Path("/"),
+		csrf.ErrorHandler(middleware.CSRFErrorHandler(mux)),
 		csrf.Secure(csrfSecure),
 		csrf.HttpOnly(true),
 		csrf.SameSite(csrf.SameSiteLaxMode),
