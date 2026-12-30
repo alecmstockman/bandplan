@@ -83,6 +83,19 @@ func (s *Store) listPushSubscriptions(ctx context.Context, userID string) ([]mod
 	return subscriptions, nil
 }
 
+func (s *Store) deleteExpiredPushSubscription(ctx context.Context, userID string, sub models.PushSubscription) error {
+	// Match the keys used for delivery in case registration refreshed them during the send.
+	query := `
+		DELETE FROM push_subscriptions
+		WHERE user_id = $1 AND endpoint = $2 AND p256dh = $3 AND auth = $4
+	`
+	_, err := s.db.ExecContext(ctx, query, userID, sub.Endpoint, sub.P256DH, sub.Auth)
+	if err != nil {
+		return fmt.Errorf("delete expired push subscription: %w", err)
+	}
+	return nil
+}
+
 func (s *Store) PushSubscriptionBelongsToUser(ctx context.Context, userID, endpoint string) (bool, error) {
 
 	query := `
