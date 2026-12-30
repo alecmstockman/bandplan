@@ -53,7 +53,8 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("Referrer-Policy", "no-referrer")
+	// Keep the form origin for CSRF checks without sharing the token in the URL.
+	w.Header().Set("Referrer-Policy", "strict-origin")
 	err := h.tmpl.ExecuteTemplate(w, "email-verification.html", data)
 	if err != nil {
 		slog.Error(
