@@ -72,9 +72,15 @@ func (s *Store) updatePassword(ctx context.Context, userID, passwordHash string)
 	return updateUserPassword(ctx, s.db, userID, passwordHash)
 }
 
-func updateUserPassword(ctx context.Context, db interface {
-	ExecContext(context.Context, string, ...any) (sql.Result, error)
-}, userID, passwordHash string) error {
+func updateUserPassword(
+	ctx context.Context,
+	db interface {
+		ExecContext(context.Context, string, ...any) (sql.Result, error)
+	},
+	userID,
+	passwordHash string,
+) error {
+
 	const query = `
 		UPDATE users
 		SET
@@ -86,12 +92,15 @@ func updateUserPassword(ctx context.Context, db interface {
 	if err != nil {
 		return fmt.Errorf("write password hash: %w", err)
 	}
+
 	rowsAffected, err := result.RowsAffected()
 	if err != nil {
 		return fmt.Errorf("count updated users: %w", err)
 	}
+
 	if rowsAffected == 0 {
 		return sql.ErrNoRows
 	}
+
 	return nil
 }

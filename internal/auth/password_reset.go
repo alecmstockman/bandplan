@@ -65,7 +65,7 @@ func (h *Handler) PasswordResetRequest(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) PasswordResetPage(w http.ResponseWriter, r *http.Request) {
 	token := r.URL.Query().Get("token")
 
-	data := models.PasswordResetPageData{
+	data := PasswordResetPageData{
 		CSRFToken: csrf.Token(r),
 		Token:     token,
 	}

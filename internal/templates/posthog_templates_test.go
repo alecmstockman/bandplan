@@ -1,6 +1,7 @@
 package templates_test
 
 import (
+	"bandplan/internal/auth"
 	"bandplan/internal/events"
 	"bandplan/internal/files"
 	"bandplan/internal/models"
@@ -106,7 +107,7 @@ func TestSensitivePagesDoNotLoadPostHog(t *testing.T) {
 	}{
 		{"login.html", models.LoginPageData{}},
 		{"password-reset.html", models.LoginPageData{}},
-		{"new-password.html", models.PasswordResetPageData{Token: "test-token"}},
+		{"new-password.html", auth.PasswordResetPageData{Token: "test-token"}},
 		{"password-settings.html", models.PasswordSettingsPageData{}},
 		{"email-verification.html", models.AccountVerificationPage{Token: "test-token"}},
 		{"band-email-verification.html", models.BandVerificationPage{Token: "test-token"}},

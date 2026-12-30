@@ -215,22 +215,6 @@ type Band struct {
 	UpdatedBy string
 }
 
-type CreateSessionParams struct {
-	UserID    string
-	BandID    *string
-	Token     string
-	TokenHash string
-}
-
-type Session struct {
-	ID        int
-	UsersID   string
-	BandID    *string
-	Token     string
-	CreatedAt time.Time
-	ExpiresAt time.Time
-}
-
 type CalendarPageData struct {
 	CSRFToken     string
 	User          User
