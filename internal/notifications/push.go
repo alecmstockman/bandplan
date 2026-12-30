@@ -19,6 +19,8 @@ import (
 	"github.com/SherClockHolmes/webpush-go"
 )
 
+var errPushSubscriptionExpired = errors.New("push provider returned HTTP 410: subscription no longer registered")
+
 func (s *Service) SendPushToUser(ctx context.Context, bandID, userID string, pushType models.PushNotifType, itemID string) (time.Time, error) {
 	return s.SendPushToUserWithBody(ctx, bandID, userID, pushType, itemID, "")
 }
@@ -95,10 +97,22 @@ func (s *Service) sendPushToUserWithContent(ctx context.Context, bandID, userID 
 		}
 
 		pushdiagnostics.Log("push presence send decision",
-			"user_id", userID, "endpoint_id", pushdiagnostics.EndpointID(sub.Endpoint),
+			"user_id", userID,
+			"endpoint_id", pushdiagnostics.EndpointID(sub.Endpoint),
 			"presence_checker_available", s.pushPresence != nil, "decision", "send")
+
 		subLogger.Info("push delivery attempted")
 		acceptedAt, err := sendPush(ctx, sub.Endpoint, sub.P256DH, sub.Auth, title, body, notificationURL)
+
+		if errors.Is(err, errPushSubscriptionExpired) {
+			cleanupErr := s.store.deleteExpiredPushSubscription(ctx, userID, sub)
+			if cleanupErr == nil {
+				skipped++
+				subLogger.Info("expired push subscription discarded")
+				continue
+			}
+			err = errors.Join(err, cleanupErr)
+		}
 		if sentAt.IsZero() && !acceptedAt.IsZero() {
 			sentAt = acceptedAt
 		}
@@ -189,7 +203,7 @@ func sendPush(ctx context.Context, endpoint, p256dh, auth, title string, body mo
 	// Drain small responses for connection reuse without retaining provider data.
 	_, readErr := io.Copy(io.Discard, io.LimitReader(resp.Body, 4<<10))
 	if resp.StatusCode == http.StatusGone {
-		return time.Time{}, fmt.Errorf("push provider returned HTTP %d: subscription no longer registered", resp.StatusCode)
+		return time.Time{}, errPushSubscriptionExpired
 	}
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
