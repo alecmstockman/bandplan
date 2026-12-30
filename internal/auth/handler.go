@@ -76,7 +76,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 			w.Write([]byte(tooManyAttempts))
 			return
 		} else if errors.Is(err, ErrNotVerified) {
-			data := models.LoginNotVerifiedData{
+			data := LoginNotVerifiedData{
 				CSRFToken: csrf.Token(r),
 				Email:     email,
 			}

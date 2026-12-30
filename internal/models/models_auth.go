@@ -41,19 +41,9 @@ type BandVerificationPage struct {
 	Sent      bool
 }
 
-type LoginNotVerifiedData struct {
-	CSRFToken string
-	Email     string
-}
-
 type PasswordResetEmailData struct {
 	Token string
 	Email string
-}
-
-type PasswordResetPageData struct {
-	CSRFToken string
-	Token     string
 }
 
 type PasswordSettingsPageData struct {

@@ -644,6 +644,12 @@ func (h *Handler) InfoNotesSave(w http.ResponseWriter, r *http.Request) {
 		authCtx.User.UserID,
 	)
 	if err != nil {
+		slog.Error(
+			"unable to update setlist notes", "request_id",
+			requestlog.GetRequestID(r.Context()),
+			"setlist_id", setlistID,
+			"error", err,
+		)
 		http.Error(w, "Unable to save notes", http.StatusInternalServerError)
 		return
 	}
@@ -661,6 +667,12 @@ func (h *Handler) InfoNotesSave(w http.ResponseWriter, r *http.Request) {
 		authCtx.User.UserID,
 	)
 	if err != nil {
+		slog.Error(
+			"unable to load setlist",
+			"request_id", requestlog.GetRequestID(r.Context()),
+			"setlist_id", setlistID,
+			"error", err,
+		)
 		http.Error(w, "Unable to load setlist", http.StatusNotFound)
 		return
 	}

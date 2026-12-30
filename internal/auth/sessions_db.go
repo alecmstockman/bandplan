@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-func (s *Store) createSession(ctx context.Context, c models.CreateSessionParams) (models.Session, error) {
+func (s *Store) createSession(ctx context.Context, c CreateSessionParams) (Session, error) {
 
 	expires := time.Now().Add(30 * 24 * time.Hour)
 
@@ -26,7 +26,7 @@ func (s *Store) createSession(ctx context.Context, c models.CreateSessionParams)
 	) RETURNING id, user_id, band_id, created_at, expires_at
 	`
 
-	var session models.Session
+	var session Session
 
 	err := s.db.QueryRowContext(ctx,
 		query,
@@ -45,7 +45,7 @@ func (s *Store) createSession(ctx context.Context, c models.CreateSessionParams)
 	session.Token = c.Token
 
 	if err != nil {
-		return models.Session{}, fmt.Errorf("SessionsTableCreateSession - create session:  %w", err)
+		return Session{}, fmt.Errorf("SessionsTableCreateSession - create session:  %w", err)
 	}
 	return session, nil
 }

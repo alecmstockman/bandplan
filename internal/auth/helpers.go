@@ -1,102 +1,16 @@
 package auth
 
 import (
-	"bandplan/internal/models"
-	"bandplan/internal/tokens"
 	"crypto/rand"
-	"database/sql"
 	"encoding/base64"
 	"errors"
 	"fmt"
-	"log"
-	"log/slog"
-	"net/http"
-	"strings"
-	"time"
 
 	"github.com/alexedwards/argon2id"
 	"golang.org/x/crypto/argon2"
 )
 
 var ErrNoBand = errors.New("authenticated user has no band")
-
-func (s *Service) AuthenticatedUserAndBand(r *http.Request) (models.User, models.Band, error) {
-
-	bandID := strings.TrimSpace(r.URL.Query().Get("band-id"))
-
-	cookie, err := r.Cookie("session_token")
-	if err != nil {
-		return models.User{}, models.Band{}, err
-	}
-
-	tokenHash := tokens.HashSessionToken(cookie.Value)
-	ctx := r.Context()
-
-	user, band, err := s.store.getUserAndBandBySessionToken(ctx, tokenHash)
-	if err == nil {
-		if time.Since(user.LastActiveAt) >= 30*time.Minute {
-			if err := s.store.touchLastActive(ctx, user.UserID); err != nil {
-				slog.Warn(
-					"unable to update user activity",
-					"user_id", user.UserID,
-					"error", err,
-				)
-			}
-		}
-
-		if band.BandID != bandID && bandID != "" {
-			updated, newBand, newUser, err := s.store.setCurrentBandAndLoadUserAndBand(ctx, tokenHash, user, bandID)
-			if err != nil {
-				return models.User{}, models.Band{}, fmt.Errorf("HelperGetAuthenticatedUserAndBand - band ID mismatch: %w", err)
-			}
-			if !updated {
-				return models.User{}, models.Band{}, errors.New("unable to set current band for active session")
-			}
-			band = newBand
-			user = newUser
-		}
-
-		return user, band, nil
-	}
-	if !errors.Is(err, sql.ErrNoRows) || user.UserID == "" {
-		return models.User{}, models.Band{}, err
-	}
-
-	if bandID != "" {
-		updated, band, user, err := s.store.setCurrentBandAndLoadUserAndBand(ctx, tokenHash, user, bandID)
-		if err != nil {
-			return models.User{}, models.Band{}, fmt.Errorf("HelperGetAuthenticatedUserAndBand - set requested band: %w", err)
-		}
-		if !updated {
-			return models.User{}, models.Band{}, errors.New("unable to set current band for active session")
-		}
-		return user, band, nil
-	}
-
-	band, err = s.store.getDefaultBand(ctx, user.UserID)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return user, models.Band{}, ErrNoBand
-		}
-		return models.User{}, models.Band{}, err
-	}
-
-	updated, err := s.store.setCurrentBand(ctx, tokenHash, band.BandID, user.UserID)
-	if err != nil {
-		return models.User{}, models.Band{}, err
-	}
-	if !updated {
-		return models.User{}, models.Band{}, errors.New("unable to set current band for active session")
-	}
-
-	user, band, err = s.store.getUserAndBandBySessionToken(ctx, tokenHash)
-	if err != nil {
-		log.Println("   Unable to get user and band after setting current band: ", err)
-		return models.User{}, models.Band{}, err
-	}
-
-	return user, band, nil
-}
 
 const (
 	argonTime    uint32 = 3
