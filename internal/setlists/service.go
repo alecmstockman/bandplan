@@ -42,8 +42,6 @@ type CreateSetlistInput struct {
 }
 
 func (s Service) SetlistCreate(ctx context.Context, user models.User, band models.Band, input CreateSetlistInput) (models.Setlist, error) {
-	log.Println("- CreateSetlist")
-
 	title := strings.TrimSpace(input.Title)
 	notes := strings.TrimSpace(input.Notes)
 	artworkPath := strings.TrimSpace(input.TempArtID)

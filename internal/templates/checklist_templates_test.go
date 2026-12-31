@@ -1,7 +1,9 @@
-package templates
+package templates_test
 
 import (
+	"bandplan/internal/checklists"
 	"bandplan/internal/models"
+	"bandplan/internal/templates"
 	"bytes"
 	"io"
 	"os"
@@ -23,7 +25,7 @@ func TestChecklistTemplatesRender(t *testing.T) {
 		}
 	})
 
-	tmpl := Parse()
+	tmpl := templates.Parse()
 	user := models.User{UserID: "user-id", TimeZone: "UTC"}
 	band := models.Band{BandID: "band-id"}
 	item := models.ChecklistItem{
@@ -32,7 +34,7 @@ func TestChecklistTemplatesRender(t *testing.T) {
 		Name:        "Pack cables",
 	}
 
-	pageData := models.ChecklistPageData{
+	pageData := checklists.ChecklistPageData{
 		User: user,
 		Band: band,
 		Checklist: models.Checklist{
@@ -45,7 +47,7 @@ func TestChecklistTemplatesRender(t *testing.T) {
 		t.Fatalf("render checklist page: %v", err)
 	}
 
-	listsData := models.ChecklistsPageData{
+	listsData := checklists.ChecklistsPageData{
 		User: user,
 		Band: band,
 		Checklists: []models.Checklist{{
@@ -60,14 +62,14 @@ func TestChecklistTemplatesRender(t *testing.T) {
 	}
 
 	userID := user.UserID
-	createData := models.ChecklistCreatePageData{
+	createData := checklists.ChecklistCreatePageData{
 		User: user,
 		Band: band,
 	}
 	if err := tmpl.ExecuteTemplate(io.Discard, "checklist-create.html", createData); err != nil {
 		t.Fatalf("render checklist create page: %v", err)
 	}
-	editData := models.ChecklistCreatePageData{
+	editData := checklists.ChecklistCreatePageData{
 		User: user,
 		Band: band,
 		Checklist: models.Checklist{
@@ -103,7 +105,7 @@ func TestChecklistTemplatesRender(t *testing.T) {
 		{name: "create from template", sourceTemplateID: "template-id"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			data := models.ChecklistCreatePageData{
+			data := checklists.ChecklistCreatePageData{
 				User:             user,
 				Band:             band,
 				SourceTemplateID: test.sourceTemplateID,
@@ -177,7 +179,7 @@ func TestChecklistTemplatesRender(t *testing.T) {
 		})
 	}
 
-	itemData := models.ChecklistItemPage{
+	itemData := checklists.ChecklistItemPage{
 		User: user,
 		Band: band,
 		Item: item,

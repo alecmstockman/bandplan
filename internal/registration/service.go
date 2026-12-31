@@ -30,16 +30,6 @@ func NewStore(db *sql.DB) *Store {
 
 func (s Service) RegistrationLoadAccessData(ctx context.Context, registrationToken, accessCode string) (RegistrationPages, error) {
 
-	if accessCode != "" {
-
-		accessCodeHash := tokens.HashRegistrationCode(accessCode)
-
-		_, err := s.store.AccessCodesTableValidateCodeReturnBandID(ctx, accessCodeHash)
-		if err != nil {
-			return RegistrationPages{}, classifyRegistrationError(err)
-		}
-	}
-
 	var user UserRegistration
 
 	if registrationToken != "" {
@@ -69,8 +59,6 @@ func (s Service) RegistrationLoadAccessData(ctx context.Context, registrationTok
 }
 
 func (s Service) RegistrationSaveUserProfile(ctx context.Context, user UserRegistration) (UserRegistration, error) {
-	log.Println("- RegistrationSaveUserProfile")
-
 	if user.RegistrationToken != "" {
 		valid := tokens.ValidateTokenLength(user.RegistrationToken)
 		if valid != true {
@@ -79,13 +67,6 @@ func (s Service) RegistrationSaveUserProfile(ctx context.Context, user UserRegis
 
 		registrationToken := user.RegistrationToken
 		user.RegistrationTokenHash = tokens.HashRegistrationCode(registrationToken)
-
-		existingUser, err := s.store.UsersRegTableGetRegistrationToken(ctx, user.RegistrationTokenHash)
-		if err != nil {
-			return UserRegistration{}, classifyRegistrationError(err)
-		}
-		user.AccessCodeHash = existingUser.AccessCodeHash
-		user.BandID = existingUser.BandID
 
 		updatedUser, err := s.store.UsersRegTableUpdateInitialUser(ctx, user)
 		if err != nil {
@@ -122,8 +103,6 @@ func (s Service) RegistrationSaveUserProfile(ctx context.Context, user UserRegis
 }
 
 func (s Service) RegistrationSavePassword(ctx context.Context, registrationToken, password string) (UserRegistration, error) {
-	log.Println("- RegistrationSavePassword")
-
 	valid := tokens.ValidateTokenLength(registrationToken)
 	if valid == false {
 		return UserRegistration{}, registrationError(RegistrationInvalid, errors.New("invalid registration id"))
@@ -155,13 +134,9 @@ func (s Service) RegistrationBandPageSubmit(ctx context.Context, registrationTok
 
 	registrationTokenHash := tokens.HashRegistrationCode(registrationToken)
 
-	valid, err := s.store.UserRegTableValidateRegistrationToken(ctx, registrationTokenHash)
+	user, err := s.store.UsersRegTableGetRegistrationToken(ctx, registrationTokenHash)
 	if err != nil {
 		return RegistrationPages{}, classifyRegistrationError(err)
-	}
-
-	if valid == false {
-		return RegistrationPages{}, registrationError(RegistrationNotFound, errors.New("registration not found"))
 	}
 
 	if bandName == "" || utf8.RuneCountInString(bandName) > 100 {
@@ -171,6 +146,7 @@ func (s Service) RegistrationBandPageSubmit(ctx context.Context, registrationTok
 	data := RegistrationPages{
 		RegistrationToken: registrationToken,
 		BandName:          bandName,
+		User:              user,
 	}
 
 	return data, nil

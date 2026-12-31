@@ -6,11 +6,9 @@ import (
 	"bandplan/internal/helpers"
 	requestlog "bandplan/internal/logging"
 	"bandplan/internal/models"
-	"bandplan/internal/pages"
 	"context"
 	"errors"
 	"fmt"
-	"log"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -23,8 +21,6 @@ import (
 )
 
 func (h *Handler) ChecklistsPage(w http.ResponseWriter, r *http.Request) {
-	log.Print("- HandlerChecklistsPage")
-
 	auth, err := auth.FromContext(r.Context())
 	if err != nil {
 		slog.Error(
@@ -73,7 +69,7 @@ func (h *Handler) ChecklistsPage(w http.ResponseWriter, r *http.Request) {
 			filtered = append(filtered, checklist)
 		}
 	}
-	data := models.ChecklistsPageData{
+	data := ChecklistsPageData{
 		View:          view,
 		CSRFToken:     csrf.Token(r),
 		User:          user,
@@ -178,7 +174,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 			checklist.UserID = &user.UserID
 		}
 	}
-	data := models.ChecklistCreatePageData{
+	data := ChecklistCreatePageData{
 		SourceTemplateID: sourceTemplateID,
 		CSRFToken:        csrf.Token(r),
 		User:             user,
@@ -441,15 +437,6 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func checklistBackURL(r *http.Request) string {
-	return pages.InternalBackURL(r.URL.Query().Get("return"), "/checklists")
-}
-
-func checklistDetailURL(r *http.Request, checklistID string) string {
-	query := url.Values{"checklist-id": {checklistID}, "return": {checklistBackURL(r)}}
-	return "/checklist?" + query.Encode()
-}
-
 func (h *Handler) Edit(w http.ResponseWriter, r *http.Request) {
 	auth, err := auth.FromContext(r.Context())
 	if err != nil {
@@ -502,7 +489,7 @@ func (h *Handler) Edit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := models.ChecklistCreatePageData{
+	data := ChecklistCreatePageData{
 		BackURL:       checklistBackURL(r),
 		CSRFToken:     csrf.Token(r),
 		User:          auth.User,
@@ -597,7 +584,7 @@ func (h *Handler) Info(w http.ResponseWriter, r *http.Request) {
 
 	infoQuery := url.Values{"checklist-id": {checklistID}, "return": {checklistBackURL(r)}}
 
-	data := models.ChecklistInfoPageData{
+	data := ChecklistInfoPageData{
 		User:             auth.User,
 		Band:             auth.CurrentBand,
 		Checklist:        checklist,
@@ -987,12 +974,12 @@ func (h *Handler) loadChecklistPageData(
 	user models.User,
 	band models.Band,
 	checklist models.Checklist,
-) (models.ChecklistPageData, error) {
+) (ChecklistPageData, error) {
 	songs, setlists, events, members, err := h.loadChecklistOptions(r.Context(), user, band)
 	if err != nil {
-		return models.ChecklistPageData{}, err
+		return ChecklistPageData{}, err
 	}
-	return models.ChecklistPageData{
+	return ChecklistPageData{
 		CSRFToken: csrf.Token(r),
 		User:      user,
 		Band:      band,
@@ -1026,36 +1013,4 @@ func (h *Handler) loadChecklistOptions(
 		return nil, nil, nil, nil, fmt.Errorf("load members: %w", err)
 	}
 	return songs, setlists, events, members, nil
-}
-
-func optionalChecklistValue(r *http.Request, field string) *string {
-	value := strings.TrimSpace(r.FormValue(field))
-	if value == "" || value == "none" {
-		return nil
-	}
-	return &value
-}
-
-func parseNewTemplateItems(r *http.Request) ([]models.ChecklistItem, error) {
-	names := r.PostForm["template-item-name"]
-	bodies := r.PostForm["template-item-description"]
-	if len(names) != len(bodies) {
-		return nil, errors.New("Invalid template items")
-	}
-	items := make([]models.ChecklistItem, 0, len(names))
-	for i, name := range names {
-		name = strings.TrimSpace(name)
-		body := strings.TrimSpace(bodies[i])
-		if name == "" && body == "" {
-			continue
-		}
-		if name == "" {
-			return nil, fmt.Errorf("Item %d needs a name", i+1)
-		}
-		if utf8.RuneCountInString(name) > 120 {
-			return nil, fmt.Errorf("Item %d name is too long", i+1)
-		}
-		items = append(items, models.ChecklistItem{Name: name, Body: body, Position: len(items)})
-	}
-	return items, nil
 }

@@ -3,7 +3,6 @@ package clients
 import (
 	"fmt"
 	"io"
-	"log"
 	"net/http"
 	"net/url"
 )
@@ -12,8 +11,6 @@ const iTunesBaseURL = "https://itunes.apple.com/search"
 const iTunesLookupURL = "https://itunes.apple.com/lookup"
 
 func ITunesSearchByArtist(term string) ([]byte, error) {
-	log.Println("- ITunesSearchByArtist")
-
 	req, err := http.NewRequest("GET", iTunesBaseURL, nil)
 	if err != nil {
 		return nil, err

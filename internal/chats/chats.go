@@ -182,6 +182,10 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !auth.User.Permissions.EditBand {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
 	if r.PostFormValue("confirmation") != "DELETE" {
 		http.Error(w, "Type DELETE to confirm chat deletion", http.StatusBadRequest)
 		return
@@ -371,7 +375,7 @@ func (h *Handler) MemberSelect(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		data := models.ChatSettingsPageData{
+		data := ChatSettingsPageData{
 			Chat:    chat,
 			Members: []models.User{selectedMember},
 		}
@@ -477,7 +481,7 @@ func (h *Handler) MemberRemove(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		data := models.ChatSettingsPageData{
+		data := ChatSettingsPageData{
 			Chat:       chat,
 			NonMembers: []models.User{removedMember},
 		}

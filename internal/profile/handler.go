@@ -386,7 +386,7 @@ func (h *Handler) MemberPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := models.UserPageData{
+	data := UserPageData{
 		CSRFToken:     csrf.Token(r),
 		User:          user,
 		Band:          band,

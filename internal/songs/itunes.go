@@ -86,7 +86,7 @@ func (h *Handler) ITunesQuery(w http.ResponseWriter, r *http.Request) {
 			log.Println("   unable to parse release date:", err)
 		}
 
-		h.renderSongsITunesFragment(w, r, "songs-add-itunes.html", models.SongImportFormData{
+		h.renderSongsITunesFragment(w, r, "songs-add-itunes.html", SongImportFormData{
 			Song: models.Song{
 				BandID:         band.BandID,
 				Title:          res.TrackName,

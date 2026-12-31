@@ -11,7 +11,7 @@ import (
 
 const setlistPDFSongFontSize = 22.0
 
-func generatePDF(bandName string, setlist models.Setlist, options models.SetlistPDFOptions) ([]byte, error) {
+func generatePDF(bandName string, setlist models.Setlist, options SetlistPDFOptions) ([]byte, error) {
 	if setlist.Items == nil {
 		return nil, fmt.Errorf("GenerateSetlistPDF - no songs in setlist")
 	}
@@ -205,7 +205,7 @@ type setlistPDFLayout struct {
 	height      float64 // Distance from the first baseline to the last.
 }
 
-func setlistPDFItems(setlist models.Setlist, options models.SetlistPDFOptions) []setlistPDFItem {
+func setlistPDFItems(setlist models.Setlist, options SetlistPDFOptions) []setlistPDFItem {
 	var items []setlistPDFItem
 	count := 1
 	for _, item := range setlist.Items {

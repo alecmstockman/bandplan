@@ -62,56 +62,6 @@ func calendarEventFromTodoItem(task models.ToDoItem) CalendarEvent {
 	return ce
 }
 
-func calendarEventFromTodoList(list models.ToDoList) CalendarEvent {
-
-	ce := CalendarEvent{
-		ID:              list.ToDoListID,
-		Title:           "List: " + list.Name,
-		BackgroundColor: "#1D4ED8",
-		BorderColor:     "#93C5FD",
-		TextColor:       "#FCFCFC",
-		ExtendedProps: CalendarExtendedProps{
-			MultidayPriority: "1",
-			EventType:        "todo-list",
-			EventStatus:      "active",
-		},
-	}
-
-	location := time.UTC
-	if list.DueTimezone != nil {
-		if taskLocation, err := time.LoadLocation(*list.DueTimezone); err == nil {
-			location = taskLocation
-		}
-	}
-
-	if list.DueDate != nil {
-		if list.DueTime != nil {
-			dueAt := time.Date(
-				list.DueDate.Year(),
-				list.DueDate.Month(),
-				list.DueDate.Day(),
-				list.DueTime.Hour(),
-				list.DueTime.Minute(),
-				list.DueTime.Second(),
-				list.DueTime.Nanosecond(),
-				location,
-			)
-			ce.Start = dueAt.Format(time.RFC3339)
-		} else {
-			ce.Start = list.DueDate.Format("2006-01-02")
-			ce.AllDay = true
-		}
-	}
-
-	query := url.Values{}
-	query.Set("item-id", list.ToDoListID)
-	query.Set("list-id", list.ToDoListID)
-	query.Set("return", "calendar")
-	ce.URL = "/todo/item/page?" + query.Encode()
-
-	return ce
-}
-
 func calendarHolidays(start, end time.Time) []CalendarEvent {
 	var events []CalendarEvent
 

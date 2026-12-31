@@ -20,7 +20,7 @@ func TestChecklistBackNavigation(t *testing.T) {
 	}
 	for _, view := range []string{"active", "completed", "templates"} {
 		var out strings.Builder
-		data := models.ChecklistsPageData{View: view, Checklists: []models.Checklist{checklist}}
+		data := ChecklistsPageData{View: view, Checklists: []models.Checklist{checklist}}
 		if err := tmpl.ExecuteTemplate(&out, "checklists.html", data); err != nil {
 			t.Fatal(err)
 		}
@@ -37,7 +37,7 @@ func TestChecklistBackNavigation(t *testing.T) {
 	} {
 		r := httptest.NewRequest("GET", "/checklist?checklist-id=list&return="+url.QueryEscape(origin), nil)
 		var out strings.Builder
-		data := models.ChecklistPageData{Checklist: checklist, BackURL: checklistBackURL(r)}
+		data := ChecklistPageData{Checklist: checklist, BackURL: checklistBackURL(r)}
 		if err := tmpl.ExecuteTemplate(&out, "checklist.html", data); err != nil {
 			t.Fatal(err)
 		}

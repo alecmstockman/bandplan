@@ -53,7 +53,7 @@ func (h *Handler) Settings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	pageData := models.ChatPageData{
+	pageData := ChatPageData{
 		User: auth.User,
 		Band: auth.CurrentBand,
 		Chat: chat,
@@ -143,7 +143,7 @@ func (h *Handler) MemberSettings(w http.ResponseWriter, r *http.Request) {
 
 	nonMembers := getChatNonMembers(members, bandMembers)
 
-	pageData := models.ChatSettingsPageData{
+	pageData := ChatSettingsPageData{
 		User:       auth.User,
 		Band:       auth.CurrentBand,
 		Chat:       chat,
@@ -195,7 +195,7 @@ func (h *Handler) ImageAddPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := models.ChatPageData{
+	data := ChatPageData{
 		User: auth.User,
 		Band: auth.CurrentBand,
 		Chat: chat,

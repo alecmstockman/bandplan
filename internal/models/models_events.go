@@ -74,13 +74,6 @@ type EventEmailData struct {
 	Setlist    *Setlist
 }
 
-type EventInviteEmailData struct {
-	Inviter   User
-	Recipient User
-	Band      Band
-	Event     Event
-}
-
 type EventChecklistTemplate struct {
 	AttachmentID string
 	TemplateID   string

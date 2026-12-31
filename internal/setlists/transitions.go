@@ -162,7 +162,7 @@ func (h *Handler) TransitionCreate(w http.ResponseWriter, r *http.Request) {
 	band := authCtx.CurrentBand
 	setlistID := r.URL.Query().Get("setlist-id")
 
-	data := models.TransitionCreateData{
+	data := TransitionCreateData{
 		CSRFToken: csrf.Token(r),
 		User:      user,
 		Band:      band,

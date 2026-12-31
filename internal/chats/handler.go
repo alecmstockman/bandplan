@@ -3,7 +3,6 @@ package chats
 import (
 	"bandplan/internal/auth"
 	requestlog "bandplan/internal/logging"
-	"bandplan/internal/models"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -91,7 +90,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	pageData := models.ChatPageData{
+	pageData := ChatPageData{
 		BackURL:       returnTo,
 		User:          user,
 		Band:          band,
@@ -325,7 +324,7 @@ func (h *Handler) MessageUnpin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := models.PinnedChatsPageData{
+	data := PinnedChatsPageData{
 		User:     authCtx.User,
 		Band:     authCtx.CurrentBand,
 		ChatID:   chatID,
@@ -397,7 +396,7 @@ func (h *Handler) PinnedMessages(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := models.PinnedChatsPageData{
+	data := PinnedChatsPageData{
 		User:     user,
 		Band:     band,
 		ChatID:   chatID,

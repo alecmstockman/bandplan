@@ -143,7 +143,7 @@ func (h *Handler) UserPermissionsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := models.UserPermissionsPageData{
+	data := UserPermissionsPageData{
 		CSRFToken: csrf.Token(r),
 		User:      user,
 		Band:      band,

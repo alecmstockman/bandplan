@@ -25,7 +25,7 @@
               {{ template "files-button-label" . }}
               <span class="files-button-dot" role="img" aria-label="File uploaded"></span>
             </a>
-          {{ else }}
+          {{ else if $.User.Permissions.EditBand }}
             <button class="files-button" type="button"
               data-file-dialog="file-dialog-{{ .FileType }}"
               aria-haspopup="dialog" aria-controls="file-dialog-{{ .FileType }}">{{ template "files-button-label" . }}</button>
@@ -48,6 +48,8 @@
                 <button class="chart-options-upload chart-options-secondary" type="button" data-file-close>Close</button>
               </div>
             </dialog>
+          {{ else }}
+            <button class="files-button" type="button" disabled>{{ template "files-button-label" . }}</button>
           {{ end }}
         {{ end }}
       </main>

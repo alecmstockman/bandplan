@@ -202,52 +202,6 @@ func (h *Handler) SetlistItems(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h *Handler) ItemsCount(w http.ResponseWriter, r *http.Request) {
-
-	authCtx, err := auth.FromContext(r.Context())
-	if err != nil {
-		slog.Error(
-			"unable to load auth context",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"error", err,
-		)
-		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
-		return
-	}
-
-	user := authCtx.User
-	band := authCtx.CurrentBand
-	setlistID := r.URL.Query().Get("setlist-id")
-
-	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(r.Context(), h.service.store.db, setlistID, band.BandID, user.UserID)
-	if err != nil {
-		slog.Error(
-			"unable to load setlist", "request_id",
-			requestlog.GetRequestID(r.Context()),
-			"setlist_id", setlistID,
-			"error", err,
-		)
-		return
-	}
-
-	data := models.SetlistPage{
-		User:    user,
-		Band:    band,
-		Setlist: setlist,
-	}
-
-	err = h.tmpl.ExecuteTemplate(w, "setlist_item_count", data)
-	if err != nil {
-		slog.Error(
-			"unable to render setlist_item_count", "request_id",
-			requestlog.GetRequestID(r.Context()),
-			"setlist_id", setlistID,
-			"error", err,
-		)
-		http.Error(w, "Unable to get setlist_item template", http.StatusInternalServerError)
-	}
-}
-
 func (h *Handler) SongsTime(w http.ResponseWriter, r *http.Request) {
 
 	authCtx, err := auth.FromContext(r.Context())
@@ -753,7 +707,7 @@ func (h *Handler) ItemEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := models.SetlistItemPage{
+	data := SetlistItemPage{
 		User:   user,
 		Band:   band,
 		Item:   setlist,
@@ -835,7 +789,7 @@ func (h *Handler) ItemSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var tempOrder []models.ReorderItem
+	var tempOrder []ReorderItem
 
 	if newPosition > len(order) {
 		newPosition = len(order)
@@ -924,7 +878,7 @@ func (h *Handler) ItemSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := models.SetlistItemPage{
+	data := SetlistItemPage{
 		User:   user,
 		Band:   band,
 		Item:   setlist,
@@ -1004,7 +958,7 @@ func (h *Handler) ItemPopup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := models.SetlistItemPage{
+	data := SetlistItemPage{
 		User:   user,
 		Band:   band,
 		Item:   setlist,

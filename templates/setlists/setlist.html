@@ -532,7 +532,6 @@
       const songsBackdrop = document.getElementById("setlist-backdrop");
 
       function closeItemCardMenu() {
-        console.log("closeItemCardMenu")
         document
           .querySelectorAll(".setlist-card-item-card-popup.open")
           .forEach((menu) => {
@@ -546,9 +545,6 @@
         event.preventDefault();
         event.stopPropagation();
 
-        console.log("toggleItemCardMenu")
-        console.log("menuID: ", menuID)
-
         const selectedMenu = document.getElementById(menuID);
 
         if (!selectedMenu) {
@@ -557,15 +553,11 @@
         }
         const isAlreadyOpen = selectedMenu.classList.contains("open");
 
-        console.log("selectedMenu: ", selectedMenu)
-        console.log("isAlreadyOpen: ", isAlreadyOpen)
-
         closeItemCardMenu();
         event.currentTarget.closest(".setlist-card-dialog")?.close();
 
 
         if (!isAlreadyOpen) {
-          console.log("opening setlist menu: ", isAlreadyOpen)
           selectedMenu.classList.add("open");
           songsBackdrop?.classList.add("open");
         }
@@ -574,8 +566,6 @@
 
     <script>
       document.body.addEventListener("htmx:afterSwap", (event) => {
-        console.log("HTMX swap finished");
-
         const swappedElement = event.detail.target;
 
         if (swappedElement instanceof Element) {
@@ -607,11 +597,9 @@
               target.dataset.y = y;
             },
             start(event) {
-              console.log("START");
               event.target.classList.add("dragging");
             },
             end(event) {
-              console.log("END");
               const target = event.target;
 
               target.style.transform = "";
@@ -627,13 +615,8 @@
           overlap: 0.4,
 
           ondrop(event) {
-            console.log("ON DROP");
-
             const dragged = event.relatedTarget;
             const target = event.target;
-
-            console.log("Dragged: ", dragged);
-            console.log("Target:  ", target);
 
             if (dragged === target) {
               return;
@@ -643,9 +626,6 @@
 
             const draggedRect = dragged.getBoundingClientRect();
             const targetRect = target.getBoundingClientRect();
-
-            console.log("draggedRect: ", draggedRect)
-            console.log("targetRect: ", targetRect)
 
             if (draggedRect.top < targetRect.top) {
               list.insertBefore(dragged, target.nextSibling);

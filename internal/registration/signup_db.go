@@ -213,6 +213,7 @@ func (s Store) RegisterInitialUserBandAndChat(ctx context.Context, user models.U
 		DELETE FROM user_registrations
 		WHERE user_registration_id = $1
 			AND email = $2
+			AND access_code_hash IS NULL
 			AND expires_at > NOW()
 	`
 
@@ -308,6 +309,7 @@ func (s Store) RegisterNewBandUser(ctx context.Context, user models.User, bandID
 		DELETE FROM user_registrations
 		WHERE user_registration_id = $1
 			AND email = $2
+			AND access_code_hash = $3
 			AND expires_at > NOW()
 	`
 
@@ -316,6 +318,7 @@ func (s Store) RegisterNewBandUser(ctx context.Context, user models.User, bandID
 		registrationCodeQuery,
 		registrationTokenHash,
 		user.Email,
+		accessCodeHash,
 	)
 	if err != nil {
 		return "", fmt.Errorf("RegisterNewBandUser - delete registration code:  %w", err)
@@ -363,7 +366,7 @@ func (s Store) RegisterNewBandUser(ctx context.Context, user models.User, bandID
 		return "", errors.New("access code matches multiple active rows")
 	}
 
-	_, err = tx.ExecContext(ctx, database.InsertBandMemberWithFullPermissions, bandID, user.UserID, false, nil)
+	_, err = tx.ExecContext(ctx, database.InsertBandMemberWithBasicPermissions, bandID, user.UserID)
 
 	if err != nil {
 		return "", fmt.Errorf("RegisterNewBandUser - insert band member:  %w", err)

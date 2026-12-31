@@ -1,5 +1,14 @@
 package clients
 
+import "bandplan/internal/models"
+
+type EventInviteEmailData struct {
+	Inviter   models.User
+	Recipient models.User
+	Band      models.Band
+	Event     models.Event
+}
+
 type ITunesSearchResponse struct {
 	ResultCount int          `json:"resultCount"`
 	Results     []ITunesSong `json:"results"`

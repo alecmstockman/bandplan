@@ -26,32 +26,7 @@
     {{ template "right-sidebar" . }}
     {{ template "sidebar_scripts" . }}
 
-    <script src="/static/js/chat-websocket.js?v=2.16"></script>
-
-    <script id="chat-load-previous-messages">
-      const chatContainer = document.getElementById("messages");
-      const loadTrigger = document.getElementById("chat-load-trigger");
-
-      let isLoading = false;
-      let hasMoreMessages = true;
-
-      const observer = new IntersectionObserver((entries) => {
-          const entry = entries[0];
-
-          if (!entry.isIntersecting) return;
-          if (isLoading) return;
-          if (!hasMoreMessages) return;
-
-          console.log("Load older messages");
-
-      }, {
-          root: chatContainer,
-          rootMargin: "300px 0px 0px 0px",
-          threshold: 0,
-      });
-
-      observer.observe(loadTrigger);
-    </script>
+    <script src="/static/js/chat-websocket.js?v=2.17"></script>
 
     <script id="message-copy">
       async function copyMessageToClipboard(button) {
@@ -67,7 +42,6 @@
 
         try {
           await navigator.clipboard.writeText(messageBody);
-          console.log("Message copied:", messageBody);
         } catch (error) {
           console.error("Unable to copy message:", error);
         }

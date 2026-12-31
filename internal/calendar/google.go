@@ -13,7 +13,6 @@ func GoogleCalendarURL(event models.Event) string {
 	params.Set("text", event.Name)
 
 	params.Set("details", event.Notes)
-	// params.Set("location", location)
 
 	if event.StartTime != nil && event.EndTime != nil {
 		params.Set("dates",

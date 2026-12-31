@@ -2,6 +2,7 @@ package templates_test
 
 import (
 	"bandplan/internal/auth"
+	"bandplan/internal/checklists"
 	"bandplan/internal/events"
 	"bandplan/internal/files"
 	"bandplan/internal/models"
@@ -70,11 +71,11 @@ func TestPostHogIDOnlyPages(t *testing.T) {
 		name string
 		data any
 	}{
-		{"calendar.html", models.CalendarPageData{User: user}},
+		{"calendar.html", menu},
 		{"events.html", events.EventsPageData{User: user}},
 		{"event-notes.html", events.EventNotesPageData{UserID: user.UserID}},
 		{"todo-lists.html", todos.ToDoListsPageData{User: user}},
-		{"checklists.html", models.ChecklistsPageData{User: user}},
+		{"checklists.html", checklists.ChecklistsPageData{User: user}},
 		{"notifications.html", notifications},
 		{"files.html", files.FilesPageData{MenuPageData: menu}},
 		{"goals.html", menu},

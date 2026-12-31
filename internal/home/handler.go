@@ -3,7 +3,6 @@ package home
 import (
 	"bandplan/internal/auth"
 	requestlog "bandplan/internal/logging"
-	"bandplan/internal/models"
 	"html/template"
 	"log"
 	"log/slog"
@@ -38,7 +37,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 	band := authCtx.CurrentBand
 
 	templateName := "index.html"
-	var data models.HomePageData
+	var data HomePageData
 	if r.Header.Get("HX-Request") == "true" && r.URL.Query().Get("section") == "tasks" {
 		templateName = "home-tasks"
 		data.User, data.Band = user, band

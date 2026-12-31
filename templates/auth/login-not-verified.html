@@ -1,7 +1,9 @@
 {{ define "login_not_verified" }}
   <form
+    action="/email/verification/resend"
+    method="post"
     hx-post="/email/verification/resend"
-    hx-target="#error-message"
+    hx-target="#login-verification-message"
     hx-swap="innerHTML">
 
     <input
@@ -23,4 +25,5 @@
       Resend Verification Link
     </button>
   </form>
+  <div id="login-verification-message" aria-live="polite"></div>
 {{ end }}

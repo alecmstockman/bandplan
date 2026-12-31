@@ -7,7 +7,7 @@ import (
 	"fmt"
 )
 
-func (s Store) getSetlistSummariesByBandIDAndUserID(ctx context.Context, bandID, userID string) ([]models.SetlistSummary, error) {
+func (s Store) getSetlistSummariesByBandIDAndUserID(ctx context.Context, bandID, userID string) ([]SetlistSummary, error) {
 
 	query := `
 		SELECT
@@ -88,10 +88,10 @@ func (s Store) getSetlistSummariesByBandIDAndUserID(ctx context.Context, bandID,
 	}
 	defer rows.Close()
 
-	setlists := []models.SetlistSummary{}
+	setlists := []SetlistSummary{}
 
 	for rows.Next() {
-		setlist := models.SetlistSummary{}
+		setlist := SetlistSummary{}
 
 		err := rows.Scan(
 			&setlist.SetlistID,

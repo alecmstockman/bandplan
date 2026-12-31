@@ -23,7 +23,6 @@ if (toastCode !== null) {
 
 
 function showToast(message) {
-    console.log("showToast")
     const container = document.getElementById("toast-container");
     if (!container) {
         console.error("Toast container was not found");
@@ -42,6 +41,5 @@ function showToast(message) {
 }
 
 document.addEventListener("showToast", (event) => {
-    console.log("showToast Event Listener")
     showToast(event.detail.message);
 });

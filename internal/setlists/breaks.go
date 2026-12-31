@@ -148,7 +148,7 @@ func (h *Handler) BreakCreate(w http.ResponseWriter, r *http.Request) {
 	band := authCtx.CurrentBand
 	setlistID := r.URL.Query().Get("setlist-id")
 
-	data := models.TransitionCreateData{
+	data := TransitionCreateData{
 		CSRFToken: csrf.Token(r),
 		User:      user,
 		Band:      band,
@@ -514,7 +514,7 @@ func (h *Handler) BreakDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !authCtx.User.Permissions.EditSetlists {
+	if !authCtx.User.Permissions.DeleteSetlists {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}

@@ -24,15 +24,18 @@
             <h1>{{ .Label }}</h1>
             <span>{{ capitalizeBandName .Band.Name }}</span>
           </div>
+          {{ if .User.Permissions.EditBand }}
           <button class="song-chart-update-button" type="button" data-file-dialog="band-file-management"
             aria-haspopup="dialog" aria-controls="band-file-management">
             {{ template "svg_edit" . }} Update
           </button>
+          {{ end }}
         </header>
         <div class="song-chart-frame">
           <iframe src="{{ .File.FileURL }}" title="{{ .Label }} for {{ .Band.Name }}"></iframe>
         </div>
       </main>
+      {{ if .User.Permissions.EditBand }}
       <dialog id="band-file-management" class="band-file-dialog" aria-labelledby="band-file-management-title">
         <header class="chart-options-header">
           <span aria-hidden="true"></span>
@@ -59,6 +62,7 @@
           <button class="chart-options-upload chart-options-secondary" type="button" data-file-close>Close</button>
         </div>
       </dialog>
+      {{ end }}
     </div>
     <script src="/static/js/band-files.js" defer></script>
   </body>

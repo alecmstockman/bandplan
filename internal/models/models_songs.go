@@ -9,18 +9,6 @@ type SongDownloadData struct {
 	Notifications []Notification
 }
 
-type SongImportFormData struct {
-	Song
-	ITunesTrackID int64
-}
-
-type TransitionCreateData struct {
-	CSRFToken string
-	User      User
-	Band      Band
-	SetlistID string
-}
-
 type SongPageData struct {
 	CSRFToken     string
 	BackURL       string
@@ -61,20 +49,6 @@ type SongTextPageData struct {
 	Field     string
 	Label     string
 	Value     string
-}
-
-type ReorderItem struct {
-	ItemID   string `json:"itemID"`
-	Position int    `json:"position"`
-}
-
-type SetlistData struct {
-	CSRFToken      string
-	User           User
-	Band           Band
-	PrimarySetlist Setlist
-	Setlists       []SetlistSummary
-	Notifications  []Notification
 }
 
 type SetlistEmailData struct {

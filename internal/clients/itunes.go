@@ -9,8 +9,6 @@ import (
 )
 
 func SearchITunesByArtist(band models.Band) (ITunesSearchResponse, error) {
-	log.Println("- SearchITunesByArtist")
-
 	term := strings.ReplaceAll(band.Name, " ", "+")
 
 	body, err := ITunesSearchByArtist(term)
@@ -30,8 +28,6 @@ func SearchITunesByArtist(band models.Band) (ITunesSearchResponse, error) {
 }
 
 func SearchITunesByArtistAndSong(artistName string, songName string) (ITunesSearchResponse, error) {
-	log.Println("- SearchITunesByArtistAndSong")
-
 	term := artistName + " " + songName
 
 	body, err := ITunesSearchByArtistAndSong(term)
@@ -50,8 +46,6 @@ func SearchITunesByArtistAndSong(artistName string, songName string) (ITunesSear
 }
 
 func LookupITunesTrack(itunesID string) (ITunesSearchResponse, error) {
-	log.Println("- LookupITunesTrack")
-
 	body, err := ITunesSearchByITunesID(itunesID)
 	if err != nil {
 		return ITunesSearchResponse{}, err

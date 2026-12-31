@@ -144,7 +144,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := models.BandPageData{
+	data := BandPageData{
 		CSRFToken:     csrf.Token(r),
 		User:          authCtx.User,
 		Band:          authCtx.CurrentBand,
@@ -410,7 +410,7 @@ func (h *Handler) Edit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := models.BandPageData{
+	data := BandPageData{
 		CSRFToken:     csrf.Token(r),
 		User:          authCtx.User,
 		Band:          authCtx.CurrentBand,
@@ -629,7 +629,7 @@ func (h *Handler) AddBandPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := models.CreateNewBandData{
+	data := CreateNewBandData{
 		CSRFToken:     csrf.Token(r),
 		User:          user,
 		Band:          band,
