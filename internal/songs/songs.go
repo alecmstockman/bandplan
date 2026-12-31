@@ -995,8 +995,6 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("HX-Redirect", "/songs?toast=song-deleted")
 	w.WriteHeader(http.StatusOK)
 	return
-
-	// http.Redirect(w, r, "/songs?toast=song-deleted", http.StatusSeeOther)
 }
 
 func (h *Handler) Search(w http.ResponseWriter, r *http.Request) {

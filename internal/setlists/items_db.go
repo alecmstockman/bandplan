@@ -290,7 +290,7 @@ func (s Store) SetlistItemsUpdateItem(ctx context.Context, setlistID string, ite
 	return nil
 }
 
-func (s Store) SetlistItemsUpdateOrder(ctx context.Context, setlistID string, newOrder []models.ReorderItem, bandID, userID string) error {
+func (s Store) SetlistItemsUpdateOrder(ctx context.Context, setlistID string, newOrder []ReorderItem, bandID, userID string) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("SetlistItemsUpdateOrder - begin transaction:  %w", err)
@@ -425,7 +425,7 @@ func (s Store) SetlistItemsGetItem(ctx context.Context, setlistID string, itemTy
 	return item, nil
 }
 
-func (s Store) SetlistItemsGetSetlistOrder(ctx context.Context, setlistID, bandID, userID string) ([]models.ReorderItem, error) {
+func (s Store) SetlistItemsGetSetlistOrder(ctx context.Context, setlistID, bandID, userID string) ([]ReorderItem, error) {
 	query := `
 		SELECT
 			si.id,
@@ -451,9 +451,9 @@ func (s Store) SetlistItemsGetSetlistOrder(ctx context.Context, setlistID, bandI
 	}
 	defer rows.Close()
 
-	order := []models.ReorderItem{}
+	order := []ReorderItem{}
 	for rows.Next() {
-		var orderItem models.ReorderItem
+		var orderItem ReorderItem
 		var itemType, songID, transitionID, breakID string
 		if err := rows.Scan(
 			&orderItem.ItemID,

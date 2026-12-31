@@ -3,7 +3,6 @@ package notifications
 import (
 	"bandplan/internal/auth"
 	requestlog "bandplan/internal/logging"
-	"bandplan/internal/models"
 	"log/slog"
 	"net/http"
 
@@ -33,11 +32,10 @@ func (h *Handler) SettingsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	data := models.SettingsPageData{
+	data := notificationSettingsPageData{
 		CSRFToken:               csrf.Token(r),
 		NotificationPreferences: prefs,
 		User:                    authCtx.User,
-		CurrentBand:             authCtx.CurrentBand,
 	}
 
 	h.render(w, r, "notification-settings.html", data, "Unable to load notification settings")

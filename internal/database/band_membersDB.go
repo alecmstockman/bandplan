@@ -41,6 +41,17 @@ const InsertBandMemberWithFullPermissions = `
 	)
 `
 
+const InsertBandMemberWithBasicPermissions = `
+	INSERT INTO band_members (
+		band_id, user_id,
+		create_songs, edit_songs,
+		create_setlists, edit_setlists,
+		create_events, edit_events,
+		create_todos, edit_todos
+	) VALUES ($1, $2, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE)
+	ON CONFLICT (band_id, user_id) DO NOTHING
+`
+
 func BandMembersGetMembersByBandID(ctx context.Context, db *sql.DB, bandID string) ([]models.User, error) {
 
 	query := `

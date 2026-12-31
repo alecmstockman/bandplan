@@ -86,13 +86,11 @@ func (s Store) UsersRegTableUpdateInitialUser(ctx context.Context, user UserRegi
 	query := `
 		UPDATE user_registrations
 		SET
-			access_code_hash = NULLIF($2, ''),
-			first_name = $3,
-			last_name = $4,
-			display_name = $5,
-			band_id = NULLIF($6, ''),
-			timezone = $7,
-			email = $8,
+			first_name = $2,
+			last_name = $3,
+			display_name = $4,
+			timezone = $5,
+			email = $6,
 			updated_at = CURRENT_TIMESTAMP
 		WHERE user_registration_id = $1
 			AND expires_at > NOW()
@@ -118,11 +116,9 @@ func (s Store) UsersRegTableUpdateInitialUser(ctx context.Context, user UserRegi
 		ctx,
 		query,
 		user.RegistrationTokenHash,
-		user.AccessCodeHash,
 		user.FirstName,
 		user.LastName,
 		user.DisplayName,
-		user.BandID,
 		user.Timezone,
 		user.Email,
 	).Scan(
@@ -154,9 +150,31 @@ func (s Store) UsersRegTableUpdateInitialUser(ctx context.Context, user UserRegi
 	return updatedUser, nil
 }
 
-func (s Store) UserRegTableValidateRegistrationToken(ctx context.Context, registrationTokenHash string) (bool, error) {
-	log.Println("- UserRegTableValidateRegistrationToken")
+func (s Store) updateRegistrationBand(ctx context.Context, registrationTokenHash, accessCodeHash, bandID string) error {
+	result, err := s.db.ExecContext(ctx, `
+		UPDATE user_registrations
+		SET access_code_hash = NULLIF($2, ''), band_id = NULLIF($3, ''), updated_at = CURRENT_TIMESTAMP
+		WHERE user_registration_id = $1 AND expires_at > NOW()
+	`, registrationTokenHash, accessCodeHash, bandID)
+	if err != nil {
+		return err
+	}
+	count, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if count == 0 {
+		return ErrRegistrationExpired
+	}
+	return nil
+}
 
+func (s Store) discardRegistration(ctx context.Context, registrationTokenHash string) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM user_registrations WHERE user_registration_id = $1`, registrationTokenHash)
+	return err
+}
+
+func (s Store) UserRegTableValidateRegistrationToken(ctx context.Context, registrationTokenHash string) (bool, error) {
 	query := `
 		SELECT expires_at
 		FROM user_registrations
@@ -181,8 +199,6 @@ func (s Store) UserRegTableValidateRegistrationToken(ctx context.Context, regist
 }
 
 func (s Store) UsersRegTableGetRegistrationToken(ctx context.Context, registrationTokenHash string) (UserRegistration, error) {
-	log.Println("- UsersRegTableGetRegistrationToken")
-
 	query := `
 		SELECT
 			id,
@@ -231,8 +247,6 @@ func (s Store) UsersRegTableGetRegistrationToken(ctx context.Context, registrati
 }
 
 func (s Store) UsersRegTableDeleteExpiredUserByEmail(ctx context.Context, email string) error {
-	log.Println("- UsersRegTableDeleteExpiredUserByEmail")
-
 	query := `
 		DELETE FROM user_registrations
 		WHERE LOWER(email) = LOWER($1)

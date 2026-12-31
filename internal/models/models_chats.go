@@ -52,14 +52,6 @@ type ChatPreview struct {
 	UpdatedAt         time.Time
 }
 
-type PinnedChatsPageData struct {
-	User          User
-	Band          Band
-	ChatID        string
-	Messages      []Message
-	Notifications []Notification
-}
-
 type ChatsPageData struct {
 	CSRFToken     string
 	User          User
@@ -67,26 +59,6 @@ type ChatsPageData struct {
 	Members       []User
 	PrimaryChat   ChatPreview
 	Chats         []ChatPreview
-	Notifications []Notification
-}
-
-type ChatPageData struct {
-	BackURL       string
-	User          User
-	Band          Band
-	Members       []User
-	Chat          Chat
-	Messages      []Message
-	Notifications []Notification
-}
-
-type ChatSettingsPageData struct {
-	User          User
-	Band          Band
-	Members       []User
-	Chat          Chat
-	Messages      []Message
-	NonMembers    []User
 	Notifications []Notification
 }
 

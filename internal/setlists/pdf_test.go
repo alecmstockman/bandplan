@@ -55,7 +55,7 @@ func TestFitSetlistPDFItems(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			pdf := newSetlistTestPDF(t)
-			items := setlistPDFItems(setlistTestSongs(tt.count, tt.title), models.SetlistPDFOptions{Songs: true, Numbered: true})
+			items := setlistPDFItems(setlistTestSongs(tt.count, tt.title), SetlistPDFOptions{Songs: true, Numbered: true})
 			layout, err := fitSetlistPDFItems(pdf, items, 512, 576)
 			if err != nil {
 				t.Fatal(err)
@@ -93,7 +93,7 @@ func TestSetlistPDFFitCountsVisibleItemsAndScalesStyles(t *testing.T) {
 		models.SetlistItem{ItemType: models.SetlistItemBreak, Break: &models.Break{Title: "Hidden"}},
 	)
 	// With breaks hidden, only 24 of 26 stored items are visible.
-	items := setlistPDFItems(setlist, models.SetlistPDFOptions{Songs: true, Numbered: true, Transitions: true})
+	items := setlistPDFItems(setlist, SetlistPDFOptions{Songs: true, Numbered: true, Transitions: true})
 	if len(items) != 24 {
 		t.Fatalf("visible count = %d; want 24", len(items))
 	}
@@ -118,7 +118,7 @@ func TestSetlistPDFFitCountsVisibleItemsAndScalesStyles(t *testing.T) {
 		t.Error("fit trials mutated original item font sizes")
 	}
 	// Enabling breaks brings the count to 26 and must disable shrinking.
-	allItems := setlistPDFItems(setlist, models.SetlistPDFOptions{Songs: true, Numbered: true, Transitions: true, Breaks: true})
+	allItems := setlistPDFItems(setlist, SetlistPDFOptions{Songs: true, Numbered: true, Transitions: true, Breaks: true})
 	layout, err = fitSetlistPDFItems(pdf, allItems, 512, 576)
 	if err != nil {
 		t.Fatal(err)
@@ -130,7 +130,7 @@ func TestSetlistPDFFitCountsVisibleItemsAndScalesStyles(t *testing.T) {
 
 func TestSetlistPDFFitRewrapsAtSmallerSizes(t *testing.T) {
 	pdf := newSetlistTestPDF(t)
-	items := setlistPDFItems(setlistTestSongs(25, "A moderately long song title with several extra words"), models.SetlistPDFOptions{Songs: true, Numbered: true})
+	items := setlistPDFItems(setlistTestSongs(25, "A moderately long song title with several extra words"), SetlistPDFOptions{Songs: true, Numbered: true})
 	standard, err := layoutSetlistPDFItems(pdf, items, 512, 1)
 	if err != nil {
 		t.Fatal(err)
@@ -161,7 +161,7 @@ func TestGenerateSetlistPDFFitting(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Chdir("../..")
-			data, err := generatePDF("Band", setlistTestSongs(tt.count, tt.title), models.SetlistPDFOptions{Songs: true, Numbered: true})
+			data, err := generatePDF("Band", setlistTestSongs(tt.count, tt.title), SetlistPDFOptions{Songs: true, Numbered: true})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -205,7 +205,7 @@ func TestSetlistPDFSongDetailOptions(t *testing.T) {
 	setlist.Items[0].Song.Tuning = "Drop D"
 	setlist.Items[0].Song.LengthSeconds = 208
 	for mask := 0; mask < 16; mask++ {
-		options := models.SetlistPDFOptions{Songs: true, Length: mask&1 != 0, Tempo: mask&2 != 0, Key: mask&4 != 0, Tuning: mask&8 != 0}
+		options := SetlistPDFOptions{Songs: true, Length: mask&1 != 0, Tempo: mask&2 != 0, Key: mask&4 != 0, Tuning: mask&8 != 0}
 		items := setlistPDFItems(setlist, options)
 		if len(items) != 1 {
 			t.Fatal("selected song missing")
@@ -231,11 +231,11 @@ func TestSetlistPDFSongDetailOptions(t *testing.T) {
 		}
 	}
 	// Unknown fields should not introduce placeholders, empty separators or a blank detail line.
-	empty := setlistPDFItems(setlistTestSongs(1, "Unknown"), models.SetlistPDFOptions{Songs: true, Length: true, Tempo: true, Key: true, Tuning: true})
+	empty := setlistPDFItems(setlistTestSongs(1, "Unknown"), SetlistPDFOptions{Songs: true, Length: true, Tempo: true, Key: true, Tuning: true})
 	if len(empty[0].runs) != 1 || len(empty[0].details) != 0 {
 		t.Fatal("missing data should be omitted")
 	}
-	if len(setlistPDFItems(setlist, models.SetlistPDFOptions{})) != 0 {
+	if len(setlistPDFItems(setlist, SetlistPDFOptions{})) != 0 {
 		t.Error("unchecked Songs must hide songs")
 	}
 }
@@ -250,7 +250,7 @@ func TestSetlistPDFStageLayoutFitsDetails(t *testing.T) {
 			setlist.Items[i].Song.Tuning = "Drop D"
 			setlist.Items[i].Song.LengthSeconds = 208
 		}
-		items := setlistPDFItems(setlist, models.SetlistPDFOptions{Songs: true, Numbered: true, Length: true, Tempo: true, Key: true, Tuning: true})
+		items := setlistPDFItems(setlist, SetlistPDFOptions{Songs: true, Numbered: true, Length: true, Tempo: true, Key: true, Tuning: true})
 		layout, err := fitSetlistPDFItems(pdf, items, 528, 555)
 		if err != nil {
 			t.Fatal(err)
@@ -279,7 +279,7 @@ func TestSetlistPDFStageLayoutFitsDetails(t *testing.T) {
 	// Longer details must wrap inside the same text column and be included in fitting.
 	setlist := setlistTestSongs(1, "A song with a longer title")
 	setlist.Items[0].Song.Tuning = strings.Repeat("Long tuning description ", 12)
-	items := setlistPDFItems(setlist, models.SetlistPDFOptions{Songs: true, Numbered: true, Tuning: true})
+	items := setlistPDFItems(setlist, SetlistPDFOptions{Songs: true, Numbered: true, Tuning: true})
 	layout, err := layoutSetlistPDFItems(pdf, items, 528, 1)
 	if err != nil {
 		t.Fatal(err)

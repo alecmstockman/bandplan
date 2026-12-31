@@ -92,10 +92,32 @@ func (h *Handler) AccessCodePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	registrationToken := strings.TrimSpace(r.FormValue("registration-id"))
+	registrationToken := strings.TrimSpace(r.PostForm.Get("registration-id"))
+	cookie, _ := r.Cookie("registration_token")
+	canResume := r.Method == http.MethodGet && cookie != nil && tokens.ValidateTokenLength(cookie.Value)
+	if canResume {
+		registrationToken = cookie.Value
+	}
+	if r.PostForm.Get("start-over") == "true" {
+		if cookie != nil && registrationToken == cookie.Value && tokens.ValidateTokenLength(registrationToken) {
+			if err := h.service.store.discardRegistration(r.Context(), tokens.HashRegistrationCode(registrationToken)); err != nil {
+				slog.Error("unable to discard registration", "request_id", requestlog.GetRequestID(r.Context()), "error", err)
+				writeRegistrationError(w, err)
+				return
+			}
+			h.clearRegistrationCookie(w)
+		}
+		http.Redirect(w, r, "/register/1", http.StatusSeeOther)
+		return
+	}
 	accessCode := tokens.NormalizeAccessCode(r.FormValue("access-code"))
 
 	data, err := h.service.RegistrationLoadAccessData(r.Context(), registrationToken, accessCode)
+	if canResume && (errors.Is(err, sql.ErrNoRows) || errors.Is(err, ErrRegistrationExpired)) {
+		h.clearRegistrationCookie(w)
+		canResume = false
+		err = nil
+	}
 	if err != nil {
 		slog.Error(
 			"unable to load auth context",
@@ -107,6 +129,7 @@ func (h *Handler) AccessCodePage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data.CSRFToken = csrf.Token(r)
+	data.CanResume = canResume
 
 	err = h.tmpl.ExecuteTemplate(w, "register-page1-access-code.html", data)
 	if err != nil {
@@ -135,7 +158,8 @@ func (h *Handler) UserInfoPage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	accessCode := tokens.NormalizeAccessCode(r.FormValue("access-code"))
-	if r.FormValue("skip-access-code") == "true" {
+	skipAccessCode := r.PostForm.Get("skip-access-code") == "true"
+	if skipAccessCode {
 		accessCode = ""
 	}
 	registrationToken := strings.TrimSpace(r.FormValue("registration-id"))
@@ -185,6 +209,13 @@ func (h *Handler) UserInfoPage(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		newUser = registeredUser
+		if r.Method == http.MethodPost && (skipAccessCode || accessCode != "") {
+			if err := h.service.store.updateRegistrationBand(r.Context(), registrationTokenHash, accessCodeHash, bandID); err != nil {
+				slog.Error("unable to save registration band", "request_id", requestlog.GetRequestID(r.Context()), "error", err)
+				writeRegistrationError(w, err)
+				return
+			}
+		}
 	}
 
 	newUser.RegistrationToken = registrationToken
@@ -279,7 +310,7 @@ func (h *Handler) UserInfoSubmit(w http.ResponseWriter, r *http.Request) {
 	bandID := ""
 	accessCodeHash := ""
 
-	if accessCode != "" {
+	if registrationToken == "" && accessCode != "" {
 		accessCodeHash = tokens.HashRegistrationCode(accessCode)
 
 		existingBandID, err := h.service.store.AccessCodesTableValidateCodeReturnBandID(r.Context(), accessCodeHash)
@@ -309,6 +340,11 @@ func (h *Handler) UserInfoSubmit(w http.ResponseWriter, r *http.Request) {
 
 	newUser, err := h.service.RegistrationSaveUserProfile(r.Context(), newUser)
 	if err != nil {
+		var pqErr *pq.Error
+		if errors.As(err, &pqErr) && pqErr.Code == "23505" && pqErr.Constraint == "idx_user_registrations_email" {
+			http.Error(w, "A signup is already in progress for this email. Continue in the original browser or try again after the draft expires (up to 10 minutes).", http.StatusConflict)
+			return
+		}
 		slog.Error(
 			"unable to create user registration profile",
 			"request_id", requestlog.GetRequestID(r.Context()),
@@ -530,6 +566,10 @@ func (h *Handler) PasswordSubmit(w http.ResponseWriter, r *http.Request) {
 		writeRegistrationError(w, err)
 		return
 	}
+	if r.PostForm.Has("registration-band-id") && r.PostForm.Get("registration-band-id") != user.BandID {
+		http.Error(w, "Your band selection changed. Return to the band step and try again.", http.StatusConflict)
+		return
+	}
 
 	fullName := user.FirstName + " " + user.LastName
 
@@ -548,9 +588,6 @@ func (h *Handler) PasswordSubmit(w http.ResponseWriter, r *http.Request) {
 		PrivacyVersion: currentPrivacyVersion,
 		TimeZone:       user.Timezone,
 	}
-
-	// band := models.Band{}
-
 	var bandID string
 
 	if user.AccessCodeHash != "" {

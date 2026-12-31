@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"html"
 	"html/template"
-	"log"
 	"net/url"
 	"path/filepath"
 	"regexp"
@@ -19,10 +18,6 @@ var funcMap = template.FuncMap{
 	"linkifyNotes": LinkifyNotes,
 	"add": func(a, b int) int {
 		return a + b
-	},
-	"printText": func(text string) string {
-		log.Println("\n", text)
-		return text
 	},
 	"formatDuration": func(totalSeconds int) string {
 		minutes := totalSeconds / 60

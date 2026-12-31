@@ -1,5 +1,3 @@
-console.log("chat-websocket.js loaded");
-
 let reconnectAttempts = 0;
 let reconnectTimer = null;
 let shouldReconnect = true;
@@ -26,8 +24,6 @@ function formatMessageTime(createdAt, timeZone) {
 }
 
 function setChatFormConnected(isConnected) {
-	console.log("setChatFormConnected")
-
     const input = document.getElementById("message-input");
     const button = document.querySelector(
         "#message-form button[type='submit']",
@@ -94,8 +90,6 @@ function createMessageReplyPreview(message) {
 }
 
 function appendOwnMessage(messagesElement, message) {
-	console.log("appendOwnMessage");
-
 	const listItem = document.createElement("li");
 
 	listItem.className = "message message-own";
@@ -135,8 +129,6 @@ function appendOwnMessage(messagesElement, message) {
 }
 
 function appendOtherMessage(messagesElement, message) {
-	console.log("appendOtherMessage");
-
 	const listItem = document.createElement("li");
 
 	listItem.className = "message test-message-other";
@@ -203,8 +195,6 @@ function appendOtherMessage(messagesElement, message) {
 }
 
 function appendMessageReaction(event) {
-	console.log("appendMessageReaction")
-
 	if (event.detail.failed) {
         console.error(
             "Unable to save reaction:",
@@ -216,7 +206,6 @@ function appendMessageReaction(event) {
 
 	const button = event.target.closest(".chat-emoji[data-reaction]");
 	if (!button) {
-		console.log("- No button")
 		return;
 	}
 
@@ -262,7 +251,6 @@ function appendMessageReaction(event) {
 }
 
 function handleIncomingMessage(event) {
-	console.log("handleIncomingMessage")
 	let message;
 
 	try {
@@ -317,7 +305,6 @@ function markVisibleChatRead() {
 }
 
 function connectChatWebSocket() {
-	console.log("\nconnectChatWebSocket")
     setChatFormConnected(false);
 
 	const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
@@ -325,8 +312,6 @@ function connectChatWebSocket() {
 	const socket = new WebSocket(socketURL);
 
 	socket.addEventListener("open", () => {
-		console.log("Chat WebSocket connected");
-
     reconnectAttempts = 0;
 
     if (reconnectTimer) {
@@ -341,9 +326,7 @@ function connectChatWebSocket() {
 
 	socket.addEventListener("message", handleIncomingMessage);
 
-	socket.addEventListener("close", (event) => {
-		console.log("Chat WebSocket disconnected:", event.code);
-
+	socket.addEventListener("close", () => {
         setChatFormConnected(false);
 
         if (shouldReconnect) {
@@ -359,7 +342,6 @@ function connectChatWebSocket() {
 }
 
 function handleMessageFormSubmit(event) {
-	console.log("handleMessageFormSubmit")
 	const form = event.target;
 
 	if (!(form instanceof HTMLFormElement) || form.id !== "message-form") {
@@ -419,7 +401,6 @@ function handleMessageFormSubmit(event) {
 }
 
 function scheduleReconnect() {
-	console.log("scheduleReconnect")
     if (reconnectTimer) {
         return;
     }
@@ -430,8 +411,6 @@ function scheduleReconnect() {
     );
 
     reconnectAttempts++;
-
-    console.log(`Reconnecting in ${delay}ms`);
 
     reconnectTimer = setTimeout(() => {
         reconnectTimer = null;
@@ -461,7 +440,6 @@ window.addEventListener("beforeunload", () => {
 });
 
 function scrollMessagesToBottom() {
-	// console.log("scrollMessagesToBottom")
 	const messagesElement = document.getElementById("messages");
 
 	if (!messagesElement) {
@@ -525,8 +503,6 @@ function appendTextWithMentions(container, text) {
 }
 
 function appendTextWithLinks(container, text) {
-	// console.log("appendTextWithLinks")
-
 	const urlPattern = /(https?:\/\/[^\s]+)/g;
 	const parts = text.split(urlPattern);
 
@@ -551,8 +527,6 @@ function appendTextWithLinks(container, text) {
 }
 
 function linkifyExistingMessages() {
-	// console.log("linkifyExistingMessages")
-
 	const messageTextElements =
 		document.querySelectorAll(".message-text");
 
@@ -566,11 +540,9 @@ function linkifyExistingMessages() {
 
 function addPressHandlers(element, {
     holdDuration = 600,
-    onTap,
     onHold,
 }) {
     let holdTimer = null;
-    let holdTriggered = false;
     let startX = 0;
     let startY = 0;
 
@@ -581,11 +553,6 @@ function addPressHandlers(element, {
         }
     }
 
-	function cancelPress() {
-		cancelHoldTimer();
-		holdTriggered = false;
-	}
-
     element.addEventListener("pointerdown", (event) => {
 		if (event.target.closest("a")) {
 			return;
@@ -595,13 +562,10 @@ function addPressHandlers(element, {
             return;
         }
 
-        holdTriggered = false;
         startX = event.clientX;
         startY = event.clientY;
 
         holdTimer = setTimeout(() => {
-            holdTriggered = true;
-
             navigator.vibrate?.(40);
 
             onHold?.(event, element);
@@ -617,23 +581,9 @@ function addPressHandlers(element, {
         }
     });
 
-    element.addEventListener("pointerup", (event) => {
-        cancelHoldTimer();
-
-		if (event.target.closest("a")) {
-			holdTriggered = false;
-			return;
-		}
-
-		if (!holdTriggered) {
-            onTap?.(event, element);
-        }
-
-        holdTriggered = false;
-    });
-
-    element.addEventListener("pointercancel", cancelPress);
-    element.addEventListener("pointerleave", cancelPress);
+    element.addEventListener("pointerup", cancelHoldTimer);
+    element.addEventListener("pointercancel", cancelHoldTimer);
+    element.addEventListener("pointerleave", cancelHoldTimer);
 
     element.addEventListener("contextmenu", (event) => {
 		if (event.target.closest("a")) {
@@ -648,8 +598,6 @@ const chatBackdrop = document.getElementById("chat-backdrop");
 const chatPopupMessage = document.getElementById("chat-popup-message")
 
 function closeChatReactionPopup(event) {
-	console.log("closeChatReactionPopup")
-
 	const chatPopup = document.getElementById("chat-popup-box")
 	const chatBackdrop = document.getElementById("chat-backdrop");
 	const chatPopupMessage = document.getElementById("chat-popup-message")
@@ -669,8 +617,6 @@ function closeChatReactionPopup(event) {
 	}
 
 function openMessageOptions(messageElement) {
-	console.log("openMessageOptions")
-
 	const chatPopup = document.getElementById("chat-popup-box")
 	const chatPinButton = document.getElementById("chat-settings-pin")
 	const chatReaction = document.getElementById("chat-reactions-box");
@@ -697,8 +643,6 @@ function openMessageOptions(messageElement) {
 	const existingValues = JSON.parse(
     chatPinButton?.getAttribute("hx-vals") || "{}"
 	);
-
-	console.log("existing values: ", existingValues)
 
 	const updatedValues = {
 		...existingValues,
@@ -822,7 +766,6 @@ function scrollToRepliedMessage(replyPreview) {
 }
 
 function closeMessageOptions() {
-	// console.log("closeMessageOptions")
 	document
 		.querySelectorAll(".message-selected")
 		.forEach((element) => {
@@ -834,8 +777,6 @@ function closeMessageOptions() {
 }
 
 function configureMessagePressHandlers() {
-	// console.log("configureMessagePressHandlers")
-
 	const messages = document.querySelectorAll(".message");
 
 	for (const messageElement of messages) {
@@ -844,8 +785,6 @@ function configureMessagePressHandlers() {
 }
 
 function configureSingleMessagePressHandler(messageElement) {
-	// console.log("configureSingleMessagePressHandler")
-
 	if (messageElement.dataset.pressHandlerConfigured === "true") {
 		return;
 	}
@@ -854,13 +793,6 @@ function configureSingleMessagePressHandler(messageElement) {
 
 	addPressHandlers(messageElement, {
 		holdDuration: 600,
-
-		onTap: (_event, element) => {
-			console.log(
-				"Tapped message",
-				element.dataset.messageId,
-			);
-		},
 
 		onHold: (_event, element) => {
 			openMessageOptions(
@@ -899,7 +831,6 @@ linkifyExistingMessages();
 scrollMessagesToBottom();
 
 function closeAddMenu() {
-	// console.log("closeAddMenu")
 	addMenu?.classList.remove("open");
 	sideMenuBackdrop?.classList.remove("open");
 }
@@ -927,13 +858,6 @@ const members = Array.from(
     displayName: element.dataset.displayName,
   }),
 );
-
-// console.log(document.querySelectorAll(".chat-member").length);
-
-// for (const member of members) {
-// 	console.log("userID", member.userID);
-// 	console.log('displayName: ', member.displayName);
-// };
 
 const input = document.getElementById("message-input");
 
@@ -969,9 +893,7 @@ input.addEventListener("input", () => {
 	let taggedName = ""
 
 	for (const member of members) {
-		// console.log("userTag: ", userTag, ", member.DisplayName: ", member.displayName);
 		if (userTag.toLowerCase() === "@" + member.displayName.toLowerCase()) {
-			// console.log("TAG: ", userTag);
 			taggedID = member.userID;
 			taggedName = member.displayName;
 			break
@@ -1010,7 +932,4 @@ input.addEventListener("input", () => {
 		tagging = false;
 		userTag = "";
 	}
-
-	// console.log("tagged User:", taggedName);
-	// console.log("tagged id:  ", taggedID);
 });

@@ -23,42 +23,37 @@
           action="/register/2"
           method="post">
 
-          <span class="access-code-head">Do you have an access code?</span>
-
           <input type="hidden" name="registration-id" value="{{ .RegistrationToken }}">
           <input type="hidden" name="gorilla.csrf.Token" value="{{ .CSRFToken }}">
 
-          {{ if . }}
-            <input 
-              class="login-form-input"
-              type="text" 
-              name="access-code" 
-              value="{{ .AccessCode }}">
-          {{ else }}
-            <input 
-              class="login-form-input"
-              type="text" 
-              name="access-code" 
-              placeholder="Enter Your Access Code">
-          {{ end }}
-
+          {{ if .CanResume }}
+          <span class="access-code-head">You have an unfinished signup.</span>
           <div class="button-row-join">
-            <button
-              class="login-button login-button-join register-back-button" 
-              type="submit"
-              name="skip-access-code"
-              value="true"
-              formaction="/register/2"
-              formmethod="post"
-              formnovalidate>
-              Create Band
-            </button>
-            <button 
-              class="login-button login-button-join" 
-              submit>
-              Enter
-            </button>
+            <button class="login-button login-button-join register-back-button" type="submit"
+              name="start-over" value="true" formaction="/register/1" formnovalidate>Start over</button>
+            <a class="login-button login-button-join" href="/register/3">Continue signup</a>
           </div>
+          {{ else }}
+            <span class="access-code-head">Do you have an access code?</span>
+            <input 
+              class="login-form-input"
+              type="text" 
+              name="access-code" 
+              value="{{ .AccessCode }}"
+              placeholder="Enter Your Access Code">
+
+            <div class="button-row-join">
+              <button
+                class="login-button login-button-join register-back-button"
+                type="submit"
+                name="skip-access-code"
+                value="true"
+                formnovalidate>
+                Create Band
+              </button>
+              <button class="login-button login-button-join" type="submit">Enter</button>
+            </div>
+          {{ end }}
 
           <a
             class="register-login"

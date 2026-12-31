@@ -39,14 +39,6 @@ type Reminder struct {
 	UpdatedBy      *string
 }
 
-type ReminderInput struct {
-	BandID       *string
-	UserID       string
-	ResourceType ReminderType
-	ResourceID   string
-	ResourceName string
-}
-
 type RemindAtInput struct {
 	TimeOf          bool
 	FiveMinBefore   bool

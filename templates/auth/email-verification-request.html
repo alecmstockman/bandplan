@@ -58,14 +58,5 @@
       </p>
     </main>
 
-    <script>
-      document.addEventListener("htmx:beforeSwap", (event) => {
-        if (event.detail.target?.id === "verification-message" &&
-            event.detail.xhr.status === 429) {
-          event.detail.shouldSwap = true;
-          event.detail.isError = false;
-        }
-      });
-    </script>
   </body>
 </html>

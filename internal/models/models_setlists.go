@@ -12,31 +12,6 @@ type SetlistPage struct {
 	Notifications []Notification
 }
 
-type SetlistSongsAddPage struct {
-	CSRFToken string
-	User      User
-	Band      Band
-	Songs     []SongSummary
-	Setlist   Setlist
-	BackURL   string
-}
-
-type SetlistSummary struct {
-	SetlistID   string
-	BandID      string
-	Name        string
-	Slug        string
-	SongCount   string
-	Length      int
-	IsPrimary   bool
-	ArtworkID   string
-	ArtworkPath string
-	CreatedAt   time.Time
-	CreatedBy   string
-	UpdatedAt   time.Time
-	UpdatedBy   string
-}
-
 type Setlist struct {
 	ID          int
 	SetlistID   string
@@ -64,16 +39,6 @@ const (
 	SetlistItemBreak      SetlistItemType = "break"
 )
 
-type SetlistItemPage struct {
-	User          User
-	Band          Band
-	Item          SetlistItem
-	Title         string
-	Length        int
-	Type          SetlistItemType
-	Notifications []Notification
-}
-
 type SetlistItem struct {
 	ID        string
 	SetlistID string
@@ -91,16 +56,4 @@ type SetlistItem struct {
 	CreatedBy string
 	UpdatedAt time.Time
 	UpdatedBy string
-}
-
-type SetlistPDFOptions struct {
-	Numbered    bool
-	Songs       bool
-	Transitions bool
-	Breaks      bool
-	Length      bool
-	Tempo       bool
-	Key         bool
-	Tuning      bool
-	Capo        bool
 }

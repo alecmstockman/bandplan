@@ -35,7 +35,7 @@ func (s *Service) nextTasks(ctx context.Context, user models.User, band models.B
 	return s.store.nextTasks(ctx, band.BandID, user.UserID)
 }
 
-func (s *Service) Page(ctx context.Context, user models.User, band models.Band) (models.HomePageData, error) {
+func (s *Service) Page(ctx context.Context, user models.User, band models.Band) (HomePageData, error) {
 
 	var (
 		messages      []models.Message
@@ -87,10 +87,10 @@ func (s *Service) Page(ctx context.Context, user models.User, band models.Band) 
 	})
 
 	if err := group.Wait(); err != nil {
-		return models.HomePageData{}, err
+		return HomePageData{}, err
 	}
 
-	data := models.HomePageData{
+	data := HomePageData{
 		User:          user,
 		Band:          band,
 		Event:         event,

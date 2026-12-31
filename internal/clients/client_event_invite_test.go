@@ -10,7 +10,7 @@ import (
 func TestRenderEventInviteEmail(t *testing.T) {
 	t.Setenv("APP_BASE_URL", "https://app.bandplan.app")
 	start := time.Date(2026, time.December, 20, 20, 30, 0, 0, time.UTC)
-	body, err := renderEventInviteEmail(models.EventInviteEmailData{
+	body, err := renderEventInviteEmail(EventInviteEmailData{
 		Recipient: models.User{FirstName: "<Alex>"},
 		Band:      models.Band{Name: "Rock & Roll"},
 		Event: models.Event{
@@ -39,7 +39,7 @@ func TestRenderEventInviteEmail(t *testing.T) {
 
 func TestRenderEventInviteEmailFallbacks(t *testing.T) {
 	t.Setenv("APP_BASE_URL", "https://app.bandplan.app")
-	body, err := renderEventInviteEmail(models.EventInviteEmailData{})
+	body, err := renderEventInviteEmail(EventInviteEmailData{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +50,7 @@ func TestRenderEventInviteEmailFallbacks(t *testing.T) {
 
 func TestRenderEventInviteEmailRequiresAppURL(t *testing.T) {
 	t.Setenv("APP_BASE_URL", "")
-	if _, err := renderEventInviteEmail(models.EventInviteEmailData{}); err == nil {
+	if _, err := renderEventInviteEmail(EventInviteEmailData{}); err == nil {
 		t.Fatal("expected missing APP_BASE_URL error")
 	}
 }

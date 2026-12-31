@@ -389,12 +389,12 @@ func (h *Handler) loadChecklistItemPageData(
 	item models.ChecklistItem,
 	isPersonalChecklist bool,
 	isTemplateChecklist bool,
-) (models.ChecklistItemPage, error) {
+) (ChecklistItemPage, error) {
 	songs, setlists, events, members, err := h.loadChecklistOptions(r.Context(), user, band)
 	if err != nil {
-		return models.ChecklistItemPage{}, err
+		return ChecklistItemPage{}, err
 	}
-	return models.ChecklistItemPage{
+	return ChecklistItemPage{
 		CSRFToken:           csrf.Token(r),
 		BackURL:             checklistBackURL(r),
 		RelatedReturnURL:    checklistDetailURL(r, item.ChecklistID),

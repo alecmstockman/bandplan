@@ -203,7 +203,7 @@ func (h *Handler) ChartDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !authCtx.User.Permissions.EditSongs {
+	if !authCtx.User.Permissions.DeleteSongs {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}

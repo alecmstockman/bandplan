@@ -378,8 +378,8 @@ func (s *Store) markAllAsRead(ctx context.Context, bandID, userID string) error 
 }
 
 // Missing rows use the channel defaults established by the preferences migration.
-func (s *Store) getPreferences(ctx context.Context, userID string) (models.NotificationPreferences, error) {
-	var prefs models.NotificationPreferences
+func (s *Store) getPreferences(ctx context.Context, userID string) (notificationPreferences, error) {
+	var prefs notificationPreferences
 	err := s.db.QueryRowContext(ctx, `
 		SELECT
 			COALESCE((SELECT enabled FROM user_app_notifications WHERE user_id = $1), TRUE),

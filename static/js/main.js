@@ -1,8 +1,3 @@
-
-
-console.log("main.js loaded");
-
-
 function getCSRFToken() {
     const tokenCookie = document.cookie
         .split("; ")
@@ -32,12 +27,13 @@ let loginErrorTimeout;
 
 document.addEventListener("htmx:beforeSwap", (event) => {
     const target = event.detail.target;
+    const status = event.detail.xhr.status;
 
-    if (!(target instanceof HTMLElement) || target.id !== "error-message") {
-        return;
-    }
-
-    if ([401, 429].includes(event.detail.xhr.status)) {
+    const loginError = target instanceof HTMLElement && target.id === "error-message" &&
+        [401, 429].includes(status);
+    const verificationResendError = event.detail.pathInfo?.requestPath === "/email/verification/resend" &&
+        [429, 503].includes(status);
+    if (loginError || verificationResendError) {
         event.detail.shouldSwap = true;
         event.detail.isError = false;
     }
@@ -76,63 +72,3 @@ async function copyToClipboard(text, button) {
         console.error(err);
     }
 }
-
-
-// document.addEventListener("click", (event) => {
-//     const target = event.target;
-
-//     if (!(target instanceof Element)) {
-//         return;
-//     }
-
-//     const leftMenu = document.getElementById("left-menu");
-//     const rightMenu = document.getElementById("right-menu");
-
-//     if (target.closest("#menu-button")) {
-//         leftMenu?.classList.toggle("toggle");
-//         rightMenu?.classList.remove("toggle");
-//         return;
-//     }
-
-//     if (target.closest("#close-left-menu")) {
-//         leftMenu?.classList.remove("toggle");
-//         return;
-//     }
-
-//     if (target.closest("#right-menu-button")) {
-//         rightMenu?.classList.toggle("toggle");
-//         leftMenu?.classList.remove("toggle");
-//         return;
-//     }
-
-//     if (target.closest("#close-right-menu")) {
-//         rightMenu?.classList.remove("toggle");
-//         return;
-//     }
-
-//     if (
-//         leftMenu?.classList.contains("toggle") &&
-//         !target.closest("#left-menu")
-//     ) {
-//         leftMenu.classList.remove("toggle");
-//     }
-
-//     if (
-//         rightMenu?.classList.contains("toggle") &&
-//         !target.closest("#right-menu")
-//     ) {
-//         rightMenu.classList.remove("toggle");
-//     }
-// });
-
-// document.addEventListener("keydown", (event) => {
-//     if (event.key !== "Escape") {
-//         return;
-//     }
-
-//     document.getElementById("left-menu")
-//         ?.classList.remove("toggle");
-
-//     document.getElementById("right-menu")
-//         ?.classList.remove("toggle");
-// });

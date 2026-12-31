@@ -76,7 +76,6 @@ func NewR2Storage(ctx context.Context) (*R2Storage, error) {
 }
 
 func (storage *R2Storage) Upload(ctx context.Context, key string, body io.Reader, contentType string) (string, error) {
-	log.Println("- R2 Upload")
 	key = strings.TrimLeft(key, "/")
 
 	if key == "" {

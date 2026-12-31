@@ -789,7 +789,7 @@ func (h *Handler) ReorderSave(w http.ResponseWriter, r *http.Request) {
 	setlistID := r.FormValue("setlistID")
 	orderJSON := r.FormValue("order")
 
-	var order []models.ReorderItem
+	var order []ReorderItem
 
 	err = json.Unmarshal([]byte(orderJSON), &order)
 	if err != nil {
@@ -874,11 +874,6 @@ func (h *Handler) Duplicate(w http.ResponseWriter, r *http.Request) {
 	slog.Debug("HandlerSetlistDuplicate", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
 }
 
-func (h *Handler) Share(w http.ResponseWriter, r *http.Request) {
-	slog.Debug("HandlerSetlistShare", "request_id", requestlog.GetRequestID(r.Context()), "path", r.URL.Path)
-
-}
-
 func (h *Handler) ExportPDF(w http.ResponseWriter, r *http.Request) {
 
 	authCtx, err := auth.FromContext(r.Context())
@@ -896,7 +891,7 @@ func (h *Handler) ExportPDF(w http.ResponseWriter, r *http.Request) {
 
 	setlistID := r.PathValue("id")
 
-	options := models.SetlistPDFOptions{
+	options := SetlistPDFOptions{
 		Numbered:    r.FormValue("numbered") == "true",
 		Songs:       r.FormValue("songs") == "true",
 		Transitions: r.FormValue("transitions") == "true",

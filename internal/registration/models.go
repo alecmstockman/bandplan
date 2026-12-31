@@ -11,6 +11,7 @@ type RegistrationPages struct {
 	Band              models.Band
 	AccessCode        string
 	RegistrationToken string
+	CanResume         bool
 	BandName          string
 }
 

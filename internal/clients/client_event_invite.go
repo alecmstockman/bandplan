@@ -1,7 +1,6 @@
 package clients
 
 import (
-	"bandplan/internal/models"
 	"bytes"
 	"embed"
 	"fmt"
@@ -17,7 +16,7 @@ var eventInviteTemplate = template.Must(
 	template.ParseFS(eventInviteTemplateFiles, "templates/event-invite.html"),
 )
 
-func renderEventInviteEmail(data models.EventInviteEmailData) (string, error) {
+func renderEventInviteEmail(data EventInviteEmailData) (string, error) {
 	eventURL, err := buildAppURL("/event", url.Values{"event-id": {data.Event.EventID}})
 	if err != nil {
 		return "", fmt.Errorf("build event invite link: %w", err)
@@ -52,7 +51,7 @@ func renderEventInviteEmail(data models.EventInviteEmailData) (string, error) {
 
 	var body bytes.Buffer
 	if err := eventInviteTemplate.ExecuteTemplate(&body, "event-invite.html", struct {
-		models.EventInviteEmailData
+		EventInviteEmailData
 		EventURL string
 		When     string
 		Where    string

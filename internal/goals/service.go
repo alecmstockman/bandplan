@@ -41,16 +41,16 @@ func (s *Service) Page(ctx context.Context, user models.User, band models.Band) 
 	}, nil
 }
 
-func (s *Service) CreatePage(ctx context.Context, user models.User, band models.Band) (models.GoalsListCreatePageData, error) {
+func (s *Service) CreatePage(ctx context.Context, user models.User, band models.Band) (GoalsListCreatePageData, error) {
 	data, err := s.Page(ctx, user, band)
 	if err != nil {
-		return models.GoalsListCreatePageData{}, err
+		return GoalsListCreatePageData{}, err
 	}
 
-	return models.GoalsListCreatePageData{
+	return GoalsListCreatePageData{
 		User:          data.User,
 		Band:          data.Band,
-		GoalsList:     models.GoalsList{},
+		GoalsList:     GoalsList{},
 		Notifications: data.Notifications,
 	}, nil
 }

@@ -67,9 +67,6 @@ const (
 	PushTodoListAssignedBody PushNotifBody = "A To-Do list has been assigned to you!"
 	PushTodoListDeletedBody  PushNotifBody = "A To-Do list has been deleted!"
 
-	// PushTodoAssignedBody is retained for existing callers.
-	PushTodoAssignedBody PushNotifBody = PushTodoListAssignedBody
-
 	PushChecklistCreatedBody  PushNotifBody = "A checklist has been created!"
 	PushChecklistUpdatedBody  PushNotifBody = "A checklist has been updated!"
 	PushChecklistAssignedBody PushNotifBody = "A checklist has been assigned to you!"

@@ -182,6 +182,8 @@ func (h *Handler) Resend(w http.ResponseWriter, r *http.Request) {
 			"path", r.URL.Path,
 			"error", err,
 		)
+		http.Error(w, "Couldn't send a verification email right now. Please try again shortly.", http.StatusServiceUnavailable)
+		return
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

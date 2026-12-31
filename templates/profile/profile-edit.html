@@ -163,6 +163,10 @@
                   id="profile-timezone"
                   class="profile-info-edit-input"
                   name="timezone">
+                  {{ $zone := .User.TimeZone }}
+                  {{ if and $zone (not (eq $zone "UTC" "America/New_York" "America/Chicago" "America/Denver" "America/Los_Angeles" "America/Anchorage" "Pacific/Honolulu" "Europe/London" "Europe/Dublin" "Europe/Lisbon" "Europe/Berlin" "Europe/Helsinki")) }}
+                    <option value="{{ $zone }}" selected>{{ $zone }}</option>
+                  {{ end }}
                   <option value="UTC" {{ if eq .User.TimeZone "UTC" }}selected{{ end }}>UTC</option>
                   <option value="America/New_York" {{ if eq .User.TimeZone "America/New_York" }}selected{{ end }}>Eastern Time</option>
                   <option value="America/Chicago" {{ if eq .User.TimeZone "America/Chicago" }}selected{{ end }}>Central Time</option>

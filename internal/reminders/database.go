@@ -5,41 +5,6 @@ import (
 	"fmt"
 )
 
-func (s *Service) RemindersTableCreateReminder(ctx context.Context, reminder Reminder) error {
-
-	query := `
-		INSERT INTO reminders (
-			reminder_id,
-			band_id,
-			user_id,
-			resource_type,
-			resource_id,
-			body,
-			remind_at,
-			created_by
-		) VALUES (
-			$1, $2, $3, $4, $5, $6, $7, $8
-		)
-	`
-
-	_, err := s.store.db.ExecContext(
-		ctx, query,
-		reminder.ReminderID,
-		reminder.BandID,
-		reminder.UserID,
-		reminder.ResourceType,
-		reminder.ResourceID,
-		reminder.Body,
-		reminder.RemindAt,
-		reminder.CreatedBy,
-	)
-	if err != nil {
-		return fmt.Errorf("RemindersTableCreateReminder - query: %w", err)
-	}
-
-	return nil
-}
-
 func (s *Service) RemindersTablePullCurrent(ctx context.Context, batchSize int, workerID string) ([]Reminder, error) {
 
 	query := `

@@ -4,23 +4,11 @@ import (
 	"time"
 )
 
-type HomePageData struct {
+type SettingsPageData struct {
 	CSRFToken     string
 	User          User
-	Band          Band
-	ChatID        string
-	Event         Event
-	ToDoItems     []ToDoItem
-	Messages      []Message
+	CurrentBand   Band
 	Notifications []Notification
-}
-
-type SettingsPageData struct {
-	NotificationPreferences NotificationPreferences
-	CSRFToken               string
-	User                    User
-	CurrentBand             Band
-	Notifications           []Notification
 }
 
 type PageHeaderData struct {
@@ -36,25 +24,6 @@ type BandsPageData struct {
 	Bands         []Band
 	Notifications []Notification
 	PageHeader    PageHeaderData
-}
-
-type BandPageData struct {
-	CSRFToken     string
-	User          User
-	Band          Band
-	SelectedBand  Band
-	CanEdit       bool
-	Notifications []Notification
-}
-
-type UserPageData struct {
-	CSRFToken     string
-	User          User
-	Band          Band
-	Member        User
-	Notifications []Notification
-	CurrentPage   string
-	BackURL       string
 }
 
 type MenuPageData struct {
@@ -76,13 +45,6 @@ type AdminPageData struct {
 	Code          string
 	Notifications []Notification
 	PageHeader    PageHeaderData
-}
-
-type UserPermissionsPageData struct {
-	CSRFToken string
-	User      User
-	Band      Band
-	Member    UserPermissions
 }
 
 type User struct {
@@ -182,15 +144,6 @@ type UserPermissions struct {
 	UpdatedBy string
 }
 
-type CreateNewBandData struct {
-	CSRFToken     string
-	User          User
-	Band          Band
-	CurrentPage   string
-	BackURL       string
-	Notifications []Notification
-}
-
 type Band struct {
 	ID     int
 	BandID string
@@ -213,12 +166,4 @@ type Band struct {
 	CreatedBy string
 	UpdatedAt time.Time
 	UpdatedBy string
-}
-
-type CalendarPageData struct {
-	CSRFToken     string
-	User          User
-	Band          Band
-	Events        []Event
-	Notifications []Notification
 }

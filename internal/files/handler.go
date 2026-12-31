@@ -146,6 +146,10 @@ func (h *Handler) Upload(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
 		return
 	}
+	if !authCtx.User.Permissions.EditBand {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
 	r.Body = http.MaxBytesReader(w, r.Body, 22<<20)
 	if err := r.ParseMultipartForm(20 << 20); err != nil {
 		if r.MultipartForm != nil {
@@ -249,6 +253,10 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 			"error", err,
 		)
 		http.Error(w, "Unable to load authenticated user", http.StatusInternalServerError)
+		return
+	}
+	if !authCtx.User.Permissions.EditBand {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
 	fileType := strings.TrimSpace(r.FormValue("file-type"))

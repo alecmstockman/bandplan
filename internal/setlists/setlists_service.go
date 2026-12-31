@@ -19,26 +19,26 @@ var (
 	errGenerateSetlistPDF = errors.New("unable to generate setlist PDF")
 )
 
-func (s Service) loadSetlistsPage(ctx context.Context, bandID, userID string) (models.SetlistData, error) {
+func (s Service) loadSetlistsPage(ctx context.Context, bandID, userID string) (SetlistData, error) {
 
 	setlistSummaries, err := s.store.getSetlistSummariesByBandIDAndUserID(ctx, bandID, userID)
 	if err != nil {
-		return models.SetlistData{}, fmt.Errorf("unable to load setlist summaries: %w", err)
+		return SetlistData{}, fmt.Errorf("unable to load setlist summaries: %w", err)
 	}
 
 	notifications, err := database.NotifTableGetNotificationsByUserID(ctx, s.store.db, bandID, userID)
 	if err != nil {
-		return models.SetlistData{}, fmt.Errorf("%w: %w", errLoadNotifications, err)
+		return SetlistData{}, fmt.Errorf("%w: %w", errLoadNotifications, err)
 	}
 
 	primarySetlist, err := s.store.getPrimarySetlistByIDAndUserID(ctx, bandID, userID)
 	if errors.Is(err, sql.ErrNoRows) {
 		primarySetlist = models.Setlist{}
 	} else if err != nil {
-		return models.SetlistData{}, fmt.Errorf("%w: %w", errLoadPrimarySetlist, err)
+		return SetlistData{}, fmt.Errorf("%w: %w", errLoadPrimarySetlist, err)
 	}
 
-	data := models.SetlistData{
+	data := SetlistData{
 		PrimarySetlist: primarySetlist,
 		Setlists:       setlistSummaries,
 		Notifications:  notifications,
@@ -47,21 +47,21 @@ func (s Service) loadSetlistsPage(ctx context.Context, bandID, userID string) (m
 	return data, nil
 }
 
-func (s Service) loadAddSongPage(ctx context.Context, setlistID, bandID, userID string) (models.SetlistSongsAddPage, error) {
+func (s Service) loadAddSongPage(ctx context.Context, setlistID, bandID, userID string) (SetlistSongsAddPage, error) {
 
 	songs, err := database.SongsTableGetAllSongsSummariesByBandID(ctx, s.store.db, bandID)
 	if err != nil {
-		return models.SetlistSongsAddPage{}, fmt.Errorf("unable to load songs: %w", err)
+		return SetlistSongsAddPage{}, fmt.Errorf("unable to load songs: %w", err)
 	}
 
 	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(ctx, s.store.db, setlistID, bandID, userID)
 	if err != nil {
-		return models.SetlistSongsAddPage{}, fmt.Errorf("%w: %w", errLoadSetlist, err)
+		return SetlistSongsAddPage{}, fmt.Errorf("%w: %w", errLoadSetlist, err)
 	}
 
 	backURL := "/setlist?setlist-id=" + setlist.SetlistID
 
-	data := models.SetlistSongsAddPage{
+	data := SetlistSongsAddPage{
 		Songs:   songs,
 		Setlist: setlist,
 		BackURL: backURL,
@@ -120,7 +120,7 @@ func (s Service) loadSetlistShareEmailOptions(ctx context.Context, setlistID, ba
 	return models.SetlistPage{Setlist: setlist, Band: band, Members: members}, nil
 }
 
-func (s Service) buildSetlistPDF(ctx context.Context, setlistID string, band models.Band, userID string, options models.SetlistPDFOptions) ([]byte, string, error) {
+func (s Service) buildSetlistPDF(ctx context.Context, setlistID string, band models.Band, userID string, options SetlistPDFOptions) ([]byte, string, error) {
 	setlist, err := database.SetlistsTableGetSetlistByIDAndUserID(ctx, s.store.db, setlistID, band.BandID, userID)
 	if err != nil {
 		return nil, "", fmt.Errorf("%w: %w", errLoadSetlist, err)

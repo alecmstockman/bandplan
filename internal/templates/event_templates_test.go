@@ -15,7 +15,7 @@ func TestCalendarProfileStyleHeader(t *testing.T) {
 	t.Chdir("../..")
 	tmpl := templates.Parse()
 	var output bytes.Buffer
-	if err := tmpl.ExecuteTemplate(&output, "calendar.html", models.CalendarPageData{
+	if err := tmpl.ExecuteTemplate(&output, "calendar.html", models.MenuPageData{
 		User: models.User{TimeZone: "UTC"},
 	}); err != nil {
 		t.Fatal(err)

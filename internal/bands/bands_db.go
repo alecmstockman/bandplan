@@ -286,11 +286,7 @@ func (s *Store) joinWithAccessCode(ctx context.Context, userID, sessionToken, ac
 		return "", fmt.Errorf("BandMembersJoinWithAccessCode - consume access code:  %w", err)
 	}
 
-	result, err := tx.ExecContext(ctx, `
-		INSERT INTO band_members (band_id, user_id)
-		VALUES ($1, $2)
-		ON CONFLICT (band_id, user_id) DO NOTHING
-	`, bandID, userID)
+	result, err := tx.ExecContext(ctx, database.InsertBandMemberWithBasicPermissions, bandID, userID)
 	if err != nil {
 		return "", fmt.Errorf("BandMembersJoinWithAccessCode - insert band member:  %w", err)
 	}
