@@ -138,7 +138,8 @@ func main() {
 	handleUser := authenticatedRoutes(authService, middleware.RequireUser)
 
 	imageService := images.NewService(r2Storage)
-	profileHandler := profile.NewHandler(tmpl, profile.NewStore(db), imageService, verificationService)
+	profileService := profile.NewService(profile.NewStore(db), imageService, verificationService)
+	profileHandler := profile.NewHandler(tmpl, profileService)
 
 	ctx, stop := signal.NotifyContext(
 		context.Background(),
@@ -509,7 +510,8 @@ func main() {
 	handleAuth(mux, "POST /admin/user/save", adminHandler.UserPermissionsUpdate)
 	handleAuth(mux, "POST /admin/access-code", registrationHandler.CreateAccessCode)
 
-	settingsHandler := settings.NewHandler(tmpl, authService.PasswordUpdate)
+	settingsService := settings.NewService(authService.PasswordUpdate)
+	settingsHandler := settings.NewHandler(tmpl, settingsService)
 	handleAuth(mux, "GET /settings", settingsHandler.Page)
 
 	handleAuth(mux, "GET /settings/notifications", notificationHandler.SettingsPage)

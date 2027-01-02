@@ -213,16 +213,15 @@ func (s Service) PasswordResetSendEmail(ctx context.Context, email string) error
 	}
 
 	user, err := s.store.getUserByEmail(ctx, normalizedEmail)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
 	if err != nil {
-		return fmt.Errorf("Unable to get user: %w", err)
+		return fmt.Errorf("look up password reset user: %w", err)
 	}
 
-	verified, err := s.store.checkEmailVerification(ctx, user.UserID)
-	if err != nil {
-		return err
-	}
-	if verified != true {
-		return ErrNotVerified
+	if !user.IsEmailVerified {
+		return nil
 	}
 
 	token, err := tokens.GenerateSessionToken()

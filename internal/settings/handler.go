@@ -4,7 +4,6 @@ import (
 	"bandplan/internal/auth"
 	requestlog "bandplan/internal/logging"
 	"bandplan/internal/models"
-	"context"
 	"errors"
 	"html/template"
 	"log/slog"
@@ -14,12 +13,12 @@ import (
 )
 
 type Handler struct {
-	tmpl           *template.Template
-	updatePassword func(ctx context.Context, userID, password string) error
+	tmpl    *template.Template
+	service *Service
 }
 
-func NewHandler(tmpl *template.Template, updatePassword func(ctx context.Context, userID, password string) error) *Handler {
-	return &Handler{tmpl: tmpl, updatePassword: updatePassword}
+func NewHandler(tmpl *template.Template, service *Service) *Handler {
+	return &Handler{tmpl: tmpl, service: service}
 }
 
 func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
@@ -88,13 +87,12 @@ func (h *Handler) PasswordUpdate(w http.ResponseWriter, r *http.Request) {
 	password := r.FormValue("password")
 	confirmation := r.FormValue("password-confirmation")
 
-	if password != confirmation {
-		h.renderPasswordPage(w, r, http.StatusBadRequest, "Passwords do not match.")
-		return
-	}
-
-	if err := h.updatePassword(r.Context(), authCtx.User.UserID, password); err != nil {
-		if errors.Is(err, auth.ErrInvalidPassword) {
+	if err := h.service.PasswordUpdate(r.Context(), authCtx.User.UserID, password, confirmation); err != nil {
+		switch {
+		case errors.Is(err, errPasswordsDoNotMatch):
+			h.renderPasswordPage(w, r, http.StatusBadRequest, "Passwords do not match.")
+			return
+		case errors.Is(err, auth.ErrInvalidPassword):
 			h.renderPasswordPage(w, r, http.StatusBadRequest, "Password must be between 8 and 255 characters.")
 			return
 		}
