@@ -11,3 +11,8 @@ type UserPageData struct {
 	CurrentPage   string
 	BackURL       string
 }
+
+type UpdateResult struct {
+	EmailChanged      bool
+	VerificationError error
+}

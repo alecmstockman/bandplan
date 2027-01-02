@@ -64,18 +64,18 @@ func TestLoginSuccess(t *testing.T) {
 		"email":    {email},
 		"password": {password},
 	}
-	req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(form.Encode()))
+	req := httptest.NewRequest(http.MethodPost, "/login/enter", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	recorder := httptest.NewRecorder()
 
 	handler.Login(recorder, req)
 
-	if recorder.Code != http.StatusOK {
+	if recorder.Code != http.StatusSeeOther {
 		t.Fatalf("status = %d; want %d; body = %q",
-			recorder.Code, http.StatusOK, recorder.Body.String())
+			recorder.Code, http.StatusSeeOther, recorder.Body.String())
 	}
-	if got := recorder.Header().Get("HX-Redirect"); got != "/" {
-		t.Errorf("HX-Redirect = %q; want /", got)
+	if got := recorder.Header().Get("Location"); got != "/" {
+		t.Errorf("Location = %q; want /", got)
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Errorf("database expectations: %v", err)
@@ -220,8 +220,9 @@ func TestLoginEmailVerification(t *testing.T) {
 
 			handler := NewHandler(tmpl, NewService(allowAllLoginLimiter{}, NewStore(db)), true)
 			form := url.Values{"email": {email}, "password": {password}}
-			req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(form.Encode()))
+			req := httptest.NewRequest(http.MethodPost, "/login/enter", strings.NewReader(form.Encode()))
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			req.Header.Set("HX-Request", "true")
 			recorder := httptest.NewRecorder()
 
 			handler.Login(recorder, req)

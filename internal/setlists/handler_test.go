@@ -40,6 +40,8 @@ func TestSetlistsHandlerMissingAuthContext(t *testing.T) {
 		{http.MethodPost, "/setlist/delete/song", handler.RemoveSong, http.StatusInternalServerError},
 		{http.MethodPost, "/setlist/delete/transition", handler.RemoveTransition, http.StatusSeeOther},
 		{http.MethodPost, "/setlist/delete/break", handler.RemoveBreak, http.StatusInternalServerError},
+		// Duplicate is a stub and returns an empty response.
+		{http.MethodPost, "/setlist/dublicate", handler.Duplicate, http.StatusOK},
 		{http.MethodGet, "/setlist/reorder", handler.Reorder, http.StatusInternalServerError},
 		{http.MethodPost, "/setlist/reorder/save", handler.ReorderSave, http.StatusInternalServerError},
 		{http.MethodGet, "/setlist/time/songs", handler.SongsTime, http.StatusInternalServerError},
@@ -85,6 +87,9 @@ func TestSetlistsHandlerMissingAuthContext(t *testing.T) {
 
 			if recorder.Code != test.wantStatus {
 				t.Errorf("status code = %d; want %d", recorder.Code, test.wantStatus)
+			}
+			if test.wantStatus == http.StatusOK && recorder.Body.Len() != 0 {
+				t.Errorf("body = %q; want an empty response", recorder.Body.String())
 			}
 		})
 	}

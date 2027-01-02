@@ -46,20 +46,21 @@ func (h *Handler) PasswordResetRequest(w http.ResponseWriter, r *http.Request) {
 	email := strings.TrimSpace(r.FormValue("email"))
 
 	err := h.service.PasswordResetSendEmail(r.Context(), email)
-	if err != nil {
+	switch {
+	case err == nil, errors.Is(err, ErrInvalidCredentials),
+		errors.Is(err, ErrLoginRateLimited), errors.Is(err, errPasswordResetRateLimited):
+	default:
 		slog.Error(
-			"user unable to send password reset email",
+			"unable to send password reset email",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"path", r.URL.Path,
 			"error", err,
 		)
-		http.Error(w, "Unable to send password reset email", http.StatusInternalServerError)
-		return
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusAccepted)
-	w.Write([]byte("An email to reset your password has been sent!"))
+	w.Write([]byte("If this address is eligible for password recovery, we’ll send a reset link."))
 }
 
 func (h *Handler) PasswordResetPage(w http.ResponseWriter, r *http.Request) {

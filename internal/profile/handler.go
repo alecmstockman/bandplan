@@ -1,14 +1,12 @@
 package profile
 
 import (
-	"bandplan/internal/accountverification"
 	"bandplan/internal/auth"
-	"bandplan/internal/clients"
-	"bandplan/internal/database"
 	"bandplan/internal/helpers"
 	"bandplan/internal/images"
 	requestlog "bandplan/internal/logging"
 	"bandplan/internal/models"
+	"database/sql"
 	"errors"
 	"html/template"
 	"log/slog"
@@ -16,25 +14,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/gorilla/csrf"
-	"github.com/lib/pq"
 )
 
 type Handler struct {
-	tmpl         *template.Template
-	store        *Store
-	verification *accountverification.Service
-	images       *images.Service
+	tmpl    *template.Template
+	service *Service
 }
 
-func NewHandler(
-	tmpl *template.Template,
-	store *Store,
-	imageService *images.Service,
-	verification *accountverification.Service,
-) *Handler {
-	return &Handler{tmpl: tmpl, store: store, images: imageService, verification: verification}
+func NewHandler(tmpl *template.Template, service *Service) *Handler {
+	return &Handler{tmpl: tmpl, service: service}
 }
 
 func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
@@ -49,11 +38,7 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user := authCtx.User
-	band := authCtx.CurrentBand
-	returnTo := r.URL.Query().Get("return")
-
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), h.store.db, band.BandID, user.UserID)
+	data, err := h.service.Page(r.Context(), authCtx.User, authCtx.CurrentBand)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",
@@ -64,13 +49,8 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := models.MenuPageData{
-		CSRFToken:     csrf.Token(r),
-		BackURL:       returnTo,
-		User:          user,
-		Band:          band,
-		Notifications: notifications,
-	}
+	data.CSRFToken = csrf.Token(r)
+	data.BackURL = r.URL.Query().Get("return")
 
 	err = h.tmpl.ExecuteTemplate(w, "profile.html", data)
 	if err != nil {
@@ -97,9 +77,8 @@ func (h *Handler) Edit(w http.ResponseWriter, r *http.Request) {
 	}
 
 	user := authCtx.User
-	band := authCtx.CurrentBand
 
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), h.store.db, band.BandID, user.UserID)
+	data, err := h.service.Page(r.Context(), user, authCtx.CurrentBand)
 	if err != nil {
 		slog.Error(
 			"unable to load notifications",
@@ -110,12 +89,7 @@ func (h *Handler) Edit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := models.MenuPageData{
-		CSRFToken:     csrf.Token(r),
-		User:          user,
-		Band:          band,
-		Notifications: notifications,
-	}
+	data.CSRFToken = csrf.Token(r)
 
 	err = h.tmpl.ExecuteTemplate(w, "profile-edit.html", data)
 	if err != nil {
@@ -181,17 +155,15 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	}
 
 	user := authCtx.User
-	user.Name = strings.TrimSpace(firstName + " " + lastName)
 	user.FirstName = firstName
 	user.LastName = lastName
 	user.DisplayName = displayName
 	user.Email = email
 	user.TimeZone = timeZone
 
-	emailChanged, err := h.store.updateProfile(r.Context(), user)
+	result, err := h.service.Update(r.Context(), user)
 	if err != nil {
-		var pqErr *pq.Error
-		if errors.As(err, &pqErr) && pqErr.Code == "23505" {
+		if errors.Is(err, errEmailInUse) {
 			http.Error(w, "Email address is already in use", http.StatusConflict)
 			return
 		}
@@ -206,18 +178,18 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !emailChanged {
+	if !result.EmailChanged {
 		http.Redirect(w, r, "/profile", http.StatusSeeOther)
 		return
 	}
 
 	destination := "/profile/email-verification-sent"
-	if err := h.verification.SendAccountVerificationEmail(r.Context(), user.UserID, user.Email); err != nil {
+	if result.VerificationError != nil {
 		slog.Error(
 			"unable to send updated email verification",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"user_id", user.UserID,
-			"error", err,
+			"error", result.VerificationError,
 		)
 		destination += "?delivery=failed"
 	}
@@ -274,8 +246,6 @@ func (h *Handler) AddPicture(w http.ResponseWriter, r *http.Request) {
 
 	user := authCtx.User
 
-	oldImageID := user.ProfileImageID
-
 	r.Body = http.MaxBytesReader(w, r.Body, 12<<20)
 
 	err = r.ParseMultipartForm(10 << 20)
@@ -302,49 +272,21 @@ func (h *Handler) AddPicture(w http.ResponseWriter, r *http.Request) {
 	}
 	defer file.Close()
 
-	imageID := uuid.New().String()
-
-	browserPath, err := h.images.SaveProfileImageVersions(r.Context(), file, imageID, user.Slug)
-	if err != nil {
-		slog.Error(
-			"unable to save profile images",
+	if err := h.service.AddPicture(r.Context(), user, file); err != nil {
+		slog.Error("unable to update profile image",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"user_id", user.UserID,
-			"image_id", imageID,
 			"path", r.URL.Path,
 			"error", err,
 		)
+		if errors.Is(err, errSaveImagePath) {
+			http.Error(w, "Cound not save image path to db", http.StatusInternalServerError)
+			return
+		}
 		images.WriteUploadError(w, err)
 		return
 	}
 
-	err = h.store.updateProfileImage(r.Context(), user.UserID, imageID, browserPath)
-	if err != nil {
-		slog.Error("unable to update profile image",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"user_id", user.UserID,
-			"image_id", imageID,
-			"error", err,
-		)
-		http.Error(w, "Cound not save image path to db", http.StatusInternalServerError)
-		return
-	}
-
-	err = h.images.DeleteProfileImageVersions(r.Context(), oldImageID, user.Slug)
-	if err != nil {
-		slog.Warn("unable to delete previous profile image",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"user_id", user.UserID,
-			"image_id", oldImageID,
-			"error", err,
-		)
-	}
-
-	slog.Info("updated profile image",
-		"request_id", requestlog.GetRequestID(r.Context()),
-		"user_id", user.UserID,
-		"image_id", imageID,
-	)
 	http.Redirect(w, r, "/profile", http.StatusSeeOther)
 }
 
@@ -360,40 +302,24 @@ func (h *Handler) MemberPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user := authCtx.User
-	band := authCtx.CurrentBand
-
 	selectedUserID := r.URL.Query().Get("user-id")
-
-	selectedUser, err := h.store.getUserByID(r.Context(), selectedUserID)
-	if err != nil {
-		slog.Error(
-			"unable to load user",
-			"request_id", requestlog.GetRequestID(r.Context()),
-			"path", r.URL.Path,
-			"error", err,
-		)
+	data, err := h.service.MemberPage(r.Context(), authCtx.User, authCtx.CurrentBand, selectedUserID)
+	if errors.Is(err, sql.ErrNoRows) {
+		http.NotFound(w, r)
+		return
 	}
-
-	notifications, err := database.NotifTableGetNotificationsByUserID(r.Context(), h.store.db, band.BandID, user.UserID)
 	if err != nil {
 		slog.Error(
-			"unable to load notifications",
+			"unable to load member profile",
 			"request_id", requestlog.GetRequestID(r.Context()),
 			"error", err,
 		)
-		http.Error(w, "Unable to load notifications", http.StatusInternalServerError)
+		http.Error(w, "Unable to load member profile", http.StatusInternalServerError)
 		return
 	}
 
-	data := UserPageData{
-		CSRFToken:     csrf.Token(r),
-		User:          user,
-		Band:          band,
-		Notifications: notifications,
-		Member:        selectedUser,
-		BackURL:       "/members",
-	}
+	data.CSRFToken = csrf.Token(r)
+	data.BackURL = "/members"
 
 	err = h.tmpl.ExecuteTemplate(w, "user-profile.html", data)
 	if err != nil {
@@ -440,7 +366,7 @@ func (h *Handler) Feedback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := clients.SendFeedbackEmail(authCtx.User, authCtx.CurrentBand.BandID, feedback); err != nil {
+	if err := h.service.SendFeedback(authCtx.User, authCtx.CurrentBand.BandID, feedback); err != nil {
 		slog.Error(
 			"unable to send user feedback",
 			"request_id", requestlog.GetRequestID(r.Context()),

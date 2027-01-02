@@ -77,6 +77,33 @@ func writeRegistrationError(w http.ResponseWriter, err error) {
 	http.Error(w, message, status)
 }
 
+func (h *Handler) writeSignupCompletionError(w http.ResponseWriter, r *http.Request, err error) {
+	var pqErr *pq.Error
+	if errors.As(err, &pqErr) && pqErr.Code == "23505" && pqErr.Constraint == "users_email_key" {
+		var response bytes.Buffer
+		if err := h.tmpl.ExecuteTemplate(&response, "register-email-conflict.html", nil); err != nil {
+			slog.Error("unable to render signup recovery page",
+				"request_id", requestlog.GetRequestID(r.Context()),
+				"path", r.URL.Path,
+				"error", err,
+			)
+			http.Error(w, "Unable to complete signup. If you already have an account, sign in at /login or reset your password at /password/reset.", http.StatusConflict)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(http.StatusConflict)
+		w.Write(response.Bytes())
+		return
+	}
+
+	slog.Error("unable to complete signup",
+		"request_id", requestlog.GetRequestID(r.Context()),
+		"path", r.URL.Path,
+		"error", err,
+	)
+	writeRegistrationError(w, err)
+}
+
 func (h *Handler) AccessCodePage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 
@@ -631,13 +658,7 @@ func (h *Handler) PasswordSubmit(w http.ResponseWriter, r *http.Request) {
 
 		_, err = h.service.store.RegisterNewBandUser(r.Context(), newUser, bandID, chatID, user.RegistrationTokenHash, user.AccessCodeHash)
 		if err != nil {
-			slog.Error(
-				"unable to save user",
-				"request_id", requestlog.GetRequestID(r.Context()),
-				"path", r.URL.Path,
-				"error", err,
-			)
-			writeRegistrationError(w, err)
+			h.writeSignupCompletionError(w, r, err)
 			return
 		}
 
@@ -718,13 +739,7 @@ func (h *Handler) PasswordSubmit(w http.ResponseWriter, r *http.Request) {
 
 		err = h.service.store.RegisterInitialUserBandAndChat(r.Context(), newUser, newBand, user.RegistrationTokenHash)
 		if err != nil {
-			slog.Error(
-				"unable to register new user",
-				"request_id", requestlog.GetRequestID(r.Context()),
-				"path", r.URL.Path,
-				"error", err,
-			)
-			writeRegistrationError(w, err)
+			h.writeSignupCompletionError(w, r, err)
 			return
 		}
 

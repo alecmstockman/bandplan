@@ -1,6 +1,7 @@
 package profile
 
 import (
+	"bandplan/internal/database"
 	"bandplan/internal/models"
 	"context"
 	"database/sql"
@@ -8,28 +9,24 @@ import (
 	"strings"
 )
 
-type Store struct {
-	db *sql.DB
+func (s *Store) notifications(ctx context.Context, bandID, userID string) ([]models.Notification, error) {
+	return database.NotifTableGetNotificationsByUserID(ctx, s.db, bandID, userID)
 }
 
-func NewStore(db *sql.DB) *Store {
-	return &Store{db: db}
-}
-
-func (s *Store) getUserByID(ctx context.Context, userID string) (models.User, error) {
+func (s *Store) getBandMemberByID(ctx context.Context, bandID, userID string) (models.User, error) {
 	var user models.User
 
 	query := `
 	SELECT
-		id,
-		user_id,
+		u.id,
+		u.user_id,
 		name,
 		COALESCE(first_name, ''),
 		COALESCE(last_name, ''),
 		display_name,
 		LOWER(email),
 		COALESCE(slug, ''),
-		password_hash,
+		bm.is_admin,
 		COALESCE(profile_image_id, ''),
 		COALESCE(profile_image_path, ''),
 		COALESCE(timezone, ''),
@@ -39,10 +36,13 @@ func (s *Store) getUserByID(ctx context.Context, userID string) (models.User, er
 		COALESCE(terms_version, ''),
 		COALESCE(privacy_version, ''),
 		last_login,
-		created_at,
-		updated_at
+		u.created_at,
+		u.updated_at
 	FROM users u
-	WHERE user_id = $1
+	JOIN band_members bm
+		ON bm.user_id = u.user_id
+	WHERE u.user_id = $1
+		AND bm.band_id = $2
 	LIMIT 1
 	`
 
@@ -50,6 +50,7 @@ func (s *Store) getUserByID(ctx context.Context, userID string) (models.User, er
 		ctx,
 		query,
 		strings.ToLower(userID),
+		bandID,
 	).Scan(
 		&user.ID,
 		&user.UserID,
@@ -59,7 +60,7 @@ func (s *Store) getUserByID(ctx context.Context, userID string) (models.User, er
 		&user.DisplayName,
 		&user.Email,
 		&user.Slug,
-		&user.PasswordHash,
+		&user.IsAdmin,
 		&user.ProfileImageID,
 		&user.ProfileImagePath,
 		&user.TimeZone,
@@ -73,8 +74,11 @@ func (s *Store) getUserByID(ctx context.Context, userID string) (models.User, er
 		&user.UpdatedAt,
 	)
 
+	if err == sql.ErrNoRows {
+		return models.User{}, sql.ErrNoRows
+	}
 	if err != nil {
-		return models.User{}, fmt.Errorf("UsersTableGetUserByEmail - get user by email:  %w", err)
+		return models.User{}, fmt.Errorf("get band member by ID: %w", err)
 	}
 
 	return user, nil

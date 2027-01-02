@@ -30,7 +30,12 @@ func helpMux(t *testing.T) *http.ServeMux {
 	return mux
 }
 
-func TestHelpIndex(t *testing.T) {
+func TestHelpHandlerMissingAuthContext(t *testing.T) {
+	t.Run("GET /help", testHelpIndex)
+	t.Run("GET /help/{feature}", testHelpTopics)
+}
+
+func testHelpIndex(t *testing.T) {
 	w := httptest.NewRecorder()
 	helpMux(t).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/help", nil))
 
@@ -54,7 +59,7 @@ func TestHelpIndex(t *testing.T) {
 	}
 }
 
-func TestHelpTopics(t *testing.T) {
+func testHelpTopics(t *testing.T) {
 	mux := helpMux(t)
 	for _, topic := range helpTopics {
 		t.Run(topic.Slug, func(t *testing.T) {
